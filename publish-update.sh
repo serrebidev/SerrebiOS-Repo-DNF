@@ -1,0 +1,93 @@
+#!/bin/bash
+# Runs on serrebiradio.com every 10 minutes (serrebios-dnf.timer), where the signing key lives.
+# GitHub builds the packages when an upstream app, build.py or the SerrebiOS overlay changed, and once a day for the
+# apps without a pin and AGNow. This signs the packages that changed and publishes them.
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
+repo=serrebidev/SerrebiOS-Repo-DNF
+forge=https://git.serrebiradio.com/api/v1/repos/serrebi/SerrebiOS-Repo-DNF
+state=/var/lib/serrebios-dnf web=/var/www/serrebios-dnf
+export GNUPGHOME=/root/.gnupg-serrebios DNF_ETAG_CACHE=$state/etags.json
+GH_TOKEN=$(gh auth token); export GH_TOKEN
+forgejo() { curl -fsS -H @<(printf 'Authorization: token %s' "$(cat /root/forgejo-muse-token.txt)") "$@"; }
+
+git fetch -q origin main
+git reset -q --hard origin/main
+python3 update.py >/dev/null
+overlay=$(gh api repos/serrebidev/SerrebiOS/git/trees/main --jq '.tree[] | select(.path == "overlay") | .sha')
+[ -n "$overlay" ]
+attempt="$(date +%F) $overlay $(cat github.json agnow.json ./*.py build.sh Dockerfile | sha256sum | cut -d' ' -f1)"
+git checkout -q github.json
+[ "$attempt" != "$(cat $state/last-attempt 2>/dev/null)" ] || exit 0
+echo "$attempt" >$state/last-attempt
+
+# The number must always rise, or an unchanged version would not count as an update.
+today=$(date +%Y%m%d)
+last=$(gh release list --repo $repo --limit 1000 --json tagName --jq '.[].tagName' | sort -V | tail -n 1)
+if [ "${last%.*}" -ge "$today" ]; then release=${last%.*}.$((${last#*.} + 1)); else release=$today.1; fi
+
+echo "building $release"
+# gh prints the address of the new run, which ends in its number.
+run=$(gh workflow run build.yml --repo $repo --ref main -f release="$release" | grep -oE '[0-9]+$')
+[ -n "$run" ]
+result=0
+timeout 2h gh run watch "$run" --repo $repo --interval 30 --exit-status >/dev/null || result=1
+rm -rf $state/new $state/next
+mkdir -p $state/new $state/next/out/x86_64
+# A failed build has no packages. A failed AGNow check does, so those are still published.
+gh run download "$run" --repo $repo --name packages --dir $state/new
+
+cd $state/new
+shopt -s nullglob
+files=(*.rpm *.tar.gz) rpms=(*.rpm) names=()
+for rpm in "${rpms[@]}"; do
+    [[ $rpm == *-"$release".fc45.x86_64.rpm ]]
+    names+=("${rpm%-*}")
+done
+cd - >/dev/null
+
+if [ ${#rpms[@]} -gt 0 ]; then
+    for rpm in $state/out/x86_64/*.rpm; do
+        name=$(basename "$rpm"); name=${name%-*-*}
+        if grep -q "^  \"$name\":" $state/new/published.json && ! printf '%s\n' "${names[@]%-*}" | grep -qxF "$name"; then
+            ln "$rpm" $state/next/out/x86_64/
+        fi
+    done
+    cp $state/new/*.rpm $state/next/out/x86_64/
+    WORK=$state/next bash sign.sh >$state/sign.log
+    [ "$(ls $state/next/out/x86_64/*.rpm | wc -l)" = "$(grep -c '":' $state/new/published.json)" ]
+    cp $state/next/out/x86_64/*-"$release".fc45.x86_64.rpm $state/new/
+
+    title="SerrebiOS Fedora 45 packages $release"
+    notes=$(printf 'Updated packages:\n\n'; printf -- '- %s\n' "${names[@]}")
+    (cd $state/new && gh release create "$release" --repo $repo --target main --title "$title" --notes "$notes" "${files[@]}")
+    id=$(jq -n --arg tag "$release" --arg title "$title" --arg notes "$notes" \
+        '{tag_name: $tag, target_commitish: "main", name: $title, body: $notes}' |
+        forgejo -H 'Content-Type: application/json' --data-binary @- $forge/releases | jq .id)
+    for file in "${files[@]}"; do
+        forgejo -o /dev/null -F "attachment=@$state/new/$file" "$forge/releases/$id/assets?name=$file"
+    done
+
+    # repomd.xml and its signature go last, so clients never see metadata for missing files.
+    chmod -R u=rwX,go=rX $state/next/out
+    install -m 644 $state/next/out/x86_64/repodata/*.zst $web/repodata/
+    install -m 644 catalog.txt serrebios.repo RPM-GPG-KEY-SerrebiOS $web/
+    rm -rf $state/old; mv $state/out $state/old; mv $state/next/out $state/out
+    install -m 644 $state/out/x86_64/repodata/repomd.xml.asc $web/repodata/
+    install -m 644 $state/out/x86_64/repodata/repomd.xml $web/repodata/
+    rm -rf $state/old
+    echo "published $release: ${names[*]}"
+else
+    echo "no package changed"
+fi
+
+cp $state/new/{github.json,agnow.json,desktop-files,published.json} .
+git add github.json agnow.json desktop-files published.json
+if ! git diff --cached --quiet; then
+    git commit -q -m "Auto-update $release"
+    git pull -q --rebase origin main
+    git push -q origin HEAD:main
+    git push -q "https://github.com/$repo.git" HEAD:main
+fi
+rm -rf $state/new $state/next
+exit $result

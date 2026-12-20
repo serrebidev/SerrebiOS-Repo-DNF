@@ -103,18 +103,18 @@ if "desktop" in sys.argv:
 
 def webapps():
     import hashlib
+    import json
     import tarfile
     import urllib.request
 
-    # shortcut: AGNow's own download needs an account, so this pins a copy kept with our release. Its developer
-    # agreed to that. For a new version, attach the new tarball to a release and change these three values.
-    version, home = "1.8.7", "20261220.7"
-    digest = "a0124de7428dda3dc513d03d73405f520604d81567942d303965f948b68ce36d"
+    # AGNow's own download needs an account, so each version is also kept with our release. Its developer agreed to that.
+    pin = json.loads(Path("agnow.json").read_text())
+    version = pin["version"]
     archive = Path("/github") / f"agnow-linux-{version}.tar.gz"
     if not archive.exists():
         urllib.request.urlretrieve("https://github.com/serrebidev/SerrebiOS-Repo-DNF/releases/download/"
-                                   f"{home}/{archive.name}", archive)
-    if hashlib.sha256(archive.read_bytes()).hexdigest() != digest:
+                                   f"{pin['release']}/{archive.name}", archive)
+    if hashlib.sha256(archive.read_bytes()).hexdigest() != pin["sha256"]:
         raise ValueError(archive.name)
     dest = root / "opt/agnow"
     dest.mkdir(parents=True)

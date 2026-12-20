@@ -1,0 +1,28 @@
+"""Delete the packages whose contents match published.json, and write the new published.json next to the rest.
+
+Run in the build container. Usage: python3 changed.py OUTPUT_DIRECTORY
+"""
+import hashlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+# Everything a user would notice, without the release number, build time and signature.
+QUERY = ("%{SUMMARY}\n[%{REQUIRENEVRS}\n][%{PROVIDENAME}\n]"
+         "[%{FILENAMES} %{FILEMODES:octal} %{FILELINKTOS} %{FILEDIGESTS}\n]")
+output = Path(sys.argv[1])
+published_path = Path(__file__).with_name("published.json")
+published = json.loads(published_path.read_text()) if published_path.exists() else {}
+current = {}
+for rpm in sorted(output.glob("x86_64/*.rpm")):
+    name, version = subprocess.check_output(["rpm", "-qp", "--nosignature", "--qf", "%{NAME} %{VERSION}", rpm], text=True).split()
+    contents = subprocess.check_output(["rpm", "-qp", "--nosignature", "--qf", QUERY, rpm])
+    current[name] = f"{version} {hashlib.sha256(contents).hexdigest()}"
+    if published.get(name) == current[name]:
+        rpm.unlink()
+    else:
+        print("changed:", name, version)
+if not current:
+    raise SystemExit("no packages were built")
+(output / "published.json").write_text(json.dumps(current, indent=2) + "\n")

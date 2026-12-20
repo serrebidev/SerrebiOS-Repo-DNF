@@ -73,4 +73,12 @@ GitHub is the primary RPM host. Forgejo is the second DNF base URL. Both paths s
 
 ## Automatic updates from GitHub
 
-Packages track their originating GitHub releases. The **SerrebiOS DNF Auto-Update** scheduled task on the owner's PC runs [auto-update.ps1](auto-update.ps1) daily. It refreshes the [github.json](github.json) pins with [update.py](update.py), rebuilds the bundled apps (which always fetch their newest release), regenerates [desktop-files](desktop-files) from the current SerrebiOS overlay, and publishes a new signed release only when a package version or the overlay changed. Run `py update.py` by hand to check whether any pin has moved.
+Packages track their originating GitHub releases. Every 10 minutes **serrebios-dnf.timer** on serrebiradio.com runs [publish-update.sh](publish-update.sh):
+
+1. It checks the [github.json](github.json) pins with [update.py](update.py), [build.py](build.py) and the SerrebiOS overlay. When one of them changed, and once a day for the bundled apps and AGNow, it starts the **Build packages** workflow on GitHub.
+2. The [workflow](.github/workflows/build.yml) builds every package and keeps only those whose contents differ from [published.json](published.json), compared by [changed.py](changed.py). A failed build is tried again the next day, or as soon as something changes.
+3. The server signs those packages, publishes them on GitHub and Forgejo, updates the metadata and commits the new pins. The signing key never goes to GitHub.
+
+AGNow's download needs an account. [agnow.py](agnow.py) signs in with the repository secrets AGNOW_USERNAME and AGNOW_PASSWORD. If that stops working, the workflow run fails with a message, but the other packages are still published.
+
+On the server, the checkout is /opt/serrebios-dnf, the signed packages and state are in /var/lib/serrebios-dnf, and the key is in /root/.gnupg-serrebios. Read the log with `journalctl -u serrebios-dnf`. To start a build at once, delete /var/lib/serrebios-dnf/last-attempt and run `systemctl start serrebios-dnf`.
