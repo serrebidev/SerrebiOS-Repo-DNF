@@ -1,4 +1,5 @@
 """Run in a Fedora 45 build container. Only package the selected SerrebiOS files."""
+import io
 import os
 import re
 import runpy
@@ -19,7 +20,8 @@ def package(name, version, summary, requires, files):
     if not re.fullmatch(r"[0-9]+(?:[.][0-9]+)*", version):
         raise ValueError(version)
     spec = Path("/tmp/package.spec")
-    spec.write_text(f"""%global __os_install_post %{{nil}}
+    spec.write_text(f"""%global source_date_epoch_from_changelog 0
+%global __os_install_post %{{nil}}
 %global debug_package %{{nil}}
 %global _build_id_links none
 %global _binary_payload w6.zstdio
@@ -74,7 +76,10 @@ def apps():
         for item in files[1:]:
             dest = root / item.lstrip("/")
             dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(item, dest, follow_symlinks=False)
+            if Path(item).is_symlink():
+                dest.symlink_to(os.path.relpath(Path(item).resolve(), Path(item).parent))
+            else:
+                shutil.copy2(item, dest)
         package("serrebi-" + key, version, app["comment"], "gtk3 glibc libstdc++", "\n".join(files))
 
 
@@ -116,7 +121,7 @@ def github():
                     "orca", "/usr/share/serrebi-orca-remote")
         elif repo == "Accessible-IPTV-Client":
             data = subprocess.check_output(["ar", "p", archive, "data.tar.zst"])
-            with tarfile.open(fileobj=__import__("io").BytesIO(data)) as tar:
+            with tarfile.open(fileobj=io.BytesIO(data)) as tar:
                 tar.extractall(root, filter="data")
             launcher = root / "usr/share/applications/accessible-iptv-client.desktop"
             launcher.write_text(launcher.read_text().replace("Name=Accessible IPTV Client", "Name=Accessible IPTV Client Classic"))

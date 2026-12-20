@@ -2,7 +2,7 @@
 set -euo pipefail
 : "${WORK:?Set WORK to a private build directory outside the checkout}"
 : "${RELEASE:?Set RELEASE to YYYYMMDD.revision}"
-mkdir -p "$WORK"/{stage,out}
+mkdir -p "$WORK"/{stage,out,github}
 docker run --rm -e RELEASE -v "$PWD:/repo:ro" -w /repo \
     -v "${SOURCE:-$PWD/../SerrebiOS}:/src:ro" -v "$WORK/github:/github" -v "$WORK/stage:/opt" -v "$WORK/out:/output" \
     serrebi-dnf:45 python3 build.py "$@"

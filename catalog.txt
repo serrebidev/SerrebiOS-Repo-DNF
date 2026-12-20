@@ -1,0 +1,30 @@
+SerrebiOS apps for Fedora 45, x86_64
+
+On SerrebiOS, open App Store, Browse, Serrebi apps and press Alt+L.
+To list packages in a terminal, run
+dnf5 repoquery --repo=serrebios 'serrebi-*'
+
+To install one app, substitute its package name in this example.
+sudo dnf5 install serrebi-blindback
+
+Available apps
+
+serrebi-accessible-iptv    Accessible IPTV Client
+serrebi-blindback          BlindBack folder backup
+serrebi-blinddl            blindDL media downloader
+serrebi-blindfb            BlindFB Facebook and Messenger client
+serrebi-blindpilot         BlindPilot AI coding assistant
+serrebi-blindradio         BlindRadio internet radio player
+serrebi-blindrss           BlindRSS feed and podcast reader
+serrebi-blindrss-classic   BlindRSS Classic, Python edition
+serrebi-caster             Caster media and screen casting
+serrebi-installthecli      InstallTheCli AI command line tool installer
+serrebi-iptv-classic       Accessible IPTV Client Classic, requires RPM Fusion Free
+serrebi-orca-remote        Orca Remote, import /usr/share/serrebi-orca-remote/remote.orca-ext in Orca
+serrebi-plexible           Plexible Plex client
+serrebi-serrebitorrent     SerrebiTorrent BitTorrent client
+serrebi-tone-generator     Tone Generator audio test tones
+
+Setup, signing key verification and source
+https://github.com/serrebidev/SerrebiOS-Repo-DNF
+https://git.serrebiradio.com/serrebi/SerrebiOS-Repo-DNF
