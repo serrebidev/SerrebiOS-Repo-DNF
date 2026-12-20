@@ -61,6 +61,10 @@
 /usr/lib/firmware/serrebios-hda.fw
 /usr/lib/systemd/resolved.conf.d/50-nextdns.conf
 /usr/lib/systemd/system-preset/80-serrebios.preset
+/usr/lib/systemd/user-preset/80-serrebios.preset
+/usr/lib/systemd/user/serrebios-distrobox-update.service
+/usr/lib/systemd/user/serrebios-distrobox-update.timer
+/usr/local/bin/archlinux
 /usr/local/bin/audiogame-manager
 /usr/local/bin/debian
 /usr/local/bin/fauxdacious-update
@@ -78,7 +82,10 @@
 /usr/local/bin/serrebios-cloud-link
 /usr/local/bin/serrebios-desktop
 /usr/local/bin/serrebios-dictate
+/usr/local/bin/serrebios-disable-arch
+/usr/local/bin/serrebios-distrobox-update
 /usr/local/bin/serrebios-drivers
+/usr/local/bin/serrebios-enable-arch
 /usr/local/bin/serrebios-install-speech
 /usr/local/bin/serrebios-key-announce
 /usr/local/bin/serrebios-launcher
@@ -91,7 +98,10 @@
 /usr/local/bin/serrebios-wine-init
 /usr/local/bin/source-app-update
 /usr/local/bin/teamtalk
+/usr/local/bin/ubuntu
 /usr/local/bin/zoom-update
+/usr/local/share/applications/arch-enable.desktop
+/usr/local/share/applications/arch-terminal.desktop
 /usr/local/share/applications/audiogame-manager.desktop
 /usr/local/share/applications/debian-install-package.desktop
 /usr/local/share/applications/debian-terminal.desktop
@@ -110,9 +120,14 @@
 /usr/local/share/applications/serrebios-updates.desktop
 /usr/local/share/applications/serrebios-wifi.desktop
 /usr/local/share/applications/sona-bt-pair.desktop
+/usr/local/share/applications/ubuntu-terminal.desktop
 /usr/local/share/applications/wine-notepad.desktop
+/usr/local/share/serrebios/arch-export
+/usr/local/share/serrebios/arch-setup
 /usr/local/share/serrebios/debian-export
 /usr/local/share/serrebios/debian-setup
+/usr/local/share/serrebios/ubuntu-export
+/usr/local/share/serrebios/ubuntu-setup
 /usr/share/anaconda/interactive-defaults.ks
 /usr/share/caja-python/extensions/serrebios_cloud.py
 /usr/share/glib-2.0/schemas/90_linda.gschema.override
