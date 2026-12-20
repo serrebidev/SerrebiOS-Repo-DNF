@@ -106,6 +106,7 @@
 /usr/local/bin/serrebios-session-guard
 /usr/local/bin/serrebios-store
 /usr/local/bin/serrebios-timezone
+/usr/local/bin/serrebios-torbrowser-setup
 /usr/local/bin/serrebios-wifi
 /usr/local/bin/serrebios-wine-init
 /usr/local/bin/source-app-update
@@ -146,3 +147,4 @@
 /usr/share/glib-2.0/schemas/91_serrebios.gschema.override
 /usr/share/glib-2.0/schemas/99-serrebios-evolution.gschema.override
 /usr/share/selinux/packages/serrebios-brltty.cil
+/usr/share/serrebios/tor-browser-developers.asc
