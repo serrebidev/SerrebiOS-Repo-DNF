@@ -1,0 +1,42 @@
+{
+  "Caster": [
+    "v0.5.37",
+    "Caster-linux-x86_64.tar.gz",
+    "sha256:740a14f1205faba14a474b5b1ebaeceaa80b79bdd634ed55409e40c2c146686e"
+  ],
+  "Accessible-IPTV-Client": [
+    "v1.153.0",
+    "accessible-iptv-client_1.153.0-1_all.deb",
+    "sha256:de95851579c1a7723a47b982bd258c62005bbc34fa1a8a839035c6e09c6ba31a"
+  ],
+  "InstallTheCli-s": [
+    "v1.5.34",
+    "InstallTheCli-v1.5.34-linux.tar.gz",
+    "sha256:a4e9afb91a1445bee1e7ea8ffeb7f06b0e43e2f4efe335f56f2c5ebf4456fd94"
+  ],
+  "tone-generator": [
+    "v1.0.13",
+    "ToneGenerator-v1.0.13-linux-x86_64.tar.gz",
+    "sha256:7c1e7b578dbc029b1fb11fd46ebdb9abb33183854f638d0381b2870347680d0b"
+  ],
+  "BlindRSS": [
+    "v2.11.0",
+    "BlindRSS-linux-v2.11.0.tar.gz",
+    "sha256:30b69382e1cffebe681aa29cd7e92d8740cdc276cb77bd40cc6fd704958820ae"
+  ],
+  "orca-remote": [
+    "v0.9.16",
+    "remote.orca-ext",
+    "sha256:de0881557ba58e3348fa0de68189d8ac10ca4b2d237ac141ea7b31a874bfde29"
+  ],
+  "Plexible": [
+    "v1.42.2",
+    "Plexible-v1.42.2-linux-x86_64.tar.gz",
+    "sha256:89333366c2b761f01749e0d878fc030ece8f3f9ddbc71d9a9a717ac31c3fe654"
+  ],
+  "BlindBack": [
+    "v0.3.1",
+    "BlindBack-v0.3.1-linux.tar.gz",
+    "sha256:377dc1c954aacf7b14263e2414d0b3177ca03f0f56c649dd46deef5d8724aea9"
+  ]
+}

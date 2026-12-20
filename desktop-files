@@ -1,0 +1,8 @@
+/usr/local/bin/serrebios-rclone
+/usr/local/bin/serrebios-cloud
+/usr/local/bin/serrebios-cloud-link
+/usr/local/bin/serrebios-store
+/usr/local/bin/serrebi-apps-update
+/usr/local/share/applications/rclone.desktop
+/usr/share/caja-python/extensions/serrebios_cloud.py
+/etc/systemd/system/serrebi-apps-update.service
