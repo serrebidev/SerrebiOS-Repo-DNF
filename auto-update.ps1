@@ -20,6 +20,7 @@ try {
         ForEach-Object { $_.FullName.Substring("$os\overlay".Length).Replace('\', '/') } | Sort-Object
     $files | Set-Content "$dnf\desktop-files"
 
+    $env:GH_TOKEN = gh auth token
     $pins = (py "$dnf\update.py") -join "`n"
     Log $pins
 

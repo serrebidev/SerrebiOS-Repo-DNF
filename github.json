@@ -48,5 +48,65 @@
     "latest",
     "FastSM-Linux-Portable.tar.gz",
     "sha256:68bfbb6d0646218d82b02ada1038a094193974d096f9e5866974210612879858"
+  ],
+  "masonasons/FastChat": [
+    "latest",
+    "FastChat-linux.zip",
+    "sha256:2af58d05360d624e598e119989c9397cd6b0f21b08a11c21c9a6614decd491ce"
+  ],
+  "masonasons/FastEdit": [
+    "latest",
+    "FastEdit.tar.gz",
+    "sha256:95bed774198916efa98945e6abd95d99ae8ab2289f59d1b9e2fb6781ab7b8a47"
+  ],
+  "masonasons/FastGH": [
+    "latest",
+    "FastGH-0.2.0-Linux-x86_64.tar.gz",
+    "sha256:c8432ab596e15d0d9c1fea011f1b792a410cb3a9b0e8ff14f6a9c5016d723cfd"
+  ],
+  "masonasons/FastPlay": [
+    "latest",
+    "FastPlay-linux-x64.tar.gz",
+    "sha256:7ba745282313374462e4df763ab629810b2715949c7b5aa3b1d557ba969e9b44"
+  ],
+  "masonasons/FastSMRW": [
+    "latest",
+    "FastSMRW-Linux.tar.gz",
+    "sha256:142a808d42307d656a5b0a6aa1e3769a6702a4a8d699ec1b64d4f5fbfd131d58"
+  ],
+  "masonasons/phonon-linux": [
+    "latest",
+    "phonon-speechd-x86_64.tar.gz",
+    "sha256:40a3f085ebc4f0f3d6efd23940d00babe0eacc2fa249b0c099417379c290576a"
+  ],
+  "trypsynth/codestats": [
+    "v1.1.2",
+    "cs-x86_64-unknown-linux-gnu",
+    "sha256:053430140e71793f6b0980c269dcc81f9dc915fe1feda823882dc43d228419ba"
+  ],
+  "trypsynth/easymark": [
+    "v1.1.1",
+    "easymark-x86_64-unknown-linux-gnu.tar.xz",
+    "sha256:a71ef21875be44efab1eeb8230225da8a6b93bdf22200436977edd40a3196a4b"
+  ],
+  "trypsynth/gitkeep": [
+    "v0.5.0",
+    "gitkeep-x86_64-unknown-linux-musl",
+    "sha256:bb2d051c91857a5fd98f58d4b68f0dd7ff6cf4b55cd16cbbdd68c83a298c9233"
+  ],
+  "trypsynth/paperback": [
+    "1.3.0",
+    "paperback-x64.tar.gz",
+    "sha256:5a29d4303cd89e4ca1f8915a0b0d58132790eaec61b578ea53a7ea21a2eb9815"
+  ],
+  "trypsynth/podfeed": [
+    "v0.3.0",
+    "podfeed-x86_64-linux-musl",
+    "sha256:e691af887c647749bfdb59c4f1ca33897f608945b7cd57dff88a3d4eb3baaa72"
+  ],
+  "trypsynth/scriptview": [
+    "v0.7.0",
+    "scriptview-v0.7.0-linux-amd64.tar.gz",
+    "sha256:0736abc2fa6cff23165f7bc8d64161582594018d02365ff664d5f33ea859ed8e"
   ]
 }

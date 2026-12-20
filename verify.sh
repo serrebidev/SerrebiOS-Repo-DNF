@@ -8,10 +8,10 @@ docker run --rm -v "$PWD:/repo:ro" serrebi-dnf:45 bash -ec '
         mkdir "/tmp/$host"
         cd "/tmp/$host"
         dnf5 -qy --refresh --repo=serrebios --setopt=serrebios.skip_if_unavailable=False \
-            --setopt=serrebios.baseurl="https://dnf.serrebiradio.com/$host/fedora/45/x86_64/" download "serrebi*"
+            --setopt=serrebios.baseurl="https://dnf.serrebiradio.com/$host/fedora/45/x86_64/" download "serrebi*" "mason-*" "onj-*" "trypsynth-*"
         rpmkeys --checksig *.rpm
-        rpm -qp --qf "%{NAME}\\n" *.rpm | grep "^serrebi-" | sort >actual
-        cut -d" " -f1 /repo/catalog.txt | grep "^serrebi-" | sort >expected
+        rpm -qp --qf "%{NAME}\\n" *.rpm | grep -E "^(serrebi|mason|onj|trypsynth)-" | sort >actual
+        cut -d" " -f1 /repo/catalog.txt | grep -E "^(serrebi|mason|onj|trypsynth)-" | sort >expected
         diff expected actual
         sha256sum *.rpm >sums
     done

@@ -103,19 +103,42 @@ def github():
         "tone-generator": ("tone-generator", "ToneGenerator", "Tone Generator", "Generate audio test tones", "AudioVideo;Audio;"),
         "BlindRSS": ("blindrss-classic", "BlindRSS", "BlindRSS Classic", "Python feed reader", "Network;News;"),
         "FastSM": ("fastsm", "FastSM", "FastSM", "Accessible Mastodon and Bluesky client", "Network;"),
+        "FastChat": ("fastchat", "FastChat", "FastChat", "Accessible AI chat client", "Network;"),
+        "FastEdit": ("fastedit", "fastedit", "FastEdit", "Accessible audio editor", "AudioVideo;Audio;"),
+        "FastGH": ("fastgh", "FastGH", "FastGH", "Accessible GitHub client", "Development;RevisionControl;"),
+        "FastPlay": ("fastplay", "FastPlay", "FastPlay", "Accessible audio player", "AudioVideo;Player;"),
+        "FastSMRW": ("fastsmrw", "FastSMRW", "FastSMRW", "Accessible Mastodon and Bluesky client", "Network;"),
+        "easymark": ("easymark", "easymark", "EasyMark", "Lightweight Markdown rendering", "Utility;"),
+        "paperback": ("paperback", "paperback", "Paperback", "Accessible ebook and document reader", "Office;Viewer;"),
+        "scriptview": ("scriptview", "scriptview", "ScriptView", "Inspect Mac script formats", "Utility;"),
     }
-    versions = {"FastSM": "0.5.0", "facebook-cli": "0.1.5.129"}
-    for repo, (tag, filename, digest) in json.loads(Path("github.json").read_text()).items():
+    cli = {"codestats": "cs", "gitkeep": "gitkeep", "podfeed": "podfeed"}
+    versions = {"FastSM": "0.5.0", "facebook-cli": "0.1.5.129", "FastGH": "0.2.0",
+                "FastChat": "1", "FastEdit": "1", "FastPlay": "1", "FastSMRW": "1", "phonon-linux": "1"}
+    prefixes = {"serrebidev": "serrebi", "masonasons": "mason", "OnjLouis": "onj", "trypsynth": "trypsynth"}
+    for full, (tag, filename, digest) in json.loads(Path("github.json").read_text()).items():
+        owner, _, repo = full.rpartition("/")
+        owner, repo = owner or "serrebidev", repo or full
+        prefix = prefixes[owner]
         version = versions.get(repo, tag.removeprefix("v"))
-        archive = Path("/github") / filename
+        if repo == "FastGH":
+            version = re.search(r"[0-9]+(?:\.[0-9]+)+", filename).group(0)
+        archive = Path("/github") / f"{owner}-{filename}"
         if not archive.exists():
-            url = f"https://github.com/serrebidev/{repo}/releases/download/{tag}/{filename}"
+            url = f"https://github.com/{owner}/{repo}/releases/download/{tag}/{filename}"
             urllib.request.urlretrieve(url, archive)
         with archive.open("rb") as stream:
             if "sha256:" + hashlib.file_digest(stream, "sha256").hexdigest() != digest:
                 raise ValueError(filename)
         root.mkdir()
-        if repo == "facebook-cli":
+        if repo in cli:
+            binary = root / "usr/bin" / cli[repo]
+            binary.parent.mkdir(parents=True)
+            shutil.copyfile(archive, binary)
+            binary.chmod(0o755)
+            package(f"{prefix}-{repo}", version, f"{cli[repo]} command line tool by {owner}",
+                    "glibc", f"/usr/bin/{cli[repo]}")
+        elif repo == "facebook-cli":
             with tarfile.open(archive) as tar:
                 tar.extractall(root, filter="data")
             (root / "usr/bin").mkdir(parents=True)
@@ -127,6 +150,27 @@ def github():
                     extra.unlink()
             package("serrebi-facebook-cli", version, "Facebook and Messenger command line client",
                     "glibc", "/usr/bin/fb")
+        elif repo == "phonon-linux":
+            with tarfile.open(archive) as tar:
+                tar.extractall(root, filter="data")
+            src = root / "phonon-speechd-x86_64"
+            module = root / "usr/lib64/speech-dispatcher-modules"
+            module.mkdir(parents=True)
+            shutil.move(str(src / "sd_phonon"), module / "sd_phonon")
+            (module / "sd_phonon").chmod(0o755)
+            libs = root / "usr/lib64/phonon"
+            libs.mkdir(parents=True)
+            for lib in (src / "lib").iterdir():
+                shutil.move(str(lib), libs / lib.name)
+            share = root / "usr/share"
+            shutil.move(str(src / "share/phonon"), share / "phonon")
+            conf = root / "etc/speech-dispatcher/modules"
+            conf.mkdir(parents=True)
+            shutil.move(str(src / "phonon.conf"), conf / "phonon.conf")
+            shutil.rmtree(src)
+            package("mason-phonon-linux", version, "Phonon speech module for Speech Dispatcher",
+                    "speech-dispatcher glibc",
+                    "/usr/lib64/speech-dispatcher-modules/sd_phonon\n/usr/lib64/phonon\n/usr/share/phonon\n/etc/speech-dispatcher/modules/phonon.conf")
         elif repo == "orca-remote":
             dest = root / "usr/share/serrebi-orca-remote"
             dest.mkdir(parents=True)
@@ -144,21 +188,31 @@ def github():
                     "/usr/bin/accessible-iptv-client\n/usr/lib/accessible-iptv-client\n/usr/share/applications/accessible-iptv-client.desktop\n/usr/share/doc/accessible-iptv-client\n/usr/share/man/man1/accessible-iptv-client.1*")
         else:
             key, exe, title, comment, category = programs[repo]
-            source = updater["unpack"](archive, root)
+            if filename.endswith(".zip"):
+                import zipfile
+                out = root / "unpacked"
+                out.mkdir()
+                with zipfile.ZipFile(archive) as archive_zip:
+                    archive_zip.extractall(out)
+                entries = list(out.iterdir())
+                source = entries[0] if len(entries) == 1 and entries[0].is_dir() else out
+            else:
+                source = updater["unpack"](archive, root)
             dest = root / "opt" / key
-            dest.parent.mkdir()
+            dest.parent.mkdir(parents=True)
             source.rename(dest)
             if (root / "unpacked").exists():
                 (root / "unpacked").rmdir()
+            (dest / exe).chmod(0o755)
             if not os.access(dest / exe, os.X_OK):
                 raise ValueError(exe)
             link = root / "usr/bin" / key
             link.parent.mkdir(parents=True)
             link.symlink_to(f"../../opt/{key}/{exe}")
-            menu = root / "usr/share/applications" / f"serrebi-{key}.desktop"
+            menu = root / "usr/share/applications" / f"{prefix}-{key}.desktop"
             menu.parent.mkdir(parents=True)
             menu.write_text(f"[Desktop Entry]\nType=Application\nName={title}\nComment={comment}\nExec=/usr/bin/{key}\nCategories={category}\n")
-            package("serrebi-" + key, version, f"{title} - {comment}", "gtk3 glibc libstdc++",
+            package(f"{prefix}-" + key, version, f"{title} - {comment}", "gtk3 glibc libstdc++",
                     f"/opt/{key}\n/usr/bin/{key}\n/usr/share/applications/{menu.name}")
 
 

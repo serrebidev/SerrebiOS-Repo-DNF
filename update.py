@@ -13,27 +13,44 @@ pins = json.loads(pins_path.read_text())
 changed = []
 
 
-def latest(repo):
-    url = f"https://api.github.com/repos/serrebidev/{repo}/releases/latest"
-    if repo == "FastSM":  # FastSM publishes under a moving "latest" tag
-        url = "https://api.github.com/repos/serrebidev/FastSM/releases/tags/latest"
-    request = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json"})
+def latest(owner, repo, tag):
+    # Apps under a moving "latest" tag have no releases/latest entry.
+    endpoint = "tags/latest" if tag == "latest" else "latest"
+    url = f"https://api.github.com/repos/{owner}/{repo}/releases/{endpoint}"
+    headers = {"Accept": "application/vnd.github+json"}
+    import os
+    if os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"):
+        headers["Authorization"] = "Bearer " + (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"))
+    request = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(request) as response:
         return json.load(response)
 
 
-for repo, (tag, filename, digest) in list(pins.items()):
-    release = latest(repo)
+for full, (tag, filename, digest) in list(pins.items()):
+    owner, _, repo = full.rpartition("/")
+    owner, repo = owner or "serrebidev", repo or full
+    release = latest(owner, repo, tag)
     version = tag.removeprefix("v")
     pattern = re.compile(re.escape(filename).replace(re.escape(version), r"[0-9][0-9A-Za-z.-]*"))
     matches = [a for a in release["assets"] if pattern.fullmatch(a["name"])]
+    if not matches:  # version lives in the filename, not the moving tag
+        template = re.escape(re.sub(r"[0-9]+(?:\.[0-9]+)+", "VERSION", filename))
+        pattern = re.compile(template.replace("VERSION", r"[0-9][0-9A-Za-z.-]*"))
+        matches = [a for a in release["assets"] if pattern.fullmatch(a["name"])]
     if len(matches) != 1:
         raise SystemExit(f"{repo}: expected one asset like {filename}, got {[a['name'] for a in matches]}")
     asset = matches[0]
+    if not asset.get("digest"):  # older releases carry no API digest
+        if asset["name"] == filename and release["tag_name"] == tag:
+            asset = {**asset, "digest": digest}
+        else:
+            import hashlib
+            with urllib.request.urlopen(asset["browser_download_url"]) as response:
+                asset = {**asset, "digest": "sha256:" + hashlib.sha256(response.read()).hexdigest()}
     new = [release["tag_name"], asset["name"], asset["digest"]]
     if new != [tag, filename, digest]:
-        pins[repo] = new
-        changed.append(f"{repo}: {tag} -> {release['tag_name']}")
+        pins[full] = new
+        changed.append(f"{full}: {tag} -> {release['tag_name']}")
 
 if changed:
     pins_path.write_text(json.dumps(pins, indent=2) + "\n")
