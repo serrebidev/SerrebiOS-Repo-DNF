@@ -170,7 +170,8 @@ def github():
     versions = {"FastSM": "0.5.0", "facebook-cli": "0.1.5.129", "FastGH": "0.2.0",
                 "FastChat": "1", "FastEdit": "1", "FastPlay": "1", "FastSMRW": "1", "phonon-linux": "1"}
     prefixes = {"serrebidev": "serrebi", "masonasons": "mason", "OnjLouis": "onj", "trypsynth": "trypsynth",
-                "orinks": "orinks", "orinks-games": "orinks", "getlinda": "getlinda"}
+                "orinks": "orinks", "orinks-games": "orinks", "getlinda": "getlinda",
+                "blindgoofball": "serrebi", "FabricMC": "serrebi"}
     for full, (tag, filename, digest) in json.loads(Path("github.json").read_text()).items():
         base, _, variant = full.partition("@")
         owner, _, repo = base.rpartition("/")
@@ -193,7 +194,36 @@ def github():
             if "sha256:" + hashlib.file_digest(stream, "sha256").hexdigest() != digest:
                 raise ValueError(filename)
         root.mkdir()
-        if repo in cli:
+        if repo in ("fabric-api", "united-Minecraft"):
+            # United Minecraft ships as one package holding Fabric API and both
+            # loader jars of the mod, so each download is stashed under a fixed
+            # name and the package is built by whichever pin is handled last.
+            stash = Path("/tmp/united-minecraft-stash")
+            stash.mkdir(exist_ok=True)
+            if repo == "fabric-api":
+                shutil.copyfile(archive, stash / "fabric-api.jar")
+            elif variant == "neoforge":
+                shutil.copyfile(archive, stash / "united-minecraft-neoforge.jar")
+            else:
+                shutil.copyfile(archive, stash / "united-minecraft-fabric.jar")
+                (stash / "version").write_text(version)
+            jars = ("fabric-api.jar", "united-minecraft-fabric.jar", "united-minecraft-neoforge.jar")
+            if all((stash / name).exists() for name in jars):
+                dest = root / "usr/share/serrebi-united-minecraft"
+                dest.mkdir(parents=True)
+                for name in jars:
+                    shutil.copyfile(stash / name, dest / name)
+                setup = root / "usr/local/bin/serrebi-united-minecraft-setup"
+                setup.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile("united-minecraft-setup.sh", setup)
+                setup.chmod(0o755)
+                package("serrebi-united-minecraft", (stash / "version").read_text().strip(),
+                        "United Minecraft accessibility mod for Minecraft Java",
+                        "java-25-openjdk speech-dispatcher",
+                        "/usr/share/serrebi-united-minecraft\n/usr/local/bin/serrebi-united-minecraft-setup")
+            else:
+                shutil.rmtree(root)
+        elif repo in cli:
             binary = root / "usr/bin" / cli[repo]
             binary.parent.mkdir(parents=True)
             shutil.copyfile(archive, binary)

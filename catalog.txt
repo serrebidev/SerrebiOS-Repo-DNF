@@ -29,6 +29,7 @@ serrebi-orca-remote        Orca Remote, import /usr/share/serrebi-orca-remote/re
 serrebi-plexible           Plexible Plex client
 serrebi-serrebitorrent     SerrebiTorrent BitTorrent client
 serrebi-tone-generator     Tone Generator audio test tones
+serrebi-united-minecraft   United Minecraft accessibility mod for Minecraft Java
 serrebi-whatsnap           whatSnap WhatsApp client
 mason-fastchat             FastChat AI chat client by masonasons
 mason-fastedit             FastEdit audio editor by masonasons

@@ -163,5 +163,20 @@
     "linux-v0.2.3",
     "whatSnap-linux-x86_64.tar.gz",
     "sha256:e2a8cc25f336c1936c3aef17f1693fee2069603e43c1c871b70cf8df41fbacbe"
+  ],
+  "FabricMC/fabric-api": [
+    "0.170.0+26.4.1",
+    "fabric-api-0.170.0+26.4.1.jar",
+    "sha256:649df19056da119fea75615b92ec2d33998c3cec23c519c0c7c7feb1a30b9af1"
+  ],
+  "blindgoofball/united-Minecraft": [
+    "v2.6.1+mc26.4.1",
+    "united-minecraft-2.6.1+mc26.4.1-fabric.jar",
+    "sha256:3d4161bf6fc20dd1da441c3b17bc8250216258fd14df916bbfbb3ca3fa63222a"
+  ],
+  "blindgoofball/united-Minecraft@neoforge": [
+    "v2.6.1+mc26.4.1",
+    "united-minecraft-2.6.1+mc26.4.1-neoforge.jar",
+    "sha256:8c69041e04413ee3e443d57ef47821f6a453a405b7e2435c9b5ea11c27574803"
   ]
 }
