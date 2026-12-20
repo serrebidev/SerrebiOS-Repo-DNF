@@ -13,34 +13,52 @@ pins_path = Path(__file__).with_name("github.json")
 pins = json.loads(pins_path.read_text())
 changed = []
 
+# ETag cache: a 304 answer costs no GitHub rate-limit quota, so the
+# 10-minute check is nearly free when nothing upstream moved.
+import os
+
+cache_path = Path(os.environ.get("DNF_ETAG_CACHE", Path(__file__).with_name(".etags.json")))
+try:
+    cache = json.loads(cache_path.read_text())
+except Exception:
+    cache = {}
+
+
+def fetch(url, headers):
+    if url in cache:
+        headers = {**headers, "If-None-Match": cache[url][0]}
+    request = urllib.request.Request(url, headers=headers)
+    try:
+        with urllib.request.urlopen(request) as response:
+            data = json.load(response)
+            if response.headers.get("ETag"):
+                cache[url] = [response.headers["ETag"], data]
+                cache_path.write_text(json.dumps(cache))
+            return data
+    except urllib.error.HTTPError as error:
+        if error.code == 304 and url in cache:
+            return cache[url][1]
+        raise
+
 
 def latest(owner, repo, tag, testing=False):
     # Apps under a moving "latest" tag have no releases/latest entry.
     # Nightly-tracked apps (AccessiWeather: stable ships no Linux build)
     # follow the newest release of any kind.
-    if testing or tag.startswith("nightly"):
-        url = f"https://api.github.com/repos/{owner}/{repo}/releases?per_page=1"
-        headers = {"Accept": "application/vnd.github+json"}
-        import os
-        if os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"):
-            headers["Authorization"] = "Bearer " + (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"))
-        with urllib.request.urlopen(urllib.request.Request(url, headers=headers)) as response:
-            return json.load(response)[0]
-    endpoint = "tags/latest" if tag == "latest" else "latest"
-    url = f"https://api.github.com/repos/{owner}/{repo}/releases/{endpoint}"
     headers = {"Accept": "application/vnd.github+json"}
-    import os
     if os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"):
         headers["Authorization"] = "Bearer " + (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"))
-    request = urllib.request.Request(url, headers=headers)
+    if testing or tag.startswith("nightly"):
+        url = f"https://api.github.com/repos/{owner}/{repo}/releases?per_page=1"
+        return fetch(url, headers)[0]
+    endpoint = "tags/latest" if tag == "latest" else "latest"
+    url = f"https://api.github.com/repos/{owner}/{repo}/releases/{endpoint}"
     try:
-        with urllib.request.urlopen(request) as response:
-            return json.load(response)
+        return fetch(url, headers)
     except urllib.error.HTTPError:
         # Prerelease-only projects have no releases/latest; take the newest.
         url = f"https://api.github.com/repos/{owner}/{repo}/releases?per_page=1"
-        with urllib.request.urlopen(urllib.request.Request(url, headers=headers)) as response:
-            return json.load(response)[0]
+        return fetch(url, headers)[0]
 
 
 for full, (tag, filename, digest) in list(pins.items()):
