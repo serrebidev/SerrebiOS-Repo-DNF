@@ -19,9 +19,13 @@
 /etc/systemd/system/bitwarden-install.service
 /etc/systemd/system/bitwarden-install.timer
 /etc/systemd/system/brltty.service.d/serrebios.conf
+/etc/systemd/system/discord-install.service
+/etc/systemd/system/discord-install.timer
 /etc/systemd/system/dnf5-automatic.service.d/installed-only.conf
 /etc/systemd/system/driver-install.service
 /etc/systemd/system/driver-install.timer
+/etc/systemd/system/edge-install.service
+/etc/systemd/system/edge-install.timer
 /etc/systemd/system/fauxdacious-update.service
 /etc/systemd/system/fauxdacious-update.timer
 /etc/systemd/system/keyd.service.d/serrebios-model.conf
@@ -37,8 +41,12 @@
 /etc/systemd/system/serrebios-install-speech.path
 /etc/systemd/system/serrebios-install-speech.service
 /etc/systemd/system/serrebios-timezone.service
+/etc/systemd/system/signal-install.service
+/etc/systemd/system/signal-install.timer
 /etc/systemd/system/source-app-update@.service
 /etc/systemd/system/source-app-update@.timer
+/etc/systemd/system/teams-install.service
+/etc/systemd/system/teams-install.timer
 /etc/systemd/system/zoom-update.service
 /etc/systemd/system/zoom-update.timer
 /etc/udev/rules.d/61-serrebios-broadcom-wifi.rules
@@ -54,6 +62,7 @@
 /etc/xdg/mimeapps.list
 /etc/yum.repos.d/brave-browser.repo
 /etc/yum.repos.d/goodix-fingerprint.repo
+/etc/yum.repos.d/google-chrome.repo
 /etc/yum.repos.d/keyd.repo
 /etc/yum.repos.d/serrebios.repo
 /etc/yum.repos.d/sound-blaster-ae9.repo
@@ -64,6 +73,8 @@
 /usr/lib/systemd/user-preset/80-serrebios.preset
 /usr/lib/systemd/user/serrebios-distrobox-update.service
 /usr/lib/systemd/user/serrebios-distrobox-update.timer
+/usr/lib/systemd/user/serrebios-linda-speech-sync.path
+/usr/lib/systemd/user/serrebios-linda-speech-sync.service
 /usr/local/bin/archlinux
 /usr/local/bin/audiogame-manager
 /usr/local/bin/debian
@@ -89,6 +100,7 @@
 /usr/local/bin/serrebios-install-speech
 /usr/local/bin/serrebios-key-announce
 /usr/local/bin/serrebios-launcher
+/usr/local/bin/serrebios-linda-speech-sync
 /usr/local/bin/serrebios-notepad
 /usr/local/bin/serrebios-rclone
 /usr/local/bin/serrebios-session-guard
