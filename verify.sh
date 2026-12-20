@@ -8,7 +8,7 @@ docker run --rm -v "$PWD:/repo:ro" serrebi-dnf:45 bash -ec '
         mkdir "/tmp/$host"
         cd "/tmp/$host"
         dnf5 -qy --refresh --repo=serrebios --setopt=serrebios.skip_if_unavailable=False \
-            --setopt=serrebios.baseurl="https://dnf.serrebiradio.com/$host/fedora/45/x86_64/" download "serrebi*" "mason-*" "onj-*" "trypsynth-*" "orinks-*" "brynify-*" "getlinda-*"
+            --setopt=serrebios.baseurl="https://dnf.serrebiradio.com/$host/fedora/45/x86_64/" download --skip-unavailable "serrebi*" "mason-*" "onj-*" "trypsynth-*" "orinks-*" "brynify-*" "getlinda-*"
         rpmkeys --checksig *.rpm
         rpm -qp --qf "%{NAME}\\n" *.rpm | grep -E "^(serrebi|mason|onj|trypsynth|orinks|brynify|getlinda)-" | sort >actual
         cut -d" " -f1 /repo/catalog.txt | grep -E "^(serrebi|mason|onj|trypsynth|orinks|brynify|getlinda)-" | sort >expected
