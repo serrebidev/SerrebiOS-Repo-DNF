@@ -107,7 +107,7 @@ def webapps():
     import tarfile
     import urllib.request
 
-    # AGNow's own download needs an account, so each version is also kept with our release. Its developer agreed to that.
+    # AGNow's own download needs an account, so each version is also kept with our release.
     pin = json.loads(Path("agnow.json").read_text())
     version = pin["version"]
     archive = Path("/github") / f"agnow-linux-{version}.tar.gz"
