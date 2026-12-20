@@ -16,6 +16,69 @@ output = Path("/output")
 root = Path("/tmp/payload")
 # AutoReqProv is off because the apps bundle most libraries, so name the system ones here.
 GUI = "gtk3 glibc libstdc++ libSM"
+# The United Minecraft setup command, written into its package by github().
+# It lives here, not in a loose script file, so editing it changes build.py
+# and the publish pipeline rebuilds the package.
+UNITED_SETUP = """#!/bin/bash
+# Stage the United Minecraft mod into ~/.minecraft.
+#
+# By default this installs the Fabric Loader profile for Minecraft 26.4.1
+# and copies Fabric API and the mod's Fabric jar into ~/.minecraft/mods.
+# With --neoforge it runs the NeoForge installer instead and copies the
+# mod's NeoForge jar. NeoForge 26.4.1.3-beta is a beta; Fabric is the
+# project's recommended default and the one staged without the flag.
+#
+# The loader installers are downloaded from the loaders' own Maven
+# servers when this runs; no installer is packaged. Minecraft itself is
+# never downloaded: it is the user's own purchase, installed with its
+# own launcher, which then offers the staged profile.
+set -euo pipefail
+
+MC_VERSION=26.4.1
+FABRIC_LOADER=0.20.1
+FABRIC_INSTALLER=1.1.2
+NEOFORGE_VERSION=26.4.1.3-beta
+SHARE=/usr/share/serrebi-united-minecraft
+MC_DIR="${MINECRAFT_DIR:-$HOME/.minecraft}"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/serrebi-united-minecraft"
+mkdir -p "$MC_DIR/mods" "$CACHE"
+
+fetch() {
+    if [ ! -f "$2" ]; then
+        curl -fL --retry 3 -o "$2.tmp" "$1"
+        mv "$2.tmp" "$2"
+    fi
+}
+
+case "${1:-}" in
+    "")
+        # The Fabric installer adds its profile to the launcher's profile
+        # file; a machine that never ran a launcher has none, so seed the
+        # empty file the launcher itself would have created.
+        if [ ! -f "$MC_DIR/launcher_profiles.json" ]; then
+            printf '{"profiles":{},"version":3}\\n' > "$MC_DIR/launcher_profiles.json"
+        fi
+        installer="$CACHE/fabric-installer-$FABRIC_INSTALLER.jar"
+        fetch "https://maven.fabricmc.net/net/fabricmc/fabric-installer/$FABRIC_INSTALLER/fabric-installer-$FABRIC_INSTALLER.jar" "$installer"
+        java -jar "$installer" client -dir "$MC_DIR" -mcversion "$MC_VERSION" -loader "$FABRIC_LOADER"
+        cp -f "$SHARE/fabric-api.jar" "$SHARE/united-minecraft-fabric.jar" "$MC_DIR/mods/"
+        echo "United Minecraft (Fabric) is staged in $MC_DIR."
+        echo "Start Minecraft with the Fabric profile for $MC_VERSION."
+        ;;
+    --neoforge)
+        installer="$CACHE/neoforge-$NEOFORGE_VERSION-installer.jar"
+        fetch "https://maven.neoforged.net/releases/net/neoforged/neoforge/$NEOFORGE_VERSION/neoforge-$NEOFORGE_VERSION-installer.jar" "$installer"
+        java -jar "$installer" --install-client "$MC_DIR"
+        cp -f "$SHARE/united-minecraft-neoforge.jar" "$MC_DIR/mods/"
+        echo "United Minecraft (NeoForge) is staged in $MC_DIR."
+        echo "Start Minecraft with the NeoForge profile for $MC_VERSION."
+        ;;
+    *)
+        echo "Usage: serrebi-united-minecraft-setup [--neoforge]" >&2
+        exit 2
+        ;;
+esac
+"""
 LIBRARIES = {"accessible-iptv": " sdl2-compat", "blindrss": " sdl2-compat webkit2gtk4.1", "paperback": " webkit2gtk4.1",
              "fastplay": " openssl3-libs speech-dispatcher-libs", "fastsmrw": " openssl3-libs speech-dispatcher-libs"}
 
@@ -215,7 +278,7 @@ def github():
                     shutil.copyfile(stash / name, dest / name)
                 setup = root / "usr/local/bin/serrebi-united-minecraft-setup"
                 setup.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile("united-minecraft-setup.sh", setup)
+                setup.write_text(UNITED_SETUP)
                 setup.chmod(0o755)
                 package("serrebi-united-minecraft", (stash / "version").read_text().strip(),
                         "United Minecraft accessibility mod for Minecraft Java",
