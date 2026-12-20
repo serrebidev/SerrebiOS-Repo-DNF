@@ -13,6 +13,7 @@
 /etc/modules-load.d/ntsync.conf
 /etc/pki/rpm-gpg/RPM-GPG-KEY-SerrebiOS
 /etc/polkit-1/rules.d/50-mount-internal-drives.rules
+/etc/skel/.config/autostart/orca-autostart.desktop
 /etc/skel/.config/linda/nvda.ini
 /etc/speech-dispatcher/clients/openevv.conf
 /etc/speech-dispatcher/clients/reloq.conf
