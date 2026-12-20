@@ -50,7 +50,6 @@
 /etc/xdg/autostart/serrebios-launcher.desktop
 /etc/xdg/autostart/serrebios-session-guard.desktop
 /etc/xdg/autostart/sona-bt-pair.desktop
-/etc/xdg/autostart/sona-clock.desktop
 /etc/xdg/mate-mimeapps.list
 /etc/xdg/mimeapps.list
 /etc/yum.repos.d/brave-browser.repo
@@ -111,7 +110,6 @@
 /usr/local/share/applications/serrebios-updates.desktop
 /usr/local/share/applications/serrebios-wifi.desktop
 /usr/local/share/applications/sona-bt-pair.desktop
-/usr/local/share/applications/sona-clock.desktop
 /usr/local/share/applications/wine-notepad.desktop
 /usr/local/share/serrebios/debian-export
 /usr/local/share/serrebios/debian-setup
