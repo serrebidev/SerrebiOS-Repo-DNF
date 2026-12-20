@@ -144,6 +144,7 @@ def github():
 
     programs = {
         "BlindBack": ("blindback", "blindback", "BlindBack", "Folder backup", "Utility;"),
+        "whatSnap": ("whatsnap", "whatSnap", "whatSnap", "Accessible WhatsApp client", "Network;"),
         "Plexible": ("plexible", "Plexible", "Plexible", "Accessible Plex client", "AudioVideo;Player;"),
         "Caster": ("caster", "Caster", "Caster", "Cast media and screen content", "AudioVideo;"),
         "InstallTheCli-s": ("installthecli", "InstallTheCli", "InstallTheCli", "Install AI command line tools", "Development;"),
