@@ -295,14 +295,28 @@ if "github" in sys.argv:
 
 
 def helpers():
-    # A local script, not a download: it fetches the Hearthstone Access patch from
-    # hearthstoneaccess.com when run, so no patch files are ever packaged here.
+    # Local scripts, not downloads: the access helper fetches the Hearthstone Access
+    # patch from hearthstoneaccess.com when run, and the stage helper downloads
+    # Blizzard's Battle.net setup from battle.net when run. No patch, game or
+    # Blizzard files are ever packaged here.
     dest = root / "usr/local/bin/serrebi-hearthstone-access"
     dest.parent.mkdir(parents=True)
     shutil.copyfile("hearthstone-access.py", dest)
     dest.chmod(0o755)
     package("serrebi-hearthstone-access", "1", "Hearthstone Access patch helper",
             "python3 wine", "/usr/local/bin/serrebi-hearthstone-access")
+    dest = root / "usr/local/bin/serrebi-hearthstone-stage"
+    dest.parent.mkdir(parents=True)
+    shutil.copyfile("hearthstone-stage.sh", dest)
+    dest.chmod(0o755)
+    package("serrebi-hearthstone-stage", "1", "Hearthstone Battle.net prefix staging helper",
+            "wine winetricks curl serrebi-hearthstone-deps", "/usr/local/bin/serrebi-hearthstone-stage")
+    # Metapackage: no payload, its Requires are the package.
+    root.mkdir(parents=True, exist_ok=True)
+    package("serrebi-hearthstone-deps", "1", "Hearthstone dependencies",
+            "wine winetricks lutris mesa-vulkan-drivers(x86-32) vulkan-loader(x86-32) "
+            "mesa-dri-drivers(x86-32) mesa-libGL(x86-32) mesa-libEGL(x86-32) gnutls(x86-32) "
+            "openldap(x86-32) libgpg-error(x86-32) sqlite(x86-32)", "")
 
 
 if "helpers" in sys.argv:

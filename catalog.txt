@@ -21,6 +21,8 @@ serrebi-caster             Caster media and screen casting
 serrebi-facebook-cli       Facebook and Messenger command line client, run fb
 serrebi-fastsm             FastSM Mastodon and Bluesky client
 serrebi-hearthstone-access Hearthstone Access patch helper
+serrebi-hearthstone-deps   Hearthstone dependencies
+serrebi-hearthstone-stage  Hearthstone Battle.net prefix staging helper
 serrebi-installthecli      InstallTheCli AI command line tool installer
 serrebi-iptv-classic       Accessible IPTV Client Classic, requires RPM Fusion Free
 serrebi-orca-remote        Orca Remote, import /usr/share/serrebi-orca-remote/remote.orca-ext in Orca
