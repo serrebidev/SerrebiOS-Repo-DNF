@@ -35,9 +35,9 @@
     "sha256:89333366c2b761f01749e0d878fc030ece8f3f9ddbc71d9a9a717ac31c3fe654"
   ],
   "BlindBack": [
-    "v0.3.1",
-    "BlindBack-v0.3.1-linux.tar.gz",
-    "sha256:377dc1c954aacf7b14263e2414d0b3177ca03f0f56c649dd46deef5d8724aea9"
+    "v0.4.0",
+    "BlindBack-v0.4.0-linux.tar.gz",
+    "sha256:cd91fe38b9968228b67717a3b0fad74b98da3a1c3759832ed055a5d7a4319fe5"
   ],
   "facebook-cli": [
     "v0.1.5-blindfb.130",
