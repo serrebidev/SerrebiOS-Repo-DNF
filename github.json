@@ -160,8 +160,8 @@
     "sha256:96d22f17ab2f076d37b8d325409bfd9d5d5701ece8e50020997d0cb5e790b965"
   ],
   "whatSnap": [
-    "linux-v0.2.2",
+    "linux-v0.2.3",
     "whatSnap-linux-x86_64.tar.gz",
-    "sha256:38bc46b09160f13d67fc93fd9d7c8e901e44e295deb8521080bccfa568f59434"
+    "sha256:e2a8cc25f336c1936c3aef17f1693fee2069603e43c1c871b70cf8df41fbacbe"
   ]
 }
