@@ -25,7 +25,22 @@ sudo dnf5 install serrebi-blindback
 
 DNF may ask separately about the repository metadata key and the RPM key. Check both fingerprints. The Classic IPTV client needs RPM Fusion Free. Import Orca Remote from /usr/share/serrebi-orca-remote/remote.orca-ext using Orca's extension manager.
 
-The serrebios-desktop package is for SerrebiOS maintainers. It updates the integration files listed in [desktop-files](desktop-files). On older SerrebiOS installations, migrate all seven bundled Serrebi apps with the desktop package so DNF can take over updates.
+## Upgrade an older SerrebiOS installation
+
+Use this section only on SerrebiOS 45. Install the repository as described above, close the bundled applications, and let any uploads finish. If the previous Google Drive service was enabled, disable it before switching to Rclone Manager.
+
+```sh
+systemctl --user disable --now serrebios-googledrive.service
+```
+
+Install the desktop integration and the seven previously bundled apps together. The desktop package updates the [listed files](desktop-files) and transfers responsibility for those apps to DNF. The second command installs FastGH and checks the other independently updated programs.
+
+```sh
+sudo dnf5 install serrebios-desktop serrebi-accessible-iptv serrebi-blinddl serrebi-blindfb serrebi-blindpilot serrebi-blindradio serrebi-blindrss serrebi-serrebitorrent
+sudo /usr/local/bin/serrebi-apps-update
+```
+
+Sign out and back in to reload Caja. The old launcher and service files on older images are unowned files. Retire those two files separately if present. Keep your rclone configuration and cloud folders.
 
 ## Build a release
 
