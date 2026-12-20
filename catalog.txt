@@ -44,7 +44,7 @@ orinks-freight-fate-dispatch Freight Fate Dispatch by orinks-games
 orinks-saltwake            Saltwake audio watersports game by orinks
 orinks-waning              Waning audio game by orinks-games
 orinks-wickets             Wickets games by ear by orinks-games
-brynify-agnow              AGNow audio games in your browser, opens agnow.brynify.me
+brynify-agnow              AGNow client by Brynify for audio games that run on a server, needs a free account
 getlinda-linda-keyd        Linda key capture helper for Wayland by getlinda
 orinks-freight-fate-testing Freight Fate testing build by orinks-games
 orinks-saltwake-testing     Saltwake testing build by orinks

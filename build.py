@@ -102,13 +102,34 @@ if "desktop" in sys.argv:
 
 
 def webapps():
+    import hashlib
+    import tarfile
+    import urllib.request
+
+    # shortcut: AGNow's own download needs an account, so this pins a copy kept with our release. Its developer
+    # agreed to that. For a new version, attach the new tarball to a release and change these three values.
+    version, home = "1.8.7", "20261220.7"
+    digest = "a0124de7428dda3dc513d03d73405f520604d81567942d303965f948b68ce36d"
+    archive = Path("/github") / f"agnow-linux-{version}.tar.gz"
+    if not archive.exists():
+        urllib.request.urlretrieve("https://github.com/serrebidev/SerrebiOS-Repo-DNF/releases/download/"
+                                   f"{home}/{archive.name}", archive)
+    if hashlib.sha256(archive.read_bytes()).hexdigest() != digest:
+        raise ValueError(archive.name)
+    dest = root / "opt/agnow"
+    dest.mkdir(parents=True)
+    with tarfile.open(archive) as tar:
+        tar.extractall(dest, filter="data")
+    link = root / "usr/bin/agnow"
+    link.parent.mkdir(parents=True)
+    link.symlink_to("../../opt/agnow/agnow")
     menu = root / "usr/share/applications/brynify-agnow.desktop"
     menu.parent.mkdir(parents=True)
-    menu.write_text("[Desktop Entry]\nType=Application\nName=AGNow\n"
-                    "Comment=Play audio games in your browser\n"
-                    "Exec=xdg-open https://agnow.brynify.me/\nCategories=Game;\n")
-    package("brynify-agnow", "1", "AGNow audio games in your browser",
-            "xdg-utils", "/usr/share/applications/brynify-agnow.desktop")
+    menu.write_text("[Desktop Entry]\nType=Application\nName=AGNow\nComment=Play audio games that run on a server\n"
+                    "Exec=/opt/agnow/agnow\nCategories=Game;\n")
+    package("brynify-agnow", version, "AGNow - Play audio games that run on a server",
+            GUI + " libcurl pipewire-libs pulseaudio-libs speech-dispatcher speech-dispatcher-libs",
+            f"/opt/agnow\n/usr/bin/agnow\n/usr/share/applications/{menu.name}")
 
 
 if "webapps" in sys.argv:
