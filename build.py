@@ -292,3 +292,18 @@ def github():
 
 if "github" in sys.argv:
     github()
+
+
+def helpers():
+    # A local script, not a download: it fetches the Hearthstone Access patch from
+    # hearthstoneaccess.com when run, so no patch files are ever packaged here.
+    dest = root / "usr/local/bin/serrebi-hearthstone-access"
+    dest.parent.mkdir(parents=True)
+    shutil.copyfile("hearthstone-access.py", dest)
+    dest.chmod(0o755)
+    package("serrebi-hearthstone-access", "1", "Hearthstone Access patch helper",
+            "python3 wine", "/usr/local/bin/serrebi-hearthstone-access")
+
+
+if "helpers" in sys.argv:
+    helpers()

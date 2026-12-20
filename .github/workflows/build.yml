@@ -47,7 +47,7 @@ jobs:
       - name: Build
         run: |
           docker build -q -t serrebi-dnf:45 .
-          bash build.sh apps github desktop webapps >"$WORK/build.log" 2>&1 || { tail -n 60 "$WORK/build.log"; exit 1; }
+          bash build.sh apps github desktop webapps helpers >"$WORK/build.log" 2>&1 || { tail -n 60 "$WORK/build.log"; exit 1; }
           docker run --rm -v "$PWD:/repo:ro" -v "$WORK/out:/output" serrebi-dnf:45 python3 /repo/changed.py /output
           mkdir "$WORK/result"
           cp github.json agnow.json desktop-files "$WORK/out/published.json" "$WORK/result/"
