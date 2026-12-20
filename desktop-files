@@ -1,3 +1,5 @@
+/etc/NetworkManager/dispatcher.d/50-nextdns
+/etc/X11/xinit/xinitrc.d/90-accessibility.sh
 /etc/anaconda/conf.d/90-firefox-installer.conf
 /etc/dconf/db/distro.d/50-serrebios-keys
 /etc/dnf/automatic.conf
@@ -9,7 +11,6 @@
 /etc/modprobe.d/broadcom-wl-blacklist.conf
 /etc/modprobe.d/serrebios-hda.conf
 /etc/modules-load.d/ntsync.conf
-/etc/NetworkManager/dispatcher.d/50-nextdns
 /etc/pki/rpm-gpg/RPM-GPG-KEY-SerrebiOS
 /etc/polkit-1/rules.d/50-mount-internal-drives.rules
 /etc/skel/.config/linda/nvda.ini
@@ -43,9 +44,8 @@
 /etc/udev/rules.d/61-serrebios-broadcom-wifi.rules
 /etc/wireplumber/wireplumber.conf.d/50-serrebios-hdmi-last.conf
 /etc/wireplumber/wireplumber.conf.d/51-serrebios-volume.conf
-/etc/X11/xinit/xinitrc.d/90-accessibility.sh
-/etc/xdg/autostart/linda.desktop
 /etc/xdg/autostart/linda-wine-setup.desktop
+/etc/xdg/autostart/linda.desktop
 /etc/xdg/autostart/serrebios-key-announce.desktop
 /etc/xdg/autostart/serrebios-launcher.desktop
 /etc/xdg/autostart/serrebios-session-guard.desktop
@@ -58,8 +58,8 @@
 /etc/yum.repos.d/keyd.repo
 /etc/yum.repos.d/serrebios.repo
 /etc/yum.repos.d/sound-blaster-ae9.repo
-/usr/lib/firmware/serrebios-hda.fw
 /usr/lib/NetworkManager/conf.d/50-nextdns.conf
+/usr/lib/firmware/serrebios-hda.fw
 /usr/lib/systemd/resolved.conf.d/50-nextdns.conf
 /usr/lib/systemd/system-preset/80-serrebios.preset
 /usr/local/bin/audiogame-manager
