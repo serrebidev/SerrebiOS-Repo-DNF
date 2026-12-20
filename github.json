@@ -38,5 +38,15 @@
     "v0.3.1",
     "BlindBack-v0.3.1-linux.tar.gz",
     "sha256:377dc1c954aacf7b14263e2414d0b3177ca03f0f56c649dd46deef5d8724aea9"
+  ],
+  "facebook-cli": [
+    "v0.1.5-blindfb.129",
+    "fb-x86_64-linux.tar.gz",
+    "sha256:4e6c6377bc4a6a4a922b2f278c7965109b782b4ede79a3ee29d33c20cd6ee8de"
+  ],
+  "FastSM": [
+    "latest",
+    "FastSM-Linux-Portable.tar.gz",
+    "sha256:68bfbb6d0646218d82b02ada1038a094193974d096f9e5866974210612879858"
   ]
 }

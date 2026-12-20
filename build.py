@@ -55,7 +55,7 @@ def desktop():
         target = root / name.lstrip("/")
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(overlay / name.lstrip("/"), target)
-        target.chmod(0o755 if "/bin/" in name else 0o644)
+        target.chmod(0o755 if any(p in name for p in ("/bin/", "/xinitrc.d/", "/dispatcher.d/")) else 0o644)
     package("serrebios-desktop", "1", "SerrebiOS desktop tools and cloud integration",
             "python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign",
             "\n".join(files))
@@ -102,9 +102,11 @@ def github():
         "InstallTheCli-s": ("installthecli", "InstallTheCli", "InstallTheCli", "Install AI command line tools", "Development;"),
         "tone-generator": ("tone-generator", "ToneGenerator", "Tone Generator", "Generate audio test tones", "AudioVideo;Audio;"),
         "BlindRSS": ("blindrss-classic", "BlindRSS", "BlindRSS Classic", "Python feed reader", "Network;News;"),
+        "FastSM": ("fastsm", "FastSM", "FastSM", "Accessible Mastodon and Bluesky client", "Network;"),
     }
+    versions = {"FastSM": "0.5.0", "facebook-cli": "0.1.5.129"}
     for repo, (tag, filename, digest) in json.loads(Path("github.json").read_text()).items():
-        version = tag.removeprefix("v")
+        version = versions.get(repo, tag.removeprefix("v"))
         archive = Path("/github") / filename
         if not archive.exists():
             url = f"https://github.com/serrebidev/{repo}/releases/download/{tag}/{filename}"
@@ -113,7 +115,19 @@ def github():
             if "sha256:" + hashlib.file_digest(stream, "sha256").hexdigest() != digest:
                 raise ValueError(filename)
         root.mkdir()
-        if repo == "orca-remote":
+        if repo == "facebook-cli":
+            with tarfile.open(archive) as tar:
+                tar.extractall(root, filter="data")
+            (root / "usr/bin").mkdir(parents=True)
+            binary = root / "usr/bin/fb"
+            shutil.move(str(root / "fb"), binary)
+            binary.chmod(0o755)
+            for extra in root.iterdir():
+                if extra.name != "usr":
+                    extra.unlink()
+            package("serrebi-facebook-cli", version, "Facebook and Messenger command line client",
+                    "glibc", "/usr/bin/fb")
+        elif repo == "orca-remote":
             dest = root / "usr/share/serrebi-orca-remote"
             dest.mkdir(parents=True)
             shutil.copyfile(archive, dest / filename)

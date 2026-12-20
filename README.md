@@ -55,7 +55,7 @@ bash build.sh apps github desktop
 
 - **apps** uses the SerrebiOS updater's release and verification rules for the seven bundled Serrebi applications.
 - **github** builds the additional applications pinned in [github.json](github.json). Check the tag, Linux filename and SHA-256 digest against the upstream release before changing a pin. If a filename is reused, move its old copy out of the build cache first.
-- **desktop** packages the selected SerrebiOS overlay files. Publish this package before building an image with updated integration files.
+- **desktop** packages every file in the SerrebiOS overlay, listed in [desktop-files](desktop-files). Regenerate that list from the overlay before building whenever a SerrebiOS file is added or removed. Publish this package before building an image with updated integration files.
 
 Use a clean output directory for a complete rebuild. For a partial release, retain the latest signed RPM of each unchanged package in $WORK/out/x86_64. Keep the signing key outside the checkout. Set GNUPGHOME to the private key directory and run `bash sign.sh`. The signing container has no network access.
 
