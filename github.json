@@ -40,9 +40,9 @@
     "sha256:f43d5b6dd28dc403feaca551e48a63510d8d4816b3716f4b5bf5470e7aa4606f"
   ],
   "facebook-cli": [
-    "v0.1.5-blindfb.130",
+    "v0.1.5-blindfb.131",
     "fb-x86_64-linux.tar.gz",
-    "sha256:acc16044d134b507a6b00bcd13323e9289f10d06af832051d6f26a00a3ead7ea"
+    "sha256:60f25c578f16ce47a43b61b656525196f2bb884b5106cc551d0750f33544b98a"
   ],
   "FastSM": [
     "latest",
