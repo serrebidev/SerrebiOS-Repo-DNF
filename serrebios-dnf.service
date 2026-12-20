@@ -1,0 +1,9 @@
+[Unit]
+Description=Build, sign and publish changed SerrebiOS packages
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+Environment=HOME=/root
+ExecStart=/bin/bash /opt/serrebios-dnf/publish-update.sh
