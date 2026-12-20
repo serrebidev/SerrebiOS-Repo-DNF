@@ -80,7 +80,6 @@
 /usr/local/bin/serrebios-desktop
 /usr/local/bin/serrebios-dictate
 /usr/local/bin/serrebios-drivers
-/usr/local/bin/serrebios-game
 /usr/local/bin/serrebios-install-speech
 /usr/local/bin/serrebios-key-announce
 /usr/local/bin/serrebios-launcher
@@ -102,9 +101,7 @@
 /usr/local/share/applications/fenrir.desktop
 /usr/local/share/applications/icloud.desktop
 /usr/local/share/applications/linux-game-manager.desktop
-/usr/local/share/applications/mega-city.desktop
 /usr/local/share/applications/onedrive.desktop
-/usr/local/share/applications/open-world.desktop
 /usr/local/share/applications/rclone.desktop
 /usr/local/share/applications/seadrive.desktop
 /usr/local/share/applications/serrebios-boot.desktop
@@ -115,7 +112,6 @@
 /usr/local/share/applications/serrebios-wifi.desktop
 /usr/local/share/applications/sona-bt-pair.desktop
 /usr/local/share/applications/sona-clock.desktop
-/usr/local/share/applications/the-killer.desktop
 /usr/local/share/applications/wine-notepad.desktop
 /usr/local/share/serrebios/debian-export
 /usr/local/share/serrebios/debian-setup
