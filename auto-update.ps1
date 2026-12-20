@@ -35,7 +35,10 @@ try {
 
     $release = (Get-Date -Format 'yyyyMMdd') + '.1'
     $n = 1
-    while (gh release view $release --repo serrebidev/SerrebiOS-Repo-DNF 2>$null) {
+    # Windows PowerShell turns redirected stderr into a fatal error, so list instead of probing.
+    $published = gh release list --repo serrebidev/SerrebiOS-Repo-DNF --limit 1000 --json tagName --jq '.[].tagName'
+    if ($LASTEXITCODE -ne 0) { throw 'could not list releases' }
+    while ($published -contains $release) {
         $n++; $release = (Get-Date -Format 'yyyyMMdd') + ".$n"
     }
 
@@ -61,11 +64,13 @@ try {
 
     gh release create $release --repo serrebidev/SerrebiOS-Repo-DNF `
         --title "SerrebiOS Fedora 45 packages $release" --notes $notes $assets
+    if ($LASTEXITCODE -ne 0) { throw 'GitHub release failed' }
 
     $teaArgs = @('releases', 'create', '--repo', 'serrebi/SerrebiOS-Repo-DNF',
         '--tag', $release, '--title', "SerrebiOS Fedora 45 packages $release", '--note', $notes)
     foreach ($asset in $assets) { $teaArgs += @('--asset', $asset) }
     tea @teaArgs
+    if ($LASTEXITCODE -ne 0) { throw 'Forgejo release failed' }
 
     # Metadata last: hashed files and catalog first, repomd.xml and its
     # signature after, so clients never see metadata for missing files.
@@ -78,7 +83,7 @@ try {
 
     $versions | Set-Content $lastFile
     git -C $dnf add github.json desktop-files catalog.txt
-    git -C $dnf commit -m "Auto-update $release" 2>$null
+    git -C $dnf commit -m "Auto-update $release"
     git -C $dnf push origin main; git -C $dnf push forgejo main
     Log "published $release"
 } catch {

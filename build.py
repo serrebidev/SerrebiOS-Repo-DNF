@@ -14,11 +14,17 @@ release = os.environ["RELEASE"]
 assert re.fullmatch(r"[0-9]+[.][0-9]+", release)
 output = Path("/output")
 root = Path("/tmp/payload")
+# AutoReqProv is off because the apps bundle most libraries, so name the system ones here.
+GUI = "gtk3 glibc libstdc++ libSM"
+LIBRARIES = {"accessible-iptv": " sdl2-compat", "blindrss": " sdl2-compat webkit2gtk4.1", "paperback": " webkit2gtk4.1",
+             "fastplay": " openssl3-libs speech-dispatcher-libs", "fastsmrw": " openssl3-libs speech-dispatcher-libs"}
 
 
 def package(name, version, summary, requires, files):
     if not re.fullmatch(r"[0-9]+(?:[.][0-9]+)*", version):
         raise ValueError(version)
+    # People ask for "paperback", not "trypsynth-paperback".
+    provides = "" if name == "serrebios-desktop" else f"Provides: {name.split('-', 1)[1]} = {version}-{release}.fc45\n"
     spec = Path("/tmp/package.spec")
     spec.write_text(f"""%global source_date_epoch_from_changelog 0
 %global __os_install_post %{{nil}}
@@ -33,7 +39,7 @@ License: LicenseRef-SerrebiOS-distribution
 URL: https://github.com/serrebidev/SerrebiOS-Repo-DNF
 AutoReqProv: no
 Requires: {requires}
-
+{provides}
 %description
 {summary} for the SerrebiOS Fedora 45 desktop.
 
@@ -50,7 +56,9 @@ cp -a {root}/. %{{buildroot}}/
 
 
 def desktop():
-    files = Path("desktop-files").read_text().splitlines()
+    # Fedora packages own these two. Claiming them makes every installation and upgrade fail; the image carries its own copies.
+    fedora = {"/etc/dnf/automatic.conf", "/usr/share/anaconda/interactive-defaults.ks"}
+    files = [name for name in Path("desktop-files").read_text().splitlines() if name not in fedora]
     for name in files:
         target = root / name.lstrip("/")
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -72,6 +80,10 @@ def apps():
         assert os.access(path / app["exe"], os.X_OK)
         (root / "opt").mkdir(parents=True)
         shutil.copytree(path, root / "opt" / key, symlinks=True)
+        if key in ("blinddl", "blindpilot"):  # the same libraries SerrebiOS strips in kiwi/config-hook.sh
+            libraries = [p for p in (root / "opt" / key).rglob("*")
+                         if p.is_file() and not p.is_symlink() and re.search(r"[.]so([.][0-9].*)?$", p.name)]
+            subprocess.run(["strip", "--strip-unneeded", *libraries], check=True)
         files = [f"/opt/{key}", f"/usr/local/bin/{key}", f"/usr/local/share/applications/{key}.desktop"]
         for item in files[1:]:
             dest = root / item.lstrip("/")
@@ -80,7 +92,7 @@ def apps():
                 dest.symlink_to(os.path.relpath(Path(item).resolve(), Path(item).parent))
             else:
                 shutil.copy2(item, dest)
-        package("serrebi-" + key, version, app["comment"], "gtk3 glibc libstdc++", "\n".join(files))
+        package("serrebi-" + key, version, app["comment"], GUI + LIBRARIES.get(key, ""), "\n".join(files))
 
 
 if "apps" in sys.argv:
@@ -252,7 +264,7 @@ def github():
             menu = root / "usr/share/applications" / f"{prefix}-{key}.desktop"
             menu.parent.mkdir(parents=True)
             menu.write_text(f"[Desktop Entry]\nType=Application\nName={title}\nComment={comment}\nExec=/usr/bin/{key}\nCategories={category}\n")
-            package(f"{prefix}-" + key, version, f"{title} - {comment}", "gtk3 glibc libstdc++",
+            package(f"{prefix}-" + key, version, f"{title} - {comment}", GUI + LIBRARIES.get(key, ""),
                     f"/opt/{key}\n/usr/bin/{key}\n/usr/share/applications/{menu.name}")
 
 
