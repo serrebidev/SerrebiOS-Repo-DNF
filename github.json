@@ -108,5 +108,35 @@
     "v0.7.0",
     "scriptview-v0.7.0-linux-amd64.tar.gz",
     "sha256:0736abc2fa6cff23165f7bc8d64161582594018d02365ff664d5f33ea859ed8e"
+  ],
+  "orinks/AccessiWeather": [
+    "nightly-20261219",
+    "AccessiWeather-nightly-20261219-linux.tar.gz",
+    "sha256:f17d1ebe7699cea52f74310b5a708acb2f8ea37dc6ea955d7c511027ef110830"
+  ],
+  "orinks/saltwake": [
+    "v0.2.2",
+    "Saltwake-0.2.2-linux-x64.tar.gz",
+    "sha256:820a5b00e3f0990b77a0bb616ae728d12d013fc225af680170b9f6a03ac34e6b"
+  ],
+  "orinks-games/Freight-Fate": [
+    "v1.9.8",
+    "FreightFate-v1.9.8-linux-x64.tar.gz",
+    "sha256:dc7fc5ffa1f38836ed43c8e7711b337749f247a41feccf81286d00b6b89b5f91"
+  ],
+  "orinks-games/freight-fate-dispatch": [
+    "v1.0.1",
+    "FreightFateDispatch-v1.0.1-linux-x64.tar.gz",
+    "sha256:920ba7bfda844bb5b6a71e304fd10a74d9ebb5805445ee2c3cbdda291b0330bf"
+  ],
+  "orinks-games/waning": [
+    "v0.1.1",
+    "waning-0.1.1-linux-x64.tar.gz",
+    "sha256:26e6227516f8e9c9d1035c66ef0e20a89f549b606d93c9f13ea5a4a2afdf1db0"
+  ],
+  "orinks-games/wickets": [
+    "v1.10.0",
+    "wickets-1.10.0-linux-x64.tar.gz",
+    "sha256:11ccba8e3797287e224e737cc2f4339338f93771ff85a15842afd148d5b0da19"
   ]
 }

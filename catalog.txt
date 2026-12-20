@@ -2,7 +2,7 @@ SerrebiOS apps for Fedora 45, x86_64
 
 On SerrebiOS, open App Store, Browse, Serrebi apps and press Alt+L.
 To list packages in a terminal, run
-dnf5 repoquery --repo=serrebios 'serrebi-*' 'mason-*' 'onj-*' 'trypsynth-*'
+dnf5 repoquery --repo=serrebios 'serrebi-*' 'mason-*' 'onj-*' 'trypsynth-*' 'orinks-*' 'brynify-*'
 
 To install one app, substitute its package name in this example.
 sudo dnf5 install serrebi-blindback
@@ -38,6 +38,13 @@ trypsynth-gitkeep          GitKeep GitHub and GitLab archiver by trypsynth, run 
 trypsynth-paperback        Paperback ebook and document reader by trypsynth
 trypsynth-podfeed          Podfeed Apple Podcasts feed finder by trypsynth, run podfeed
 trypsynth-scriptview       ScriptView Mac script inspector by trypsynth
+orinks-accessiweather      AccessiWeather weather app by orinks, nightly build
+orinks-freight-fate        Freight Fate audio trucking simulation by orinks-games
+orinks-freight-fate-dispatch Freight Fate Dispatch by orinks-games
+orinks-saltwake            Saltwake audio watersports game by orinks
+orinks-waning              Waning audio game by orinks-games
+orinks-wickets             Wickets games by ear by orinks-games
+brynify-agnow              AGNow audio games in your browser, opens agnow.brynify.me
 
 Setup, signing key verification and source
 https://github.com/serrebidev/SerrebiOS-Repo-DNF

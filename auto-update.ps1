@@ -30,7 +30,7 @@ try {
         $n++; $release = (Get-Date -Format 'yyyyMMdd') + ".$n"
     }
 
-    wsl -u root -- bash -lc "cd /mnt/c/Users/admin/git/SerrebiOS-Repo-DNF && export WORK=/root/serrebios-dnf-auto RELEASE=$release SOURCE=/mnt/c/Users/admin/git/SerrebiOS && bash build.sh apps github desktop && export GNUPGHOME=/root/.gnupg-serrebios && bash sign.sh"
+    wsl -u root -- bash -lc "cd /mnt/c/Users/admin/git/SerrebiOS-Repo-DNF && export WORK=/root/serrebios-dnf-auto RELEASE=$release SOURCE=/mnt/c/Users/admin/git/SerrebiOS && bash build.sh apps github desktop webapps && export GNUPGHOME=/root/.gnupg-serrebios && bash sign.sh"
     if ($LASTEXITCODE -ne 0) { throw 'build or sign failed' }
 
     $rpms = Get-ChildItem "\\wsl.localhost\Ubuntu\root\serrebios-dnf-auto\out\x86_64\*.rpm"

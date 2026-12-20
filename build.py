@@ -89,6 +89,20 @@ if "desktop" in sys.argv:
     desktop()
 
 
+def webapps():
+    menu = root / "usr/share/applications/brynify-agnow.desktop"
+    menu.parent.mkdir(parents=True)
+    menu.write_text("[Desktop Entry]\nType=Application\nName=AGNow\n"
+                    "Comment=Play audio games in your browser\n"
+                    "Exec=xdg-open https://agnow.brynify.me/\nCategories=Game;\n")
+    package("brynify-agnow", "1", "AGNow audio games in your browser",
+            "xdg-utils", "/usr/share/applications/brynify-agnow.desktop")
+
+
+if "webapps" in sys.argv:
+    webapps()
+
+
 def github():
     import hashlib
     import json
@@ -111,11 +125,18 @@ def github():
         "easymark": ("easymark", "easymark", "EasyMark", "Lightweight Markdown rendering", "Utility;"),
         "paperback": ("paperback", "paperback", "Paperback", "Accessible ebook and document reader", "Office;Viewer;"),
         "scriptview": ("scriptview", "scriptview", "ScriptView", "Inspect Mac script formats", "Utility;"),
+        "AccessiWeather": ("accessiweather", "AccessiWeather", "AccessiWeather", "Accessible weather app", "Utility;"),
+        "saltwake": ("saltwake", "Saltwake", "Saltwake", "Audio-first watersports game", "Game;"),
+        "Freight-Fate": ("freight-fate", "FreightFate", "Freight Fate", "Audio-first trucking simulation", "Game;"),
+        "freight-fate-dispatch": ("freight-fate-dispatch", "FreightFateDispatch", "Freight Fate Dispatch", "Freight Fate dispatch companion", "Game;"),
+        "waning": ("waning", "waning", "Waning", "Audio game", "Game;"),
+        "wickets": ("wickets", "wickets", "Wickets", "Games you play by ear", "Game;"),
     }
     cli = {"codestats": "cs", "gitkeep": "gitkeep", "podfeed": "podfeed"}
     versions = {"FastSM": "0.5.0", "facebook-cli": "0.1.5.129", "FastGH": "0.2.0",
                 "FastChat": "1", "FastEdit": "1", "FastPlay": "1", "FastSMRW": "1", "phonon-linux": "1"}
-    prefixes = {"serrebidev": "serrebi", "masonasons": "mason", "OnjLouis": "onj", "trypsynth": "trypsynth"}
+    prefixes = {"serrebidev": "serrebi", "masonasons": "mason", "OnjLouis": "onj", "trypsynth": "trypsynth",
+                "orinks": "orinks", "orinks-games": "orinks"}
     for full, (tag, filename, digest) in json.loads(Path("github.json").read_text()).items():
         owner, _, repo = full.rpartition("/")
         owner, repo = owner or "serrebidev", repo or full
@@ -123,6 +144,10 @@ def github():
         version = versions.get(repo, tag.removeprefix("v"))
         if repo == "FastGH":
             version = re.search(r"[0-9]+(?:\.[0-9]+)+", filename).group(0)
+        if repo == "AccessiWeather":  # nightly tags carry only a date
+            version = re.search(r"[0-9]{8}", tag).group(0)
+        if repo == "Freight-Fate":  # tester tags are not RPM versions
+            version = re.search(r"[0-9]+(?:\.[0-9]+)+", tag).group(0)
         archive = Path("/github") / f"{owner}-{filename}"
         if not archive.exists():
             url = f"https://github.com/{owner}/{repo}/releases/download/{tag}/{filename}"

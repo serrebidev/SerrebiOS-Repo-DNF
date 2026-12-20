@@ -50,7 +50,7 @@ Use a Linux host with Docker. Clone [SerrebiOS](https://github.com/serrebidev/Se
 docker build -t serrebi-dnf:45 .
 export WORK="$HOME/serrebios-dnf-build"
 export RELEASE=20261220.1
-bash build.sh apps github desktop
+bash build.sh apps github desktop webapps
 ```
 
 - **apps** uses the SerrebiOS updater's release and verification rules for the seven bundled Serrebi applications.

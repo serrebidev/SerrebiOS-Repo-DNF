@@ -5,6 +5,7 @@ Python 3; the auto-update pipeline runs it before every build.
 """
 import json
 import re
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -15,6 +16,16 @@ changed = []
 
 def latest(owner, repo, tag):
     # Apps under a moving "latest" tag have no releases/latest entry.
+    # Nightly-tracked apps (AccessiWeather: stable ships no Linux build)
+    # follow the newest release of any kind.
+    if tag.startswith("nightly"):
+        url = f"https://api.github.com/repos/{owner}/{repo}/releases?per_page=1"
+        headers = {"Accept": "application/vnd.github+json"}
+        import os
+        if os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"):
+            headers["Authorization"] = "Bearer " + (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"))
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers)) as response:
+            return json.load(response)[0]
     endpoint = "tags/latest" if tag == "latest" else "latest"
     url = f"https://api.github.com/repos/{owner}/{repo}/releases/{endpoint}"
     headers = {"Accept": "application/vnd.github+json"}
@@ -22,8 +33,14 @@ def latest(owner, repo, tag):
     if os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"):
         headers["Authorization"] = "Bearer " + (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"))
     request = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(request) as response:
-        return json.load(response)
+    try:
+        with urllib.request.urlopen(request) as response:
+            return json.load(response)
+    except urllib.error.HTTPError:
+        # Prerelease-only projects have no releases/latest; take the newest.
+        url = f"https://api.github.com/repos/{owner}/{repo}/releases?per_page=1"
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers)) as response:
+            return json.load(response)[0]
 
 
 for full, (tag, filename, digest) in list(pins.items()):
@@ -31,11 +48,11 @@ for full, (tag, filename, digest) in list(pins.items()):
     owner, repo = owner or "serrebidev", repo or full
     release = latest(owner, repo, tag)
     version = tag.removeprefix("v")
-    pattern = re.compile(re.escape(filename).replace(re.escape(version), r"[0-9][0-9A-Za-z.-]*"))
+    pattern = re.compile(re.escape(filename).replace(re.escape(version), r"[0-9A-Za-z][0-9A-Za-z.-]*"))
     matches = [a for a in release["assets"] if pattern.fullmatch(a["name"])]
     if not matches:  # version lives in the filename, not the moving tag
         template = re.escape(re.sub(r"[0-9]+(?:\.[0-9]+)+", "VERSION", filename))
-        pattern = re.compile(template.replace("VERSION", r"[0-9][0-9A-Za-z.-]*"))
+        pattern = re.compile(template.replace("VERSION", r"[0-9A-Za-z][0-9A-Za-z.-]*"))
         matches = [a for a in release["assets"] if pattern.fullmatch(a["name"])]
     if len(matches) != 1:
         raise SystemExit(f"{repo}: expected one asset like {filename}, got {[a['name'] for a in matches]}")
