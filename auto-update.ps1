@@ -1,10 +1,13 @@
-# Daily SerrebiOS DNF auto-update. Run by the "SerrebiOS DNF Auto-Update"
-# scheduled task on this PC, where the signing key (WSL /root/.gnupg-serrebios),
+# Daily SerrebiOS DNF auto-update, plus a 10-minute pin check run with
+# -PinsOnly by the "SerrebiOS DNF 10-Minute Check" task (getlinda and the
+# testing tracks move fast). Both run on this PC, where the signing key
+# (WSL /root/.gnupg-serrebios),
 # gh, tea and the root@serrebiradio.com SSH key already live.
 # Apps update from their originating GitHub releases: update.py refreshes the
 # pins, build.py always fetches the newest bundled apps, and a new signed DNF
 # release is published only when a package version or the SerrebiOS overlay
 # actually changed.
+param([switch]$PinsOnly)
 $ErrorActionPreference = 'Stop'
 $dnf = 'C:\Users\admin\git\SerrebiOS-Repo-DNF'
 $os = 'C:\Users\admin\git\SerrebiOS'
@@ -23,6 +26,12 @@ try {
     $env:GH_TOKEN = gh auth token
     $pins = (py "$dnf\update.py") -join "`n"
     Log $pins
+
+    # The 10-minute check only builds when a GitHub pin or the overlay moved.
+    if ($PinsOnly -and $pins -notmatch 'CHANGED' -and -not (git -C $os status --porcelain overlay)) {
+        Log '10-minute check: nothing changed'
+        return
+    }
 
     $release = (Get-Date -Format 'yyyyMMdd') + '.1'
     $n = 1

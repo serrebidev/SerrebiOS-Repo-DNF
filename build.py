@@ -136,18 +136,21 @@ def github():
     versions = {"FastSM": "0.5.0", "facebook-cli": "0.1.5.129", "FastGH": "0.2.0",
                 "FastChat": "1", "FastEdit": "1", "FastPlay": "1", "FastSMRW": "1", "phonon-linux": "1"}
     prefixes = {"serrebidev": "serrebi", "masonasons": "mason", "OnjLouis": "onj", "trypsynth": "trypsynth",
-                "orinks": "orinks", "orinks-games": "orinks"}
+                "orinks": "orinks", "orinks-games": "orinks", "getlinda": "getlinda"}
     for full, (tag, filename, digest) in json.loads(Path("github.json").read_text()).items():
-        owner, _, repo = full.rpartition("/")
-        owner, repo = owner or "serrebidev", repo or full
+        base, _, variant = full.partition("@")
+        owner, _, repo = base.rpartition("/")
+        owner, repo = owner or "serrebidev", repo or base
         prefix = prefixes[owner]
         version = versions.get(repo, tag.removeprefix("v"))
+        if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)*", version):
+            match = re.search(r"[0-9]+(?:\.[0-9]+)+", tag)
+            if match:
+                version = match.group(0)
         if repo == "FastGH":
             version = re.search(r"[0-9]+(?:\.[0-9]+)+", filename).group(0)
         if repo == "AccessiWeather":  # nightly tags carry only a date
             version = re.search(r"[0-9]{8}", tag).group(0)
-        if repo == "Freight-Fate":  # tester tags are not RPM versions
-            version = re.search(r"[0-9]+(?:\.[0-9]+)+", tag).group(0)
         archive = Path("/github") / f"{owner}-{filename}"
         if not archive.exists():
             url = f"https://github.com/{owner}/{repo}/releases/download/{tag}/{filename}"
@@ -196,6 +199,14 @@ def github():
             package("mason-phonon-linux", version, "Phonon speech module for Speech Dispatcher",
                     "speech-dispatcher glibc",
                     "/usr/lib64/speech-dispatcher-modules/sd_phonon\n/usr/lib64/phonon\n/usr/share/phonon\n/etc/speech-dispatcher/modules/phonon.conf")
+        elif repo == "linda":
+            payload = subprocess.run(["bash", "-c", f"cd {root} && rpm2cpio {archive} | cpio -idmv"],
+                                     check=True, capture_output=True)
+            files = sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file())
+            version = subprocess.check_output(
+                ["rpm", "-qp", "--queryformat", "%{VERSION}", str(archive)]).decode().split("+")[0]
+            package("getlinda-linda-keyd", version, "Linda key capture helper for Wayland sessions",
+                    "glibc", "\n".join("/" + name for name in files))
         elif repo == "orca-remote":
             dest = root / "usr/share/serrebi-orca-remote"
             dest.mkdir(parents=True)
@@ -213,6 +224,10 @@ def github():
                     "/usr/bin/accessible-iptv-client\n/usr/lib/accessible-iptv-client\n/usr/share/applications/accessible-iptv-client.desktop\n/usr/share/doc/accessible-iptv-client\n/usr/share/man/man1/accessible-iptv-client.1*")
         else:
             key, exe, title, comment, category = programs[repo]
+            if variant == "testing":
+                if repo == "saltwake":
+                    exe = "saltwake"
+                key, title = key + "-testing", title + " (testing)"
             if filename.endswith(".zip"):
                 import zipfile
                 out = root / "unpacked"

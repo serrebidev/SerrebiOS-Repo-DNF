@@ -2,7 +2,7 @@ SerrebiOS apps for Fedora 45, x86_64
 
 On SerrebiOS, open App Store, Browse, Serrebi apps and press Alt+L.
 To list packages in a terminal, run
-dnf5 repoquery --repo=serrebios 'serrebi-*' 'mason-*' 'onj-*' 'trypsynth-*' 'orinks-*' 'brynify-*'
+dnf5 repoquery --repo=serrebios 'serrebi-*' 'mason-*' 'onj-*' 'trypsynth-*' 'orinks-*' 'brynify-*' 'getlinda-*'
 
 To install one app, substitute its package name in this example.
 sudo dnf5 install serrebi-blindback
@@ -45,6 +45,10 @@ orinks-saltwake            Saltwake audio watersports game by orinks
 orinks-waning              Waning audio game by orinks-games
 orinks-wickets             Wickets games by ear by orinks-games
 brynify-agnow              AGNow audio games in your browser, opens agnow.brynify.me
+getlinda-linda-keyd        Linda key capture helper for Wayland by getlinda
+orinks-freight-fate-testing Freight Fate testing build by orinks-games
+orinks-saltwake-testing     Saltwake testing build by orinks
+orinks-wickets-testing      Wickets testing build by orinks-games
 
 Setup, signing key verification and source
 https://github.com/serrebidev/SerrebiOS-Repo-DNF

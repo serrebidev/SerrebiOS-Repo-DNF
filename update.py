@@ -14,11 +14,11 @@ pins = json.loads(pins_path.read_text())
 changed = []
 
 
-def latest(owner, repo, tag):
+def latest(owner, repo, tag, testing=False):
     # Apps under a moving "latest" tag have no releases/latest entry.
     # Nightly-tracked apps (AccessiWeather: stable ships no Linux build)
     # follow the newest release of any kind.
-    if tag.startswith("nightly"):
+    if testing or tag.startswith("nightly"):
         url = f"https://api.github.com/repos/{owner}/{repo}/releases?per_page=1"
         headers = {"Accept": "application/vnd.github+json"}
         import os
@@ -44,9 +44,10 @@ def latest(owner, repo, tag):
 
 
 for full, (tag, filename, digest) in list(pins.items()):
-    owner, _, repo = full.rpartition("/")
-    owner, repo = owner or "serrebidev", repo or full
-    release = latest(owner, repo, tag)
+    base = full.partition("@")[0]
+    owner, _, repo = base.rpartition("/")
+    owner, repo = owner or "serrebidev", repo or base
+    release = latest(owner, repo, tag, testing="@" in full)
     version = tag.removeprefix("v")
     pattern = re.compile(re.escape(filename).replace(re.escape(version), r"[0-9A-Za-z][0-9A-Za-z.-]*"))
     matches = [a for a in release["assets"] if pattern.fullmatch(a["name"])]
