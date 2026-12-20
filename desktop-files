@@ -12,6 +12,7 @@
 /etc/modprobe.d/serrebios-hda.conf
 /etc/modules-load.d/ntsync.conf
 /etc/pki/rpm-gpg/RPM-GPG-KEY-SerrebiOS
+/etc/pki/rpm-gpg/RPM-GPG-KEY-mozilla-release
 /etc/polkit-1/rules.d/50-mount-internal-drives.rules
 /etc/skel/.config/autostart/orca-autostart.desktop
 /etc/skel/.config/linda/nvda.ini
@@ -66,6 +67,7 @@
 /etc/yum.repos.d/goodix-fingerprint.repo
 /etc/yum.repos.d/google-chrome.repo
 /etc/yum.repos.d/keyd.repo
+/etc/yum.repos.d/mozilla.repo
 /etc/yum.repos.d/serrebios.repo
 /etc/yum.repos.d/sound-blaster-ae9.repo
 /usr/lib/NetworkManager/conf.d/50-nextdns.conf
