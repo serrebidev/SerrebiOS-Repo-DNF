@@ -158,10 +158,5 @@
     "linda-keyd",
     "linda-keyd.x86_64.rpm",
     "sha256:96d22f17ab2f076d37b8d325409bfd9d5d5701ece8e50020997d0cb5e790b965"
-  ],
-  "whatSnap": [
-    "linux-v0.2.0",
-    "whatSnap-linux-x86_64.tar.gz",
-    "sha256:1b954e9df616ece4956d68483ceeb0006ee122bc111b68a6c053c7ecce9af835"
   ]
 }
