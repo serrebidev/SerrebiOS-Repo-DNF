@@ -68,3 +68,7 @@ Use a clean output directory for a complete rebuild. For a partial release, reta
 5. Run `bash verify.sh` to compare the public catalogs and verify the packages from each host. This downloads the full collection twice.
 
 GitHub is the primary RPM host. Forgejo is the second DNF base URL. Both paths share the metadata server at dnf.serrebiradio.com.
+
+## Automatic updates from GitHub
+
+Packages track their originating GitHub releases. The **SerrebiOS DNF Auto-Update** scheduled task on the owner's PC runs [auto-update.ps1](auto-update.ps1) daily. It refreshes the [github.json](github.json) pins with [update.py](update.py), rebuilds the bundled apps (which always fetch their newest release), regenerates [desktop-files](desktop-files) from the current SerrebiOS overlay, and publishes a new signed release only when a package version or the overlay changed. Run `py update.py` by hand to check whether any pin has moved.
