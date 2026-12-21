@@ -24,6 +24,7 @@
 /etc/systemd/system/discord-install.service
 /etc/systemd/system/discord-install.timer
 /etc/systemd/system/dnf5-automatic.service.d/installed-only.conf
+/etc/systemd/system/dnf5-automatic.timer.d/hourly.conf
 /etc/systemd/system/driver-install.service
 /etc/systemd/system/driver-install.timer
 /etc/systemd/system/edge-install.service
