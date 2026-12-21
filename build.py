@@ -847,7 +847,7 @@ find "$4/opt/fauxdacious" -type f -name '*.so*' -exec strip --strip-unneeded {} 
 
     url, sha, version = pins["openevv"]
     work = fetch("openevv", url, sha)
-    stage = Path("/tmp/sourceapps-openevv")
+    stage = Path("/tmp/sourceapps-openevv-stage")
     shutil.rmtree(stage, ignore_errors=True)
     subprocess.run(["make", "-s", "-C", str(work), "-j4", "RULES=bytecode",
                     "LANGS=lang/enus lang/engb lang/dede lang/eses lang/esus lang/frfr lang/frca lang/itit lang/plpl lang/jajp lang/fifi lang/ptbr",
