@@ -5,9 +5,9 @@
     "sha256:8525f55d9594ef3bb87647781826c01463bcec748613ff65a752c45b278c5efb"
   ],
   "Accessible-IPTV-Client": [
-    "v1.153.0",
-    "accessible-iptv-client_1.153.0-1_all.deb",
-    "sha256:de95851579c1a7723a47b982bd258c62005bbc34fa1a8a839035c6e09c6ba31a"
+    "v1.153.1",
+    "accessible-iptv-client_1.153.1-1_all.deb",
+    "sha256:73ad47193b9881a8645d3121d033a1fadaef890f67455fcf786304e385e94a03"
   ],
   "InstallTheCli-s": [
     "v1.5.34",
@@ -20,9 +20,9 @@
     "sha256:7c1e7b578dbc029b1fb11fd46ebdb9abb33183854f638d0381b2870347680d0b"
   ],
   "BlindRSS": [
-    "v2.11.3",
-    "BlindRSS-linux-v2.11.3.tar.gz",
-    "sha256:35832273aec01480f4ccde114b3bc41d9baf33afd42e16cef7ab252fdfec8136"
+    "v2.11.4",
+    "BlindRSS-linux-v2.11.4.tar.gz",
+    "sha256:7433fc1932a4c1c4bbef567c40aca07dcc2a2cdd287a22736089acdc0b5f7e69"
   ],
   "orca-remote": [
     "v0.9.16",

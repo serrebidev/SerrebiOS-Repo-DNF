@@ -24,6 +24,7 @@
 /etc/systemd/system/discord-install.service
 /etc/systemd/system/discord-install.timer
 /etc/systemd/system/dnf5-automatic.service.d/installed-only.conf
+/etc/systemd/system/dnf5-automatic.timer.d/hourly.conf
 /etc/systemd/system/driver-install.service
 /etc/systemd/system/driver-install.timer
 /etc/systemd/system/edge-install.service
@@ -36,6 +37,7 @@
 /etc/systemd/system/serrebi-apps-update.service
 /etc/systemd/system/serrebi-apps-update.timer
 /etc/systemd/system/serrebios-broadcom-wifi@.service
+/etc/systemd/system/serrebios-greeter-speech.service
 /etc/systemd/system/serrebios-install-speech.path
 /etc/systemd/system/serrebios-install-speech.service
 /etc/systemd/system/serrebios-timezone.service
@@ -45,6 +47,7 @@
 /etc/systemd/system/source-app-update@.timer
 /etc/systemd/system/teams-install.service
 /etc/systemd/system/teams-install.timer
+/etc/systemd/system/user@.service.d/serrebios-greeter-speech.conf
 /etc/systemd/system/zoom-update.service
 /etc/systemd/system/zoom-update.timer
 /etc/udev/rules.d/61-serrebios-broadcom-wifi.rules
@@ -96,6 +99,7 @@
 /usr/local/bin/serrebios-drivers
 /usr/local/bin/serrebios-enable-arch
 /usr/local/bin/serrebios-first-use
+/usr/local/bin/serrebios-greeter-speech
 /usr/local/bin/serrebios-install-image-apps
 /usr/local/bin/serrebios-install-speech
 /usr/local/bin/serrebios-key-announce
