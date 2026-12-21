@@ -1,0 +1,37 @@
+{
+  "fenrir": [
+    "https://git.stormux.org/storm/fenrir.git",
+    "53699d00324a0c2b21cfb61e51c0fcb0822bea5c",
+    "20261201"
+  ],
+  "fastroute": [
+    "https://github.com/masonasons/FastRouteLinux.git",
+    "a0b3c349542cc38df179d2466856fc05dfd1a6a2",
+    "20261122"
+  ],
+  "whisper": [
+    "https://github.com/ggml-org/whisper.cpp.git",
+    "c331e9ca30b539cb5104150cabd654b6d6cd011c",
+    "20261211"
+  ],
+  "fauxdacious": [
+    "https://github.com/wildstar84/fauxdacious.git",
+    "5015657a548163a75a5d1ac843d81c74d49c4e21",
+    "20261204"
+  ],
+  "fauxdacious-plugins": [
+    "https://github.com/wildstar84/fauxdacious-plugins.git",
+    "0e7851aca76543ae115abc82f6245ca3205c1ce0",
+    "20261216"
+  ],
+  "sndio": [
+    "https://github.com/ratchov/sndio.git",
+    "602b48f5440e4951d50b3b164a8db5047beaaf48",
+    "20261112"
+  ],
+  "openevv": [
+    "https://github.com/Mudb0y/openevv.git",
+    "7ffd7549e985a46ac1dcb0264c95b9111cbde304",
+    "20261111"
+  ]
+}

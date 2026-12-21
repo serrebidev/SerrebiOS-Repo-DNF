@@ -18,6 +18,13 @@ if [ ! -d "$WINEPREFIX" ]; then
     echo "This helper prepares an existing games prefix only." >&2
     exit 1
 fi
+
+# Lutris and the 32-bit libraries are not in the image any more. The first
+# staging run installs them; later runs find them already there.
+if ! rpm -q lutris >/dev/null 2>&1; then
+    echo "Installing Lutris and the 32-bit libraries Battle.net needs. This first run needs an internet connection."
+    sudo dnf5 --refresh install serrebi-hearthstone-deps
+fi
 echo "Preparing games prefix: $WINEPREFIX"
 
 # 1. Core fonts: Battle.net needs Arial.

@@ -1,0 +1,51 @@
+"""Move the sourceapps.json pins to the newest upstream commits.
+
+These programs publish no usable releases, so each pin is a commit:
+[repository, commit, version], where version is that commit's date as
+YYYYMMDD. build.py's "sourceapps" target builds the RPMs from these
+commits, and the rising RPM release number makes even a same-date
+commit an upgrade. Prints CHANGED when any pin moved, SAME otherwise.
+"""
+import json
+import re
+import subprocess
+import urllib.request
+from pathlib import Path
+
+pins_path = Path(__file__).with_name("sourceapps.json")
+pins = json.loads(pins_path.read_text())
+changed = []
+
+
+def commit_date(url, sha):
+    if "github.com" in url:
+        repo = url.removeprefix("https://github.com/").removesuffix(".git")
+        request = urllib.request.Request(f"https://api.github.com/repos/{repo}/commits/{sha}",
+                                         headers={"Accept": "application/vnd.github+json"})
+        import os
+        if os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"):
+            request.add_header("Authorization", "Bearer " + (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")))
+        with urllib.request.urlopen(request) as response:
+            return json.load(response)["commit"]["committer"]["date"][:10].replace("-", "")
+    work = Path("/tmp/sourceapps-date")
+    subprocess.run(["rm", "-rf", str(work)], check=True)
+    subprocess.run(["git", "clone", "-q", "--depth", "1", url, str(work)], check=True)
+    date = subprocess.check_output(["git", "-C", str(work), "log", "-1", "--format=%cs"], text=True).strip()
+    subprocess.run(["rm", "-rf", str(work)], check=True)
+    return date.replace("-", "")
+
+
+for app, (url, _sha, _version) in list(pins.items()):
+    sha = subprocess.check_output(["git", "ls-remote", url, "HEAD"], text=True).split()[0]
+    assert re.fullmatch(r"[0-9a-f]{40}", sha)
+    new = [url, sha, commit_date(url, sha)]
+    if pins[app] != new:
+        pins[app] = new
+        changed.append(f"{app}: -> {sha[:12]} ({new[2]})")
+
+if changed:
+    pins_path.write_text(json.dumps(pins, indent=2) + "\n")
+    print("CHANGED")
+    print("\n".join(changed))
+else:
+    print("SAME")

@@ -37,6 +37,7 @@ jobs:
           mkdir -p "$WORK/github" "$WORK/out"
           python3 update.py
           python3 sona.py
+          python3 sourceapps.py
           git -C "$SOURCE" ls-files overlay | sed 's/^overlay//' | LC_ALL=C sort >desktop-files
       - name: Check AGNow
         id: agnow
@@ -52,10 +53,10 @@ jobs:
       - name: Build
         run: |
           docker build -q -t serrebi-dnf:45 .
-          bash build.sh apps github desktop webapps teamtalk sona helpers >"$WORK/build.log" 2>&1 || { tail -n 60 "$WORK/build.log"; exit 1; }
+          bash build.sh apps github desktop webapps teamtalk sona helpers sourceapps >"$WORK/build.log" 2>&1 || { tail -n 60 "$WORK/build.log"; exit 1; }
           docker run --rm -v "$PWD:/repo:ro" -v "$WORK/out:/output" serrebi-dnf:45 python3 /repo/changed.py /output
           mkdir "$WORK/result"
-          cp github.json agnow.json teamtalk.json sona.json desktop-files "$WORK/out/published.json" "$WORK/result/"
+          cp github.json agnow.json teamtalk.json sona.json sourceapps.json desktop-files "$WORK/out/published.json" "$WORK/result/"
           find "$WORK/out/x86_64" -name '*.rpm' -exec cp -t "$WORK/result" {} +
           if ! git diff --quiet agnow.json; then cp "$WORK"/github/agnow-linux-*.tar.gz "$WORK/result/"; fi
           if ! git diff --quiet teamtalk.json; then cp "$WORK"/github/teamtalk-*.tgz "$WORK/result/"; fi

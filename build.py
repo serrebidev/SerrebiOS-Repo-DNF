@@ -163,6 +163,8 @@ if command -v systemctl >/dev/null; then
     systemctl daemon-reload >/dev/null 2>&1 || :
     systemctl disable serrebi-apps-update.timer >/dev/null 2>&1 || :
     systemctl disable source-app-update@sona-tools.timer source-app-update@postroom.timer source-app-update@sona-media-center.timer source-app-update@sona-mud.timer >/dev/null 2>&1 || :
+    systemctl disable fauxdacious-update.timer openevv-update.timer source-app-update@fenrir.timer source-app-update@fastroute.timer source-app-update@whisper.timer >/dev/null 2>&1 || :
+    rm -rf /var/cache/fauxdacious-src /var/cache/openevv-src >/dev/null 2>&1 || :
     if [ ! -e /var/lib/serrebios/dnf-desktop-v2 ]; then
         systemctl --global enable serrebios-distrobox-update.timer serrebios-linda-speech-sync.service serrebios-linda-speech-sync.path &&
         mkdir -p /var/lib/serrebios && touch /var/lib/serrebios/dnf-desktop-v2
@@ -171,7 +173,7 @@ fi
 exit 0
 """
     package("serrebios-desktop", "1", "SerrebiOS desktop tools and cloud integration",
-            "python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign serrebi-teamtalk serrebi-reloq-c nodejs-npm uv curl tar",
+            "python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign serrebi-teamtalk serrebi-reloq-c serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv nodejs-npm uv curl tar",
             "\n".join(files), scriptlets)
 
 
@@ -538,7 +540,7 @@ def helpers():
     shutil.copyfile("hearthstone-stage.sh", dest)
     dest.chmod(0o755)
     package("serrebi-hearthstone-stage", "1", "Hearthstone Battle.net prefix staging helper",
-            "wine winetricks curl serrebi-hearthstone-deps", "/usr/local/bin/serrebi-hearthstone-stage")
+            "wine winetricks curl", "/usr/local/bin/serrebi-hearthstone-stage")
     # Metapackage: no payload, its Requires are the package.
     root.mkdir(parents=True, exist_ok=True)
     package("serrebi-hearthstone-deps", "1", "Hearthstone dependencies",
@@ -664,7 +666,199 @@ def sona():
         shutil.rmtree(work)
 
 
+def sourceapps():
+    import json
+    import tarfile
+    import urllib.request
+
+    # Fenrir, FastRoute, Whisper, Fauxdacious and OpenEVV publish no usable
+    # releases, so sourceapps.py pins commits and this builds them the way
+    # SerrebiOS's source-app-update and fauxdacious-update did, into the
+    # same /opt layouts. The image carries no compiler for them any more.
+    def fetch(app, url, sha):
+        work = Path(f"/tmp/sourceapps-{app}")
+        shutil.rmtree(work, ignore_errors=True)
+        work.mkdir()
+        git = ["git", "-C", str(work)]
+        subprocess.run([*git, "init", "-q"], check=True)
+        subprocess.run([*git, "remote", "add", "origin", url], check=True)
+        subprocess.run([*git, "fetch", "-q", "--depth", "1", "origin", sha], check=True)
+        subprocess.run([*git, "checkout", "-q", "FETCH_HEAD"], check=True)
+        assert subprocess.check_output([*git, "rev-parse", "HEAD"], text=True).strip() == sha
+        return work
+
+    def wrapper(path, line):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f'#!/bin/sh\n{line} "$@"\n')
+        path.chmod(0o755)
+
+    pins = json.loads(Path("sourceapps.json").read_text())
+
+    url, sha, version = pins["fenrir"]
+    work = fetch("fenrir", url, sha)
+    subprocess.run(["./build-fenrir.sh", "--", "-trimpath", "-mod=readonly"], cwd=work, check=True)
+    dest = root / "opt/fenrir"
+    dest.mkdir(parents=True)
+    shutil.copy2(work / "fenrir", dest / "fenrir")
+    (dest / "fenrir").chmod(0o755)
+    shutil.copytree(work / "config", dest / "config")
+    shutil.copy2(work / "LICENSE", dest / "LICENSE")
+    subprocess.run([str(dest / "fenrir"), "--config", str(dest / "config/settings/settings.toml"),
+                    "--check-config"], check=True)
+    wrapper(root / "usr/local/bin/fenrir", "exec /opt/fenrir/fenrir")
+    (dest / ".revision").write_text(sha + "\n")
+    package("serrebios-fenrir", version, "Fenrir - Screen reader for the Linux console and terminals",
+            "libevdev libvterm alsa-lib libX11",
+            "/opt/fenrir\n/usr/local/bin/fenrir")
+    shutil.rmtree(work)
+
+    url, sha, version = pins["fastroute"]
+    work = fetch("fastroute", url, sha)
+    subprocess.run(["cmake", "-S", ".", "-B", "build", "-G", "Ninja",
+                    "-DCMAKE_BUILD_TYPE=Release"], cwd=work, check=True)
+    subprocess.run(["ninja", "-C", "build", "-j4", "FastRoute", "frplay"], cwd=work, check=True)
+    dest = root / "opt/fastroute"
+    dest.mkdir(parents=True)
+    for name in ("FastRoute", "frplay"):
+        shutil.copy2(work / "build" / name, dest / name)
+        subprocess.run(["strip", "-s", str(dest / name)], check=True)
+    shutil.copy2(work / "res/fastroute.png", dest / "fastroute.png")
+    for doc in (work / "docs").glob("*.txt"):
+        shutil.copy2(doc, dest / doc.name)
+    shutil.copy2(work / "LICENSE", dest / "LICENSE")
+    wrapper(root / "usr/local/bin/fastroute", "exec /opt/fastroute/FastRoute")
+    wrapper(root / "usr/local/bin/frplay", "exec /opt/fastroute/frplay")
+    (dest / ".revision").write_text(sha + "\n")
+    package("serrebios-fastroute", version, "FastRoute - Route, process and record audio between applications and devices",
+            "gtk3 pipewire-libs ffmpeg-libs libcurl libX11",
+            "/opt/fastroute\n/usr/local/bin/fastroute\n/usr/local/bin/frplay")
+    shutil.rmtree(work)
+
+    url, sha, version = pins["whisper"]
+    work = fetch("whisper", url, sha)
+    subprocess.run(["cmake", "-S", ".", "-B", "build", "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
+                    "-DGGML_NATIVE=OFF", "-DGGML_BACKEND_DL=ON", "-DGGML_CPU_ALL_VARIANTS=ON",
+                    "-DWHISPER_BUILD_TESTS=OFF", "-DWHISPER_BUILD_SERVER=OFF",
+                    "-DCMAKE_BUILD_RPATH_USE_ORIGIN=ON", "-DCMAKE_BUILD_RPATH=$ORIGIN",
+                    "-DCMAKE_LIBRARY_OUTPUT_DIRECTORY=" + str(work / "build/bin")], cwd=work, check=True)
+    targets = subprocess.check_output(["ninja", "-C", "build", "-t", "targets", "all"], cwd=work, text=True)
+    cpus = sorted(set(re.findall(r"^(ggml-cpu-[a-z0-9_]*): phony$", targets, flags=re.M)))
+    subprocess.run(["ninja", "-C", "build", "-j4", "whisper-cli", *cpus], cwd=work, check=True)
+    dest = root / "opt/whisper"
+    (dest / "lib").mkdir(parents=True)
+    for path in sorted((work / "build/bin").glob("*")):
+        if path.name == "whisper-cli" or ".so" in path.name:
+            shutil.copy2(path, dest / "lib" / path.name)
+    shutil.copy2(work / "LICENSE", dest / "LICENSE")
+    wrapper(root / "usr/local/bin/whisper-cli", "exec /opt/whisper/lib/whisper-cli")
+    (dest / ".revision").write_text(sha + "\n")
+    package("serrebios-whisper", version, "Whisper - Offline speech recognition for dictation",
+            "libstdc++",
+            "/opt/whisper\n/usr/local/bin/whisper-cli")
+    shutil.rmtree(work)
+
+    # Fauxdacious: sndio, the core and every plugin, built like the old
+    # fauxdacious-update script, straight into the payload root.
+    parts = {}
+    for app in ("fauxdacious", "fauxdacious-plugins", "sndio"):
+        url, sha, part_version = pins[app]
+        parts[app] = fetch(app, url, sha)
+    version = pins["fauxdacious"][2]
+    build = Path("/tmp/sourceapps-fauxdacious.sh")
+    build.write_text("""set -euo pipefail
+export ACLOCAL_PATH=/usr/share/gettext/m4${ACLOCAL_PATH:+:$ACLOCAL_PATH}
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+cd "$1"
+./configure --prefix=/opt/fauxdacious >/dev/null
+make -s -j"$(nproc)"
+make -s install DESTDIR="$stage"
+cd "$2"
+./autogen.sh >/dev/null
+./configure -q --prefix=/opt/fauxdacious --enable-qt --enable-dbus
+make -s -j"$(nproc)"
+make -s install DESTDIR="$stage"
+cd "$3"
+./autogen.sh >/dev/null
+skip='coreaudio|mac_media_keys|mac-media-keys|gtk2|qt5|silent-rules|dependency-tracking|maintainer-mode|option-checking|nls|rpath|largefile|year2038|shared|static|fast-install|libtool-lock|valgrind'
+plugins=$(./configure --help | grep -o -E -- '--(enable|disable)-[a-z0-9_-]+' | sed -E 's/--(enable|disable)-//' |
+    grep -v -x -E "$skip" | sort -u)
+pc=$stage/pkgconfig
+mkdir -p "$pc"
+for f in "$stage/opt/fauxdacious"/lib/pkgconfig/*.pc; do
+    name=$(basename "$f" .pc)
+    sed "s#^prefix=.*#prefix=$stage/opt/fauxdacious#" "$f" >"$pc/$name.pc"
+    for var in plugin_dir data_dir; do
+        real=$(PKG_CONFIG_PATH="$stage/opt/fauxdacious/lib/pkgconfig" pkg-config --variable="$var" "$name")
+        [ -n "$real" ] && sed -i "s#^$var=.*#$var=${real#"$stage"}#" "$pc/$name.pc"
+    done
+done
+PKG_CONFIG_PATH="$pc" LDFLAGS="-Wl,-rpath-link,$stage/opt/fauxdacious/lib" ./configure --prefix=/opt/fauxdacious --with-ffmpeg=ffmpeg $(printf -- '--enable-%s ' $plugins)
+make -s -j"$(nproc)"
+make -s install DESTDIR="$stage"
+mkdir -p "$4/opt"
+cp -a "$stage/opt/fauxdacious" "$4/opt/fauxdacious"
+find "$4/opt/fauxdacious" -type f -name '*.so*' -exec strip --strip-unneeded {} + 2>/dev/null || true
+""")
+    subprocess.run(["bash", str(build), str(parts["sndio"]), str(parts["fauxdacious"]),
+                    str(parts["fauxdacious-plugins"]), str(root)], check=True)
+    dest = root / "opt/fauxdacious"
+    link = root / "usr/local/bin/fauxdacious"
+    link.parent.mkdir(parents=True, exist_ok=True)
+    link.symlink_to("/opt/fauxdacious/bin/fauxdacious")
+    menu = root / "usr/local/share/applications/fauxdacious.desktop"
+    menu.parent.mkdir(parents=True, exist_ok=True)
+    menu.symlink_to("/opt/fauxdacious/share/applications/fauxdacious.desktop")
+    (dest / ".revision").write_text(pins["fauxdacious"][1] + "\n")
+    package("serrebios-fauxdacious", version, "Fauxdacious - Accessible audio player",
+            "gtk3 qt6-qtbase-gui qt6-qtsvg qt6-qtmultimedia ffmpeg-libs alsa-lib pipewire-libs pulseaudio-libs "
+            "libcurl neon libxml2 lame-libs flac-libs libvorbis libogg opus opusfile libsamplerate libsndfile",
+            "/opt/fauxdacious\n/usr/local/bin/fauxdacious\n/usr/local/share/applications/fauxdacious.desktop")
+    for work in parts.values():
+        shutil.rmtree(work)
+
+    url, sha, version = pins["openevv"]
+    work = fetch("openevv", url, sha)
+    stage = Path("/tmp/sourceapps-openevv")
+    shutil.rmtree(stage, ignore_errors=True)
+    subprocess.run(["make", "-s", "-C", str(work), "-j4", "RULES=bytecode",
+                    "LANGS=lang/enus lang/engb lang/dede lang/eses lang/esus lang/frfr lang/frca lang/itit lang/plpl lang/jajp lang/fifi lang/ptbr",
+                    "DESTDIR=" + str(stage), "PREFIX=/usr",
+                    "SPEECHD_MODULEDIR=/usr/lib64/speech-dispatcher-modules",
+                    "SPEECHD_CONFDIR=/etc/speech-dispatcher/modules", "speechd-install"],
+                   check=True)
+    module = root / "usr/lib64/speech-dispatcher-modules/sd_openevv"
+    module.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(stage / "usr/lib64/speech-dispatcher-modules/sd_openevv", module)
+    module.chmod(0o755)
+    conf = root / "etc/speech-dispatcher/modules/openevv.conf"
+    conf.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(stage / "etc/speech-dispatcher/modules/openevv.conf", conf)
+    # The SAPI installer for Wine prefixes, verified like openevv-update did.
+    import hashlib
+    request = urllib.request.Request("https://api.github.com/repos/joshknnd1982/OpenEvv-sapi5/releases/latest",
+                                     headers={"Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(request) as response:
+        release_info = json.load(response)
+    asset = next(a for a in release_info["assets"]
+                 if re.fullmatch(r"OpenEVV-SAPI5-Setup-.*\.exe", a["name"]))
+    setup = root / "usr/local/share/openevv/OpenEVV-SAPI5-Setup.exe"
+    setup.parent.mkdir(parents=True, exist_ok=True)
+    urllib.request.urlretrieve(asset["browser_download_url"], setup)
+    digest = asset["digest"].removeprefix("sha256:")
+    assert hashlib.sha256(setup.read_bytes()).hexdigest() == digest
+    (root / "usr/local/share/openevv/.revision").write_text(sha + "\n")
+    package("serrebios-openevv", version, "OpenEVV - Eloquence voices for Speech Dispatcher and Wine",
+            "speech-dispatcher wine",
+            "/usr/lib64/speech-dispatcher-modules/sd_openevv\n/etc/speech-dispatcher/modules/openevv.conf\n"
+            "/usr/local/share/openevv")
+    shutil.rmtree(work)
+    shutil.rmtree(stage)
+
+
 if "sona" in sys.argv:
     sona()
 if "helpers" in sys.argv:
     helpers()
+if "sourceapps" in sys.argv:
+    sourceapps()

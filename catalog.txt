@@ -32,6 +32,11 @@ serrebi-reloq-c            ReLoq C speech synthesizer for Speech Dispatcher and 
 serrebi-serrebitorrent     SerrebiTorrent BitTorrent client
 serrebi-teamtalk           TeamTalk 5 voice and video conferences
 serrebi-tone-generator     Tone Generator audio test tones
+serrebios-fauxdacious      Fauxdacious accessible audio player
+serrebios-fastroute        FastRoute audio routing, processing and recording
+serrebios-fenrir           Fenrir screen reader for the console and terminals
+serrebios-openevv          OpenEVV Eloquence voices for Speech Dispatcher and Wine
+serrebios-whisper          Whisper offline speech recognition for dictation
 serrebi-united-minecraft   United Minecraft accessibility mod for Minecraft Java
 serrebi-whatsnap           whatSnap WhatsApp client
 mason-fastchat             FastChat AI chat client by masonasons
