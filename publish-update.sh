@@ -22,6 +22,8 @@ attempt="$(date +%F) $overlay $(cat github.json agnow.json teamtalk.json sona.js
 git checkout -q github.json teamtalk.json sona.json sourceapps.json
 [ "$attempt" != "$(cat $state/last-attempt 2>/dev/null)" ] || exit 0
 echo "$attempt" >$state/last-attempt
+# report-problems.sh reads this. It goes away only when everything below worked.
+echo "Build packages: the newest build or its publishing failed" >$state/build-failed
 
 # The number must always rise, or an unchanged version would not count as an update.
 today=$(date +%Y%m%d)
@@ -103,4 +105,5 @@ if [ -f $state/new/published.json ]; then
     fi
 fi
 rm -rf $state/new $state/next
+[ $result != 0 ] || rm -f $state/build-failed
 exit $result

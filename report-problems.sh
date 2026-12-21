@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 state=${STATE:-/var/lib/serrebios-dnf}
-{ cat "$state/waiting"; python3 coverage.py; } | sort -u >"$state/problems.new"
+{ cat "$state/waiting"; [ ! -f "$state/build-failed" ] || cat "$state/build-failed"; python3 coverage.py; } | sort -u >"$state/problems.new"
 touch "$state/problems"
 comm -12 "$state/problems" "$state/problems.new" >"$state/lasting"
 mv "$state/problems.new" "$state/problems"
