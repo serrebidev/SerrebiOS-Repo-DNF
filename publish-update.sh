@@ -13,9 +13,9 @@ forgejo() { curl -fsS -H @<(printf 'Authorization: token %s' "$(cat /root/forgej
 
 git fetch -q origin main
 git reset -q --hard origin/main
-python3 update.py >/dev/null
-python3 sona.py >/dev/null
-python3 sourceapps.py >/dev/null
+# Each script keeps the old pin of an app it cannot read and names it on stderr.
+{ python3 update.py; python3 sona.py; python3 sourceapps.py; } 2>&1 >/dev/null | tee $state/waiting >&2
+[ "$(date +%F)" = "$(cat $state/problems-day 2>/dev/null)" ] || bash report-problems.sh || echo "problem report failed" >&2
 overlay=$(gh api repos/serrebidev/SerrebiOS/git/trees/main --jq '.tree[] | select(.path == "overlay") | .sha')
 [ -n "$overlay" ]
 attempt="$(date +%F) $overlay $(cat github.json agnow.json teamtalk.json sona.json sourceapps.json ./*.py hearthstone-stage.sh build.sh Dockerfile | sha256sum | cut -d' ' -f1)"
@@ -32,13 +32,14 @@ echo "building $release"
 # gh prints the address of the new run, which ends in its number.
 run=$(gh workflow run build.yml --repo $repo --ref main -f release="$release" | grep -oE '[0-9]+$')
 [ -n "$run" ]
-# A freshly dispatched run can return 404 briefly before GitHub makes it visible.
-for delay in 1 2 4 8 16; do
-    gh run view "$run" --repo "$repo" --json status >/dev/null 2>&1 && break
-    sleep "$delay"
+# Ask again after any error: a fresh run can return 404 briefly, and one failed request is not a failed build.
+result=0 status=
+for _ in {1..240}; do
+    sleep 30
+    status=$(gh run view "$run" --repo $repo --json status,conclusion --jq '.status + " " + .conclusion' 2>/dev/null) || continue
+    [[ $status != completed* ]] || break
 done
-result=0
-timeout 2h gh run watch "$run" --repo $repo --interval 30 --exit-status >/dev/null || result=1
+[ "$status" = "completed success" ] || result=1
 rm -rf $state/new $state/next
 mkdir -p $state/new $state/next/out/x86_64
 # A failed build has no packages. A failed AGNow check does, so those are still published.

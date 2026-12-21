@@ -51,11 +51,17 @@ jobs:
         continue-on-error: true
         run: python3 teamtalk.py "$WORK/github"
       - name: Build
+        id: build
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           docker build -q -t serrebi-dnf:45 .
-          bash build.sh apps github desktop webapps teamtalk sona helpers sourceapps >"$WORK/build.log" 2>&1 || { tail -n 60 "$WORK/build.log"; exit 1; }
+          bash build.sh apps github desktop webapps teamtalk sona helpers sourceapps >"$WORK/build.log" 2>&1 || {
+            tail -n 60 "$WORK/build.log"
+            # Packages that did build are still published. The last step reports the others.
+            [ -s "$WORK/out/failed" ] || exit 1
+            echo "failed=$(paste -sd " " "$WORK/out/failed")" >>"$GITHUB_OUTPUT"
+          }
           docker run --rm -v "$PWD:/repo:ro" -v "$WORK/out:/output" serrebi-dnf:45 python3 /repo/changed.py /output
           mkdir "$WORK/result"
           cp github.json agnow.json teamtalk.json sona.json sourceapps.json desktop-files "$WORK/out/published.json" "$WORK/result/"
@@ -68,13 +74,21 @@ jobs:
           path: work/result/
           compression-level: 0
           retention-days: 7
+      - name: Report packages that did not build
+        if: steps.build.outputs.failed != ''
+        env:
+          FAILED: ${{ steps.build.outputs.failed }}
+        run: |
+          grep -A40 '^Traceback' "$WORK/build.log" | tail -n 200
+          echo "::error::Did not build: $FAILED. Their last published versions stay available."
+          exit 1
       - name: Report a failed AGNow check
-        if: steps.agnow.outcome == 'failure'
+        if: always() && steps.agnow.outcome == 'failure'
         run: |
           echo "::error::Could not check AGNow. The other packages were built. Check the AGNOW_USERNAME and AGNOW_PASSWORD secrets."
           exit 1
       - name: Report a failed TeamTalk check
-        if: steps.teamtalk.outcome == 'failure'
+        if: always() && steps.teamtalk.outcome == 'failure'
         run: |
           echo "::error::Could not check TeamTalk. The other packages were built."
           exit 1

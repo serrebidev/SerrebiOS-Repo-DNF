@@ -10,6 +10,7 @@ import urllib.request
 import urllib.error
 import time
 import json
+import traceback
 from pathlib import Path
 
 overlay = Path("/src/overlay")
@@ -26,10 +27,10 @@ GUI = "gtk3 glibc libstdc++ libSM"
 UNITED_SETUP = """#!/bin/bash
 # Stage the United Minecraft mod into ~/.minecraft.
 #
-# By default this installs the Fabric Loader profile for Minecraft 26.4.1
+# By default this installs the Fabric Loader profile for the mod's Minecraft version
 # and copies Fabric API and the mod's Fabric jar into ~/.minecraft/mods.
 # With --neoforge it runs the NeoForge installer instead and copies the
-# mod's NeoForge jar. NeoForge 26.4.1.3-beta is a beta; Fabric is the
+# mod's NeoForge jar. NeoForge builds are often betas; Fabric is the
 # project's recommended default and the one staged without the flag.
 #
 # The loader installers are downloaded from the loaders' own Maven
@@ -38,10 +39,8 @@ UNITED_SETUP = """#!/bin/bash
 # own launcher, which then offers the staged profile.
 set -euo pipefail
 
-MC_VERSION=26.4.1
-FABRIC_LOADER=0.20.1
+MC_VERSION=@MINECRAFT@
 FABRIC_INSTALLER=1.1.2
-NEOFORGE_VERSION=26.4.1.3-beta
 SHARE=/usr/share/serrebi-united-minecraft
 MC_DIR="${MINECRAFT_DIR:-$HOME/.minecraft}"
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/serrebi-united-minecraft"
@@ -64,12 +63,20 @@ case "${1:-}" in
         fi
         installer="$CACHE/fabric-installer-$FABRIC_INSTALLER.jar"
         fetch "https://maven.fabricmc.net/net/fabricmc/fabric-installer/$FABRIC_INSTALLER/fabric-installer-$FABRIC_INSTALLER.jar" "$installer"
-        java -jar "$installer" client -dir "$MC_DIR" -mcversion "$MC_VERSION" -loader "$FABRIC_LOADER"
+        java -jar "$installer" client -dir "$MC_DIR" -mcversion "$MC_VERSION"
         cp -f "$SHARE/fabric-api.jar" "$SHARE/united-minecraft-fabric.jar" "$MC_DIR/mods/"
         echo "United Minecraft (Fabric) is staged in $MC_DIR."
         echo "Start Minecraft with the Fabric profile for $MC_VERSION."
         ;;
     --neoforge)
+        # NeoForge numbers its builds after Minecraft: 26.4.1.3-beta is for 26.4.1, 26.4.0.34-beta for 26.4.
+        case "$MC_VERSION" in *.*.*) series=$MC_VERSION ;; *) series=$MC_VERSION.0 ;; esac
+        NEOFORGE_VERSION=$(curl -fsSL --retry 3 https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml |
+            sed -n 's:.*<version>\\(.*\\)</version>.*:\\1:p' | grep -F "$series." | grep "^$series" | sort -V | tail -n 1) || true
+        if [ -z "$NEOFORGE_VERSION" ]; then
+            echo "No NeoForge build for Minecraft $MC_VERSION was found." >&2
+            exit 1
+        fi
         installer="$CACHE/neoforge-$NEOFORGE_VERSION-installer.jar"
         fetch "https://maven.neoforged.net/releases/net/neoforged/neoforge/$NEOFORGE_VERSION/neoforge-$NEOFORGE_VERSION-installer.jar" "$installer"
         java -jar "$installer" --install-client "$MC_DIR"
@@ -83,6 +90,19 @@ case "${1:-}" in
         ;;
 esac
 """
+failed = []
+
+
+def attempt(name, step, *args):
+    """Run one build step. A broken upstream must not hold back the other packages."""
+    try:
+        step(*args)
+    except Exception:
+        traceback.print_exc()
+        failed.append(name)
+        shutil.rmtree(root, ignore_errors=True)
+
+
 LIBRARIES = {"accessible-iptv": " sdl2-compat", "blindrss": " sdl2-compat webkit2gtk4.1", "paperback": " webkit2gtk4.1",
              "whatsnap": " rpm dnf5 polkit",
              "fastplay": " openssl3-libs speech-dispatcher-libs", "fastsmrw": " openssl3-libs speech-dispatcher-libs"}
@@ -183,9 +203,7 @@ exit 0
 
 
 def apps():
-    for app in updater["APPS"]:
-        if app.get("github") or app["id"] == "teamtalk":
-            continue
+    def one(app):
         key = app["id"]
         updater["update"](app)
         path = Path("/opt") / key
@@ -207,11 +225,9 @@ def apps():
                 shutil.copy2(item, dest)
         package("serrebi-" + key, version, app["comment"], GUI + LIBRARIES.get(key, ""), "\n".join(files))
 
-
-if "apps" in sys.argv:
-    apps()
-if "desktop" in sys.argv:
-    desktop()
+    for app in updater["APPS"]:
+        if not app.get("github") and app["id"] != "teamtalk":
+            attempt(app["id"], one, app)
 
 
 def webapps():
@@ -243,10 +259,6 @@ def webapps():
     package("brynify-agnow", version, "AGNow - Play audio games that run on a server",
             GUI + " libcurl pipewire-libs pulseaudio-libs speech-dispatcher speech-dispatcher-libs",
             f"/opt/agnow\n/usr/bin/agnow\n/usr/share/applications/{menu.name}")
-
-
-if "webapps" in sys.argv:
-    webapps()
 
 
 def teamtalk():
@@ -291,10 +303,6 @@ def teamtalk():
             f"/opt/teamtalk\n/usr/bin/teamtalk\n/usr/share/applications/{menu.name}")
 
 
-if "teamtalk" in sys.argv:
-    teamtalk()
-
-
 def github():
     import hashlib
     import json
@@ -331,7 +339,8 @@ def github():
     prefixes = {"serrebidev": "serrebi", "masonasons": "mason", "OnjLouis": "onj", "trypsynth": "trypsynth",
                 "orinks": "orinks", "orinks-games": "orinks", "getlinda": "getlinda",
                 "blindgoofball": "serrebi", "FabricMC": "serrebi", "hozosch": "serrebi"}
-    for full, (tag, filename, digest) in json.loads(Path("github.json").read_text()).items():
+
+    def one(full, tag, filename, digest):
         base, _, variant = full.partition("@")
         owner, _, repo = base.rpartition("/")
         owner, repo = owner or "serrebidev", repo or base
@@ -368,6 +377,7 @@ def github():
             else:
                 shutil.copyfile(archive, stash / "united-minecraft-fabric.jar")
                 (stash / "version").write_text(version)
+                (stash / "minecraft").write_text(re.fullmatch(r".*[+]mc([0-9.]+)", tag).group(1))
             jars = ("fabric-api.jar", "united-minecraft-fabric.jar", "united-minecraft-neoforge.jar")
             if all((stash / name).exists() for name in jars):
                 dest = root / "usr/share/serrebi-united-minecraft"
@@ -376,7 +386,7 @@ def github():
                     shutil.copyfile(stash / name, dest / name)
                 setup = root / "usr/local/bin/serrebi-united-minecraft-setup"
                 setup.parent.mkdir(parents=True, exist_ok=True)
-                setup.write_text(UNITED_SETUP)
+                setup.write_text(UNITED_SETUP.replace("@MINECRAFT@", (stash / "minecraft").read_text()))
                 setup.chmod(0o755)
                 package("serrebi-united-minecraft", (stash / "version").read_text().strip(),
                         "United Minecraft accessibility mod for Minecraft Java",
@@ -524,9 +534,8 @@ def github():
             package(f"{prefix}-" + key, version, f"{title} - {comment}", GUI + LIBRARIES.get(key, ""),
                     f"/opt/{key}\n/usr/bin/{key}\n/usr/share/applications/{menu.name}")
 
-
-if "github" in sys.argv:
-    github()
+    for full, pin in json.loads(Path("github.json").read_text()).items():
+        attempt(full, one, full, *pin)
 
 
 def helpers():
@@ -612,7 +621,7 @@ def sona():
                                r'\1gi.require_version("Gtk", "3.0")\n\1gi.require_version("Gdk", "3.0")',
                                text, flags=re.M))
 
-    for app, (repo, sha, version) in json.loads(Path("sona.json").read_text()).items():
+    def one(app, repo, sha, version):
         work = fetch(app, repo, sha)
         if app == "sona-tools":
             dest = root / "opt/sona-tools"
@@ -694,6 +703,9 @@ def sona():
                     "/usr/share/doc/postroom\n/usr/share/licenses/postroom")
         shutil.rmtree(work)
 
+    for app, pin in json.loads(Path("sona.json").read_text()).items():
+        attempt(app, one, app, *pin)
+
 
 def sourceapps():
     import json
@@ -722,7 +734,11 @@ def sourceapps():
         path.chmod(0o755)
 
     pins = json.loads(Path("sourceapps.json").read_text())
+    for one in (fenrir, fastroute, whisper, fauxdacious, openevv):
+        attempt(one.__name__, one, fetch, wrapper, pins)
 
+
+def fenrir(fetch, wrapper, pins):
     url, sha, version = pins["fenrir"]
     work = fetch("fenrir", url, sha)
     subprocess.run(["./build-fenrir.sh", "--", "-trimpath", "-mod=readonly"], cwd=work, check=True)
@@ -741,6 +757,8 @@ def sourceapps():
             "/opt/fenrir\n/usr/local/bin/fenrir")
     shutil.rmtree(work)
 
+
+def fastroute(fetch, wrapper, pins):
     url, sha, version = pins["fastroute"]
     work = fetch("fastroute", url, sha)
     subprocess.run(["cmake", "-S", ".", "-B", "build", "-G", "Ninja",
@@ -763,6 +781,8 @@ def sourceapps():
             "/opt/fastroute\n/usr/local/bin/fastroute\n/usr/local/bin/frplay")
     shutil.rmtree(work)
 
+
+def whisper(fetch, wrapper, pins):
     url, sha, version = pins["whisper"]
     work = fetch("whisper", url, sha)
     subprocess.run(["cmake", "-S", ".", "-B", "build", "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
@@ -786,6 +806,8 @@ def sourceapps():
             "/opt/whisper\n/usr/local/bin/whisper-cli")
     shutil.rmtree(work)
 
+
+def fauxdacious(fetch, wrapper, pins):
     # Fauxdacious: sndio, the core and every plugin, built like the old
     # fauxdacious-update script, straight into the payload root.
     parts = {}
@@ -846,6 +868,8 @@ find "$4/opt/fauxdacious" -type f -name '*.so*' -exec strip --strip-unneeded {} 
     for work in parts.values():
         shutil.rmtree(work)
 
+
+def openevv(fetch, wrapper, pins):
     url, sha, version = pins["openevv"]
     work = fetch("openevv", url, sha)
     stage = Path("/tmp/sourceapps-openevv-stage")
@@ -882,9 +906,10 @@ find "$4/opt/fauxdacious" -type f -name '*.so*' -exec strip --strip-unneeded {} 
     shutil.rmtree(stage)
 
 
-if "sona" in sys.argv:
-    sona()
-if "helpers" in sys.argv:
-    helpers()
-if "sourceapps" in sys.argv:
-    sourceapps()
+for step in (apps, desktop, webapps, teamtalk, github, sona, helpers, sourceapps):
+    if step.__name__ in sys.argv:
+        attempt(step.__name__, step)
+if failed:
+    # changed.py then keeps the published copies of whatever is missing.
+    (output / "failed").write_text("\n".join(failed) + "\n")
+    raise SystemExit("failed: " + ", ".join(failed))

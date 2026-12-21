@@ -1,10 +1,12 @@
 """Refresh github.json pins from each app's own GitHub releases.
 
-Prints CHANGED when any pin moved, SAME otherwise. Run on any host with
+Prints CHANGED when any pin moved, SAME otherwise. A pin whose release cannot be
+read, or has no Linux file yet, stays as it is and is named on stderr. Run on any host with
 Python 3; the auto-update pipeline runs it before every build.
 """
 import json
 import re
+import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -29,7 +31,7 @@ def fetch(url, headers):
         headers = {**headers, "If-None-Match": cache[url][0]}
     request = urllib.request.Request(url, headers=headers)
     try:
-        with urllib.request.urlopen(request) as response:
+        with urllib.request.urlopen(request, timeout=60) as response:
             data = json.load(response)
             if response.headers.get("ETag"):
                 cache[url] = [response.headers["ETag"], data]
@@ -41,56 +43,85 @@ def fetch(url, headers):
         raise
 
 
-def latest(owner, repo, tag, testing=False):
+def candidates(owner, repo, tag, testing=False):
+    """The releases a pin may move to, newest first."""
     # Apps under a moving "latest" tag have no releases/latest entry.
     # Nightly-tracked apps (AccessiWeather: stable ships no Linux build)
     # follow the newest release of any kind.
     headers = {"Accept": "application/vnd.github+json"}
     if os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"):
         headers["Authorization"] = "Bearer " + (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"))
+    base = f"https://api.github.com/repos/{owner}/{repo}/releases"
     if testing or tag.startswith("nightly"):
-        url = f"https://api.github.com/repos/{owner}/{repo}/releases?per_page=1"
-        return fetch(url, headers)[0]
-    endpoint = "tags/latest" if tag == "latest" else "latest"
-    url = f"https://api.github.com/repos/{owner}/{repo}/releases/{endpoint}"
+        return fetch(base + "?per_page=10", headers)
+    if repo == "fabric-api":
+        # One repository serves every Minecraft version, so take the one the mod is built for.
+        minecraft = pins["blindgoofball/united-Minecraft"][0].partition("+mc")[2]
+        return [r for r in fetch(base + "?per_page=50", headers)
+                if not r["prerelease"] and r["tag_name"].endswith("+" + minecraft)]
     try:
-        return fetch(url, headers)
-    except urllib.error.HTTPError:
+        return [fetch(base + ("/tags/latest" if tag == "latest" else "/latest"), headers)]
+    except urllib.error.HTTPError as error:
+        if error.code != 404:  # a rate limit must not move a stable app to a prerelease
+            raise
         # Prerelease-only projects have no releases/latest; take the newest.
-        url = f"https://api.github.com/repos/{owner}/{repo}/releases?per_page=1"
-        return fetch(url, headers)[0]
+        return fetch(base + "?per_page=10", headers)
 
 
-for full, (tag, filename, digest) in list(pins.items()):
+def find_asset(release, tag, filename):
+    """The release's one asset named like filename with another version, or None."""
+    version = tag.removeprefix("v")
+    template = re.escape(re.sub(r"[0-9]+(?:\.[0-9]+)+|[0-9]{4,}", "VERSION", filename))
+    for pattern in (re.escape(filename).replace(re.escape(version), r"[0-9A-Za-z][0-9A-Za-z.-]*"),
+                    # version lives in the filename, not the moving tag
+                    template.replace("VERSION", r"[0-9A-Za-z][0-9A-Za-z.-]*")):
+        matches = [a for a in release["assets"]
+                   if a.get("state", "uploaded") == "uploaded" and re.fullmatch(pattern, a["name"])]
+        if matches:
+            return matches[0] if len(matches) == 1 else None
+    return None
+
+
+def newest(full, tag, filename, digest):
     base = full.partition("@")[0]
     owner, _, repo = base.rpartition("/")
     owner, repo = owner or "serrebidev", repo or base
-    release = latest(owner, repo, tag, testing="@" in full)
-    version = tag.removeprefix("v")
-    pattern = re.compile(re.escape(filename).replace(re.escape(version), r"[0-9A-Za-z][0-9A-Za-z.-]*"))
-    matches = [a for a in release["assets"] if pattern.fullmatch(a["name"])]
-    if not matches:  # version lives in the filename, not the moving tag
-        template = re.escape(re.sub(r"[0-9]+(?:\.[0-9]+)+|[0-9]{4,}", "VERSION", filename))
-        pattern = re.compile(template.replace("VERSION", r"[0-9A-Za-z][0-9A-Za-z.-]*"))
-        matches = [a for a in release["assets"] if pattern.fullmatch(a["name"])]
-    if len(matches) != 1:
-        raise SystemExit(f"{repo}: expected one asset like {filename}, got {[a['name'] for a in matches]}")
-    asset = matches[0]
+    # @neoforge and @addon are second files of a stable release, not testing builds.
+    for release in candidates(owner, repo, tag, testing=full.endswith("@testing")):
+        asset = find_asset(release, tag, filename)
+        if asset:
+            break
+    else:
+        raise LookupError(f"no single file like {filename} in the newest release")
     if not asset.get("digest"):  # older releases carry no API digest
         if asset["name"] == filename and release["tag_name"] == tag:
             asset = {**asset, "digest": digest}
         else:
             import hashlib
-            with urllib.request.urlopen(asset["browser_download_url"]) as response:
+            with urllib.request.urlopen(asset["browser_download_url"], timeout=300) as response:
                 asset = {**asset, "digest": "sha256:" + hashlib.sha256(response.read()).hexdigest()}
-    new = [release["tag_name"], asset["name"], asset["digest"]]
-    if new != [tag, filename, digest]:
-        pins[full] = new
-        changed.append(f"{full}: {tag} -> {release['tag_name']}")
+    return [release["tag_name"], asset["name"], asset["digest"]]
 
-if changed:
-    pins_path.write_text(json.dumps(pins, indent=2) + "\n")
-    print("CHANGED")
-    print("\n".join(changed))
-else:
-    print("SAME")
+
+def main():
+    # Fabric API goes last: it follows the Minecraft version of the mod's pin.
+    for full, pin in sorted(pins.items(), key=lambda item: item[0].startswith("FabricMC/")):
+        try:
+            new = newest(full, *pin)
+        except (OSError, LookupError, ValueError) as error:
+            # Often a release still uploading its files. It must not hold back the other apps.
+            print(f"{full}: {error}", file=sys.stderr)
+            continue
+        if new != pin:
+            pins[full] = new
+            changed.append(f"{full}: {pin[0]} -> {new[0]}")
+    if changed:
+        pins_path.write_text(json.dumps(pins, indent=2) + "\n")
+        print("CHANGED")
+        print("\n".join(changed))
+    else:
+        print("SAME")
+
+
+if __name__ == "__main__":
+    main()

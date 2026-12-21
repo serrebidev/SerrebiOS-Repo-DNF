@@ -1,0 +1,71 @@
+"""Run with: python3 -m unittest"""
+import contextlib
+import io
+import unittest
+import urllib.error
+from unittest import mock
+
+import coverage
+import update
+
+
+def release(tag, *names, prerelease=False, state="uploaded"):
+    return {"tag_name": tag, "prerelease": prerelease,
+            "assets": [{"name": n, "digest": "sha256:" + n, "state": state} for n in names]}
+
+
+class Pins(unittest.TestCase):
+    def run_main(self, pins, fetch):
+        with mock.patch.multiple(update, pins=pins, fetch=fetch, changed=[], pins_path=mock.Mock()), \
+                contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()) as err:
+            update.main()
+        return out.getvalue(), err.getvalue()
+
+    def test_half_uploaded_release_keeps_its_pin_and_the_others_move(self):
+        pins = {"A": ["v1.0", "A-v1.0-linux.tar.gz", "x"], "B": ["v1.0", "B-v1.0-linux.tar.gz", "x"]}
+        out, err = self.run_main(pins, lambda url, headers: release("v1.1", "A.exe") if "/A/" in url
+                                 else release("v1.1", "B-v1.1-linux.tar.gz"))
+        self.assertEqual((pins["A"][0], pins["B"][0]), ("v1.0", "v1.1"))
+        self.assertIn("CHANGED", out)
+        self.assertIn("A: no single file", err)
+
+    def test_unfinished_upload_is_ignored(self):
+        self.assertIsNone(update.find_asset(release("v2", "A-v2.zip", state="starter"), "v1", "A-v1.zip"))
+
+    def test_rate_limit_never_selects_a_prerelease(self):
+        def fetch(url, headers):
+            if url.endswith("/latest"):
+                raise urllib.error.HTTPError(url, 403, "limit", {}, None)
+            return [release("v2-beta", "A-v2-beta.zip", prerelease=True)]
+        pins = {"A": ["v1", "A-v1.zip", "x"]}
+        self.run_main(pins, fetch)
+        self.assertEqual(pins["A"][0], "v1")
+
+    def test_second_file_of_a_stable_release_is_not_testing(self):
+        urls = []
+        self.run_main({"o/R@addon": ["v1", "R-v1.zip", "x"], "o/R@testing": ["v1", "R-v1.zip", "x"]},
+                      lambda url, headers: urls.append(url) or (release("v1", "R-v1.zip") if url.endswith("latest")
+                                                                else [release("v1", "R-v1.zip")]))
+        self.assertEqual([u.rpartition("/")[2] for u in urls], ["latest", "releases?per_page=10"])
+
+    def test_fabric_api_follows_the_mods_minecraft(self):
+        def fetch(url, headers):
+            if "fabric-api" in url:
+                return [release(t, f"fabric-api-{t}.jar") for t in ("0.9.0+26.3", "0.8.0+26.4", "0.7.0+26.3")]
+            return release("v2.0+mc26.4", "united-2.0+mc26.4.jar")
+        pins = {"FabricMC/fabric-api": ["0.7.0+26.3", "fabric-api-0.7.0+26.3.jar", "x"],
+                "blindgoofball/united-Minecraft": ["v1.0+mc26.3", "united-1.0+mc26.3.jar", "x"]}
+        self.run_main(pins, fetch)
+        self.assertEqual(pins["FabricMC/fabric-api"][0], "0.8.0+26.4")
+
+
+class Coverage(unittest.TestCase):
+    def test_linux_files(self):
+        for name in ("BlindFB.tar.gz", "App-linux-x64.zip", "app_1_amd64.deb", "remote.orca-ext"):
+            self.assertTrue(coverage.is_linux(name), name)
+        for name in ("MuseCharm.zip", "fb-aarch64-darwin.tar.gz", "x-linux.nvda-addon", "BlindFB.tar.gz.minisig"):
+            self.assertFalse(coverage.is_linux(name), name)
+
+
+if __name__ == "__main__":
+    unittest.main()

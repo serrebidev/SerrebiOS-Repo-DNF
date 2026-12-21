@@ -5,5 +5,7 @@ After=network-online.target docker.service
 
 [Service]
 Type=oneshot
+# A hung download must not stop every later check.
+TimeoutStartSec=4h
 Environment=HOME=/root
 ExecStart=/bin/bash /opt/serrebios-dnf/publish-update.sh

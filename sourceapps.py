@@ -9,6 +9,7 @@ commit an upgrade. Prints CHANGED when any pin moved, SAME otherwise.
 import json
 import re
 import subprocess
+import sys
 import urllib.request
 from pathlib import Path
 
@@ -25,20 +26,24 @@ def commit_date(url, sha):
         import os
         if os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"):
             request.add_header("Authorization", "Bearer " + (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")))
-        with urllib.request.urlopen(request) as response:
+        with urllib.request.urlopen(request, timeout=60) as response:
             return json.load(response)["commit"]["committer"]["date"][:10].replace("-", "")
     work = Path("/tmp/sourceapps-date")
     subprocess.run(["rm", "-rf", str(work)], check=True)
-    subprocess.run(["git", "clone", "-q", "--depth", "1", url, str(work)], check=True)
+    subprocess.run(["git", "clone", "-q", "--depth", "1", url, str(work)], check=True, timeout=300)
     date = subprocess.check_output(["git", "-C", str(work), "log", "-1", "--format=%cs"], text=True).strip()
     subprocess.run(["rm", "-rf", str(work)], check=True)
     return date.replace("-", "")
 
 
 for app, (url, _sha, _version) in list(pins.items()):
-    sha = subprocess.check_output(["git", "ls-remote", url, "HEAD"], text=True).split()[0]
-    assert re.fullmatch(r"[0-9a-f]{40}", sha)
-    new = [url, sha, commit_date(url, sha)]
+    try:
+        sha = subprocess.check_output(["git", "ls-remote", url, "HEAD"], text=True, timeout=60).split()[0]
+        assert re.fullmatch(r"[0-9a-f]{40}", sha)
+        new = [url, sha, commit_date(url, sha)]
+    except (OSError, LookupError, subprocess.SubprocessError) as error:
+        print(f"{app}: {error}", file=sys.stderr)  # the old pin stays
+        continue
     if pins[app] != new:
         pins[app] = new
         changed.append(f"{app}: -> {sha[:12]} ({new[2]})")

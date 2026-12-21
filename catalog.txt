@@ -2,7 +2,7 @@ SerrebiOS apps for Fedora 45, x86_64
 
 On SerrebiOS, open App Store, Browse, Serrebi apps and press Alt+L.
 To list packages in a terminal, run
-dnf5 repoquery --repo=serrebios 'serrebi-*' 'mason-*' 'onj-*' 'trypsynth-*' 'orinks-*' 'brynify-*' 'getlinda-*' 'chase-*'
+dnf5 repoquery --repo=serrebios 'serrebi*' 'mason-*' 'onj-*' 'trypsynth-*' 'orinks-*' 'brynify-*' 'getlinda-*' 'chase-*'
 
 To install one app, substitute its package name in this example.
 sudo dnf5 install serrebi-blindback

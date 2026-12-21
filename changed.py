@@ -27,4 +27,7 @@ for rpm in sorted(output.glob("x86_64/*.rpm")):
         print("changed:", name, version)
 if not current:
     raise SystemExit("no packages were built")
+if (output / "failed").exists():
+    # Packages that did not build stay published in their last version.
+    current = dict(sorted({**published, **current}.items()))
 (output / "published.json").write_text(json.dumps(current, indent=2) + "\n")
