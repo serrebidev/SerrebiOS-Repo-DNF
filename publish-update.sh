@@ -103,7 +103,9 @@ if [ -f $state/new/published.json ]; then
         git commit -q -m "Auto-update $release"
         git pull -q --rebase origin main
         git push -q origin HEAD:main
-        git push -q "https://github.com/$repo.git" HEAD:main
+        # Forgejo's mirror can push the same commit first, which makes this push fail.
+        git push -q "https://github.com/$repo.git" HEAD:main ||
+            [ "$(gh api repos/$repo/commits/main --jq .sha)" = "$(git rev-parse HEAD)" ]
     fi
 fi
 # A run fails for a broken package, which is named, or for AGNow and TeamTalk, whose sites refuse the check now and then.
