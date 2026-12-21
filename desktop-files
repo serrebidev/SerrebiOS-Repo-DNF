@@ -101,6 +101,7 @@
 /usr/local/bin/serrebios-distrobox-update
 /usr/local/bin/serrebios-drivers
 /usr/local/bin/serrebios-enable-arch
+/usr/local/bin/serrebios-install-image-apps
 /usr/local/bin/serrebios-install-speech
 /usr/local/bin/serrebios-key-announce
 /usr/local/bin/serrebios-launcher
@@ -147,6 +148,7 @@
 /usr/local/share/serrebios/arch-setup
 /usr/local/share/serrebios/debian-export
 /usr/local/share/serrebios/debian-setup
+/usr/local/share/serrebios/image-apps
 /usr/local/share/serrebios/ubuntu-export
 /usr/local/share/serrebios/ubuntu-setup
 /usr/share/anaconda/interactive-defaults.ks
