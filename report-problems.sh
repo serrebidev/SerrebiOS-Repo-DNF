@@ -4,6 +4,7 @@
 # - releases without their Linux file and unpackaged Linux apps: after two daily checks, as most are still uploading
 # Each problem is sent once a week at most, so a healthy repository uses no AI at all.
 set -euo pipefail
+PATH=$PATH:$HOME/.local/bin  # muse-cli; systemd leaves this folder out
 cd "$(dirname "$(readlink -f "$0")")"
 state=${STATE:-/var/lib/serrebios-dnf}
 touch "$state/broken" "$state/problems" "$state/lasting"
