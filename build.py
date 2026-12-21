@@ -189,6 +189,7 @@ command -v dconf >/dev/null && dconf update || true
 %posttrans
 if command -v systemctl >/dev/null; then
     systemctl daemon-reload >/dev/null 2>&1 || :
+    systemctl try-restart dnf5-automatic.timer >/dev/null 2>&1 || :
     systemctl disable serrebi-apps-update.timer >/dev/null 2>&1 || :
     systemctl disable source-app-update@sona-tools.timer source-app-update@postroom.timer source-app-update@sona-media-center.timer source-app-update@sona-mud.timer >/dev/null 2>&1 || :
     systemctl disable fauxdacious-update.timer openevv-update.timer source-app-update@fenrir.timer source-app-update@fastroute.timer source-app-update@whisper.timer >/dev/null 2>&1 || :
