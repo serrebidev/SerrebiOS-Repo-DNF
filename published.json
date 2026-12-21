@@ -1,5 +1,9 @@
 {
   "brynify-agnow": "1.8.7 74d26737f459be95d54f9cffc8ed14d94a89b4382bc55b9009dc4e97a82e94f9",
+  "chase-postroom": "20261220 cecf662001c1f04b6967a81561ee5fe77c486ba04fea73fd986733c2b4ca87f5",
+  "chase-sona-media-center": "20261220 5ee7b06dbb19b2cc753dc66b96d8b160ca0c14386c43e1cfde886b467b0c6957",
+  "chase-sona-mud": "20261216 97d7dc81305f287f8d67c77d4a20ac2d68919be9985a2e71dd6f6bf7ea1e1589",
+  "chase-sona-tools": "20261220 cdcbf31cf854f75e7b28dd1fc18ddbdc760035697b05aea7d138e1d5a4d8f1d3",
   "getlinda-linda-keyd": "2026.3.1 803cd0b26466baa59430acfb549fdfb9599e124d564bb2a596b7957c57eeea8e",
   "mason-fastchat": "1 749bc0a46ffa33a66bd7ffa8e726e52a0e47a20046afd0a6fdb5e6bb26c4ad7d",
   "mason-fastedit": "1 4ea0152d099b0af4009748ed196ed74d34cf002073eceabaa3d08a37832ab6e5",
@@ -40,7 +44,7 @@
   "serrebi-tone-generator": "1.0.13 57632508973921ad0fc57cb50394a30f189f33e30e60b97746b02aa2c0ec38b0",
   "serrebi-united-minecraft": "2.6.1 17f97a74d89028ebf4cfafd6b5d8856073d78dc73b7cbc634d807374d01a01dc",
   "serrebi-whatsnap": "0.2.3 e37ae98c2e6ec90db1b995e2363337a1b1755adc57791b0f1347449d80114ed2",
-  "serrebios-desktop": "1 d8939e3c309cae07bf0b600477f81e376ef446d46db4de4c387a6bb3a60ca911",
+  "serrebios-desktop": "1 ad3c5e8cd5faba0bac8baa238a62faf0ec0a81cea5e5e5fc69a7f5b6b8668b68",
   "trypsynth-codestats": "1.1.2 b79acf3128c0da0757171e34af15e4f140ed048757ab3e9f5da3616444ec14d2",
   "trypsynth-easymark": "1.1.1 209701f6ddd442d446b163fa8720cab5a5c3d1c78c1c006e71654b6e89c129a1",
   "trypsynth-gitkeep": "0.5.0 c8cb39a670960a722d5295d4157e2346ad81fdc2ca7436a91e45169dd9d84148",
