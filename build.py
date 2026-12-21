@@ -433,12 +433,12 @@ def github():
                     archive_zip.extractall(addon)
             else:
                 source = updater["unpack"](archive, root)
-                if (root / "unpacked").exists():
-                    (root / "unpacked").rmdir()
                 payload = stash / "payload"
                 if payload.exists():
                     shutil.rmtree(payload)
                 source.rename(payload)
+                if (root / "unpacked").exists():
+                    (root / "unpacked").rmdir()
                 (stash / "version").write_text(version)
             if (stash / "payload/sd_reloq").exists() and (stash / "reloqC/manifest.ini").exists():
                 dest = root / "opt/reloq-c"
