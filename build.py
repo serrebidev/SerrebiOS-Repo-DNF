@@ -774,7 +774,8 @@ def fastroute(fetch, wrapper, pins):
     dest.mkdir(parents=True)
     for name in ("FastRoute", "frplay"):
         shutil.copy2(work / "build" / name, dest / name)
-        subprocess.run(["strip", "-s", str(dest / name)], check=True)
+        # The build ID is random, and would make every build look like an update.
+        subprocess.run(["strip", "-s", "-R", ".note.gnu.build-id", str(dest / name)], check=True)
     shutil.copy2(work / "res/fastroute.png", dest / "fastroute.png")
     for doc in (work / "docs").glob("*.txt"):
         shutil.copy2(doc, dest / doc.name)
@@ -824,7 +825,9 @@ def fauxdacious(fetch, wrapper, pins):
     build = Path("/tmp/sourceapps-fauxdacious.sh")
     build.write_text("""set -euo pipefail
 export ACLOCAL_PATH=/usr/share/gettext/m4${ACLOCAL_PATH:+:$ACLOCAL_PATH}
-stage=$(mktemp -d)
+stage=/tmp/fauxdacious-stage  # fixed, because it ends up in the files
+rm -rf "$stage"
+mkdir "$stage"
 trap 'rm -rf "$stage"' EXIT
 cd "$1"
 ./configure --prefix=/opt/fauxdacious >/dev/null
@@ -855,7 +858,7 @@ make -s -j"$(nproc)"
 make -s install DESTDIR="$stage"
 mkdir -p "$4/opt"
 cp -a "$stage/opt/fauxdacious" "$4/opt/fauxdacious"
-find "$4/opt/fauxdacious" -type f -name '*.so*' -exec strip --strip-unneeded {} + 2>/dev/null || true
+find "$4/opt/fauxdacious" -type f \\( -name '*.so*' -o -path '*/bin/*' \\) -exec strip --strip-unneeded -R .note.gnu.build-id {} + 2>/dev/null || true
 """)
     subprocess.run(["bash", str(build), str(parts["sndio"]), str(parts["fauxdacious"]),
                     str(parts["fauxdacious-plugins"]), str(root)], check=True)
