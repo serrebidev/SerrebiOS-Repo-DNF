@@ -1,0 +1,5 @@
+# A plain Fedora 45 desktop base with the repositories SerrebiOS has. check.py tests packages in it.
+FROM fedora:45
+RUN dnf5 -y install https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-45.noarch.rpm \
+    && dnf5 -y install xorg-x11-server-Xvfb xorg-x11-xauth dbus-daemon util-linux gtk3 mesa-dri-drivers \
+    && useradd tester

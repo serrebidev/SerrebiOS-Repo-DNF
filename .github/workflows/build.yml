@@ -12,7 +12,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     env:
       RELEASE: ${{ inputs.release }}
       WORK: ${{ github.workspace }}/work
@@ -51,7 +51,6 @@ jobs:
         continue-on-error: true
         run: python3 teamtalk.py "$WORK/github"
       - name: Build
-        id: build
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -60,10 +59,22 @@ jobs:
             tail -n 60 "$WORK/build.log"
             # Packages that did build are still published. The last step reports the others.
             [ -s "$WORK/out/failed" ] || exit 1
-            echo "failed=$(paste -sd " " "$WORK/out/failed")" >>"$GITHUB_OUTPUT"
           }
           docker run --rm -v "$PWD:/repo:ro" -v "$WORK/out:/output" serrebi-dnf:45 python3 /repo/changed.py /output
+      - name: Install, upgrade and start the changed packages on a clean Fedora
+        run: |
+          docker build -q -t serrebi-check:45 - <Dockerfile.check
+          sudo chown -R "$USER" "$WORK/out"
+          docker run --rm -v "$WORK/out/x86_64:/new" serrebi-dnf:45 createrepo_c -q /new
+          python3 check.py "$WORK/out"
+      - name: Collect the results
+        id: collect
+        run: |
           mkdir "$WORK/result"
+          if [ -s "$WORK/out/failed" ]; then
+            cp "$WORK/out/failed" "$WORK/result/"
+            echo "failed=true" >>"$GITHUB_OUTPUT"
+          fi
           cp github.json agnow.json teamtalk.json sona.json sourceapps.json desktop-files "$WORK/out/published.json" "$WORK/result/"
           find "$WORK/out/x86_64" -name '*.rpm' -exec cp -t "$WORK/result" {} +
           if ! git diff --quiet agnow.json; then cp "$WORK"/github/agnow-linux-*.tar.gz "$WORK/result/"; fi
@@ -74,13 +85,11 @@ jobs:
           path: work/result/
           compression-level: 0
           retention-days: 7
-      - name: Report packages that did not build
-        if: steps.build.outputs.failed != ''
-        env:
-          FAILED: ${{ steps.build.outputs.failed }}
+      - name: Report broken packages
+        if: steps.collect.outputs.failed == 'true'
         run: |
-          grep -A40 '^Traceback' "$WORK/build.log" | tail -n 200
-          echo "::error::Did not build: $FAILED. Their last published versions stay available."
+          grep -A40 '^Traceback' "$WORK/build.log" | tail -n 200 || true
+          sed "s/^/::error::/" "$WORK/out/failed"
           exit 1
       - name: Report a failed AGNow check
         if: always() && steps.agnow.outcome == 'failure'

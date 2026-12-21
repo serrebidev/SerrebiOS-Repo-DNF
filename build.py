@@ -95,12 +95,15 @@ failed = []
 
 def attempt(name, step, *args):
     """Run one build step. A broken upstream must not hold back the other packages."""
-    try:
-        step(*args)
-    except Exception:
-        traceback.print_exc()
-        failed.append(name)
-        shutil.rmtree(root, ignore_errors=True)
+    for last in (False, True):  # a download or mirror can fail once
+        try:
+            return step(*args)
+        except Exception as error:
+            traceback.print_exc()
+            shutil.rmtree(root, ignore_errors=True)
+            if last:
+                failed.append(f"{name}: BROKEN does not build: {type(error).__name__}: {error}".replace("\n", " ")[:500])
+        time.sleep(60)
 
 
 LIBRARIES = {"accessible-iptv": " sdl2-compat", "blindrss": " sdl2-compat webkit2gtk4.1", "paperback": " webkit2gtk4.1",
@@ -362,7 +365,8 @@ def github():
             urllib.request.urlretrieve(url, archive)
         with archive.open("rb") as stream:
             if "sha256:" + hashlib.file_digest(stream, "sha256").hexdigest() != digest:
-                raise ValueError(filename)
+                archive.unlink()  # so the second attempt downloads it again
+                raise ValueError(f"{filename} does not match its SHA-256")
         root.mkdir()
         if repo in ("fabric-api", "united-Minecraft"):
             # United Minecraft ships as one package holding Fabric API and both
@@ -906,10 +910,13 @@ def openevv(fetch, wrapper, pins):
     shutil.rmtree(stage)
 
 
-for step in (apps, desktop, webapps, teamtalk, github, sona, helpers, sourceapps):
+for step in (apps, github, sona, sourceapps):  # these attempt each app on its own
+    if step.__name__ in sys.argv:
+        step()
+for step in (desktop, webapps, teamtalk, helpers):
     if step.__name__ in sys.argv:
         attempt(step.__name__, step)
 if failed:
     # changed.py then keeps the published copies of whatever is missing.
     (output / "failed").write_text("\n".join(failed) + "\n")
-    raise SystemExit("failed: " + ", ".join(failed))
+    raise SystemExit("\n".join(failed))

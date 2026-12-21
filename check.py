@@ -1,0 +1,93 @@
+"""Install, upgrade and start every changed package on a clean Fedora before users can get it.
+
+Runs on the build host after changed.py. Usage: python3 check.py OUTPUT_DIRECTORY
+A package that breaks is taken out, so its published version stays, and is named in OUTPUT_DIRECTORY/failed.
+"""
+import json
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+INSIDE = r"""
+name=$1 new=$2
+install -m644 /repo/serrebios.repo /etc/yum.repos.d/
+install -Dm644 /repo/RPM-GPG-KEY-SerrebiOS /etc/pki/rpm-gpg/RPM-GPG-KEY-SerrebiOS
+printf '[new]\nname=new\nbaseurl=file:///new\ngpgcheck=0\n' >/etc/yum.repos.d/new.repo
+
+# Prints why the program cannot run, or nothing. Other errors are normal here: there is no sound card or account.
+start() {
+    local file command log=/tmp/start.log code
+    for file in $(rpm -ql "$name" | grep -E '^/usr/(local/)?bin/|/speech-dispatcher-modules/'); do
+        file=$(readlink -f "$file")
+        ldd "$file" 2>/dev/null | grep 'not found' | sed "s#^[[:space:]]*#$file needs #"
+    done
+    for file in $(rpm -ql "$name" | grep '/applications/.*[.]desktop$'); do
+        command=$(sed -n 's/^Exec=//p' "$file" | head -n 1 | sed 's/ %[a-zA-Z]//g')
+        code=0
+        runuser -u tester -- env HOME=/home/tester timeout -k 5 20 dbus-run-session xvfb-run -a sh -c "$command" >$log 2>&1 || code=$?
+        # 124 and 137: still running when the time was up, as it should be.
+        case $code in 0|124|137) continue ;; esac
+        if [ $code = 139 ] || [ $code = 134 ] || [ $code = 127 ] ||
+           grep -qE 'error while loading shared libraries|cannot open shared object|ImportError|ModuleNotFoundError|SyntaxError|undefined symbol|version .GLIBC' $log; then
+            echo "$command stopped with code $code: $(grep -vE '^\s*$' $log | tail -n 3 | tr '\n' ' ')"
+        fi
+    done
+}
+
+dnf5 -qy --disable-repo=new install "$name" >/tmp/old.log 2>&1 && old=$(start) || old="not installed"
+if ! dnf5 -y install "$new" >/tmp/new.log 2>&1; then
+    # A mirror can fail once.
+    sleep 20
+    dnf5 -y --refresh install "$new" >/tmp/new.log 2>&1 || { echo "BROKEN does not install: $(tail -n 12 /tmp/new.log | tr '\n' ' ')"; exit; }
+fi
+[ "$(rpm -q "$name")" = "$new" ] || { echo "BROKEN $new was not chosen, $(rpm -q "$name") is installed"; exit; }
+files=$(rpm -ql "$name" | while read -r f; do [ -d "$f" ] || printf '%s,' "$f"; done)
+owners=$(dnf5 -q --repo=fedora --repo=updates --setopt=optional_metadata_types=filelists repoquery --qf '%{name}\n' --file="$files" 2>/dev/null | sort -u | tr '\n' ' ')
+[ -z "$owners" ] || { echo "BROKEN contains files that belong to Fedora packages: $owners"; exit; }
+now=$(start)
+if [ -z "$now" ]; then echo OK
+elif [ -z "$old" ] || [ "$old" = "not installed" ]; then echo "BROKEN $now"
+else echo "ALREADY $now"
+fi
+"""
+
+
+def check(rpm):
+    new = rpm.name.removesuffix(".rpm")
+    name = new.rsplit("-", 2)[0]
+    command = ["docker", "run", "--rm", "-v", f"{Path.cwd()}:/repo:ro", "-v", f"{rpm.parent.resolve()}:/new:ro",
+               "serrebi-check:45", "bash", "-c", INSIDE, "check", name, new]
+    try:
+        run = subprocess.run(command, capture_output=True, text=True, timeout=1500)
+        lines = run.stdout.strip().splitlines()
+        return name, rpm, " ".join(lines)[:900] or f"BROKEN the check itself failed: {run.stderr[-500:]}"
+    except subprocess.TimeoutExpired:
+        return name, rpm, "BROKEN the check took longer than 25 minutes"
+
+
+def main(output):
+    rpms = sorted(output.glob("x86_64/*.rpm"))
+    before = json.loads(Path("published.json").read_text())
+    after = json.loads((output / "published.json").read_text())
+    problems = []
+    with ThreadPoolExecutor(4) as pool:
+        for name, rpm, verdict in pool.map(check, rpms):
+            print(f"{name}: {verdict}", flush=True)
+            if verdict == "OK":
+                continue
+            problems.append(f"{name}: {verdict}")
+            if verdict.startswith("ALREADY"):  # no worse than what users have, so do not hold it back
+                continue
+            rpm.unlink()
+            after.pop(name)
+            if name in before:
+                after[name] = before[name]
+    (output / "published.json").write_text(json.dumps(dict(sorted(after.items())), indent=2) + "\n")
+    if problems:
+        with (output / "failed").open("a") as failed:
+            failed.write("\n".join(problems) + "\n")
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]))

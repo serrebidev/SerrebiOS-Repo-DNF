@@ -15,15 +15,17 @@ git fetch -q origin main
 git reset -q --hard origin/main
 # Each script keeps the old pin of an app it cannot read and names it on stderr.
 { python3 update.py; python3 sona.py; python3 sourceapps.py; } 2>&1 >/dev/null | tee $state/waiting >&2
-[ "$(date +%F)" = "$(cat $state/problems-day 2>/dev/null)" ] || bash report-problems.sh || echo "problem report failed" >&2
+gh api repos/serrebidev/SerrebiOS/contents/overlay/usr/local/bin/serrebi-apps-update -H "Accept: application/vnd.github.raw" >$state/updater
+python3 bundled.py $state/updater $state/bundled.json
+bash report-problems.sh || echo "problem report failed" >&2
 overlay=$(gh api repos/serrebidev/SerrebiOS/git/trees/main --jq '.tree[] | select(.path == "overlay") | .sha')
 [ -n "$overlay" ]
-attempt="$(date +%F) $overlay $(cat github.json agnow.json teamtalk.json sona.json sourceapps.json ./*.py hearthstone-stage.sh build.sh Dockerfile | sha256sum | cut -d' ' -f1)"
+attempt="$(date +%F) $overlay $(cat github.json agnow.json teamtalk.json sona.json sourceapps.json $state/bundled.json ./*.py hearthstone-stage.sh build.sh Dockerfile Dockerfile.check | sha256sum | cut -d' ' -f1)"
 git checkout -q github.json teamtalk.json sona.json sourceapps.json
 [ "$attempt" != "$(cat $state/last-attempt 2>/dev/null)" ] || exit 0
 echo "$attempt" >$state/last-attempt
-# report-problems.sh reads this. It goes away only when everything below worked.
-echo "Build packages: the newest build or its publishing failed" >$state/build-failed
+# report-problems.sh sends this if the script stops early. The end replaces it.
+echo "Build packages: the newest build or its publishing failed" >$state/broken
 
 # The number must always rise, or an unchanged version would not count as an update.
 today=$(date +%Y%m%d)
@@ -36,7 +38,7 @@ run=$(gh workflow run build.yml --repo $repo --ref main -f release="$release" | 
 [ -n "$run" ]
 # Ask again after any error: a fresh run can return 404 briefly, and one failed request is not a failed build.
 result=0 status=
-for _ in {1..240}; do
+for _ in {1..320}; do
     sleep 30
     status=$(gh run view "$run" --repo $repo --json status,conclusion --jq '.status + " " + .conclusion' 2>/dev/null) || continue
     [[ $status != completed* ]] || break
@@ -104,6 +106,11 @@ if [ -f $state/new/published.json ]; then
         git push -q "https://github.com/$repo.git" HEAD:main
     fi
 fi
+# A run fails for a broken package, which is named, or for AGNow and TeamTalk, whose sites refuse the check now and then.
+if [ -f $state/new/published.json ]; then
+    cat $state/new/failed >$state/broken 2>/dev/null || : >$state/broken
+    sed -i '/^Build packages/d' $state/sent 2>/dev/null || true
+fi
 rm -rf $state/new $state/next
-[ $result != 0 ] || rm -f $state/build-failed
+bash report-problems.sh || echo "problem report failed" >&2
 exit $result

@@ -78,11 +78,11 @@ GitHub is the primary RPM host. Forgejo is the second DNF base URL. Both paths s
 
 Packages track their originating GitHub releases. Every 10 minutes **serrebios-dnf.timer** on serrebiradio.com runs [publish-update.sh](publish-update.sh):
 
-1. It checks the [github.json](github.json) pins with [update.py](update.py), [build.py](build.py) and the SerrebiOS overlay. When one of them changed, and once a day for the bundled apps and AGNow, it starts the **Build packages** workflow on GitHub.
-2. The [workflow](.github/workflows/build.yml) builds every package and keeps only those whose contents differ from [published.json](published.json), compared by [changed.py](changed.py). An app that does not build keeps its last published version and does not hold back the others. It is tried again the next day, or as soon as something changes.
+1. It checks the [github.json](github.json) pins with [update.py](update.py), [build.py](build.py) and the SerrebiOS overlay. It also checks the bundled apps' newest releases with [bundled.py](bundled.py). When something changed, and once a day for AGNow and TeamTalk, it starts the **Build packages** workflow on GitHub.
+2. The [workflow](.github/workflows/build.yml) builds every package and keeps only those whose contents differ from [published.json](published.json), compared by [changed.py](changed.py). Then [check.py](check.py) installs, upgrades and starts each changed package on a clean Fedora 45. A package that does not build, install or start is not published: users keep its last working version, and the other packages go out. It is tried again the next day, or as soon as something changes.
 3. The server signs those packages, publishes them on GitHub and Forgejo, updates the metadata and commits the new pins. The signing key never goes to GitHub.
 
-An app whose newest release has no Linux file yet keeps its pin until the file appears. Once a day [report-problems.sh](report-problems.sh) also runs [coverage.py](coverage.py), which names any serrebidev app with a Linux release that is not packaged here. Problems that last two daily checks are sent to muse.ai once. No AI is used otherwise. The chat is in /var/lib/serrebios-dnf/muse-thread.
+An app whose newest release has no Linux file yet keeps its pin until the file appears. [report-problems.sh](report-problems.sh) sends broken packages to muse.ai at once. It repairs them from its own VM, tests the repair with this workflow on a branch, and merges it when that passes. Once a day [coverage.py](coverage.py) also names any serrebidev app with a Linux release that is not packaged here. No AI is used while everything works. The chat is in /var/lib/serrebios-dnf/muse-thread.
 
 Run the tests with `python3 -m unittest`.
 
