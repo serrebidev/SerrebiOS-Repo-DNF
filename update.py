@@ -70,7 +70,7 @@ for full, (tag, filename, digest) in list(pins.items()):
     pattern = re.compile(re.escape(filename).replace(re.escape(version), r"[0-9A-Za-z][0-9A-Za-z.-]*"))
     matches = [a for a in release["assets"] if pattern.fullmatch(a["name"])]
     if not matches:  # version lives in the filename, not the moving tag
-        template = re.escape(re.sub(r"[0-9]+(?:\.[0-9]+)+", "VERSION", filename))
+        template = re.escape(re.sub(r"[0-9]+(?:\.[0-9]+)+|[0-9]{4,}", "VERSION", filename))
         pattern = re.compile(template.replace("VERSION", r"[0-9A-Za-z][0-9A-Za-z.-]*"))
         matches = [a for a in release["assets"] if pattern.fullmatch(a["name"])]
     if len(matches) != 1:

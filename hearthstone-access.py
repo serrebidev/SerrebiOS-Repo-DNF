@@ -94,7 +94,11 @@ def stage():
         except Exception as error:
             temp_path.unlink(missing_ok=True)
             fail(f"download failed: {error}")
-    check_patch(temp_path)
+    try:
+        check_patch(temp_path)
+    except SystemExit:
+        temp_path.unlink(missing_ok=True)
+        raise
     temp_path.replace(STAGED)
     STAGED.chmod(0o644)
     size = STAGED.stat().st_size
@@ -110,7 +114,11 @@ def apply_patch():
     if not STAGED.exists():
         stage()
     else:
-        check_patch(STAGED)
+        try:
+            check_patch(STAGED)
+        except SystemExit:
+            print("The staged patch is not usable. Downloading it again.")
+            stage()
     game = next((path for path in GAME_CANDIDATES if path.is_dir()), None)
     if game is None:
         print("Hearthstone is not installed in the games prefix yet.")
@@ -121,7 +129,10 @@ def apply_patch():
     with tempfile.TemporaryDirectory() as temp:
         with zipfile.ZipFile(STAGED) as archive:
             archive.extractall(temp)
-        patch = Path(temp) / "patch"
+        patch = next((entry for entry in Path(temp).iterdir()
+                      if entry.is_dir() and entry.name.lower() == "patch"), None)
+        if patch is None:
+            fail("the staged zip has no patch folder. Nothing was applied.")
         by_lower = {entry.name.lower(): entry for entry in patch.iterdir()}
         for folder in FOLDERS:
             source = by_lower[folder]

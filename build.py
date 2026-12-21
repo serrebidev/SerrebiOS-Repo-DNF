@@ -230,7 +230,7 @@ def github():
         "wickets": ("wickets", "wickets", "Wickets", "Games you play by ear", "Game;"),
     }
     cli = {"codestats": "cs", "gitkeep": "gitkeep", "podfeed": "podfeed"}
-    versions = {"FastSM": "0.5.0", "facebook-cli": "0.1.5.129", "FastGH": "0.2.0",
+    versions = {"FastSM": "0.5.0", "FastGH": "0.2.0",
                 "FastChat": "1", "FastEdit": "1", "FastPlay": "1", "FastSMRW": "1", "phonon-linux": "1"}
     prefixes = {"serrebidev": "serrebi", "masonasons": "mason", "OnjLouis": "onj", "trypsynth": "trypsynth",
                 "orinks": "orinks", "orinks-games": "orinks", "getlinda": "getlinda",
@@ -247,6 +247,8 @@ def github():
                 version = match.group(0)
         if repo == "FastGH":
             version = re.search(r"[0-9]+(?:\.[0-9]+)+", filename).group(0)
+        if repo == "facebook-cli":  # tag v0.1.5-blindfb.131 -> RPM version 0.1.5.131
+            version = ".".join(re.findall(r"[0-9]+", tag))
         if repo == "AccessiWeather":  # nightly tags carry only a date
             version = re.search(r"[0-9]{8}", tag).group(0)
         archive = Path("/github") / f"{owner}-{filename}"
@@ -302,7 +304,10 @@ def github():
             binary.chmod(0o755)
             for extra in root.iterdir():
                 if extra.name != "usr":
-                    extra.unlink()
+                    if extra.is_dir() and not extra.is_symlink():
+                        shutil.rmtree(extra)
+                    else:
+                        extra.unlink()
             package("serrebi-facebook-cli", version, "Facebook and Messenger command line client",
                     "glibc", "/usr/bin/fb")
         elif repo == "phonon-linux":

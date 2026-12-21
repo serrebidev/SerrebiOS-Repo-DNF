@@ -16,7 +16,7 @@ git reset -q --hard origin/main
 python3 update.py >/dev/null
 overlay=$(gh api repos/serrebidev/SerrebiOS/git/trees/main --jq '.tree[] | select(.path == "overlay") | .sha')
 [ -n "$overlay" ]
-attempt="$(date +%F) $overlay $(cat github.json agnow.json ./*.py build.sh Dockerfile | sha256sum | cut -d' ' -f1)"
+attempt="$(date +%F) $overlay $(cat github.json agnow.json ./*.py hearthstone-stage.sh build.sh Dockerfile | sha256sum | cut -d' ' -f1)"
 git checkout -q github.json
 [ "$attempt" != "$(cat $state/last-attempt 2>/dev/null)" ] || exit 0
 echo "$attempt" >$state/last-attempt
@@ -35,7 +35,7 @@ timeout 2h gh run watch "$run" --repo $repo --interval 30 --exit-status >/dev/nu
 rm -rf $state/new $state/next
 mkdir -p $state/new $state/next/out/x86_64
 # A failed build has no packages. A failed AGNow check does, so those are still published.
-gh run download "$run" --repo $repo --name packages --dir $state/new
+gh run download "$run" --repo $repo --name packages --dir $state/new || result=1
 
 cd $state/new
 shopt -s nullglob
@@ -81,13 +81,15 @@ else
     echo "no package changed"
 fi
 
-cp $state/new/{github.json,agnow.json,desktop-files,published.json} .
-git add github.json agnow.json desktop-files published.json
-if ! git diff --cached --quiet; then
-    git commit -q -m "Auto-update $release"
-    git pull -q --rebase origin main
-    git push -q origin HEAD:main
-    git push -q "https://github.com/$repo.git" HEAD:main
+if [ -f $state/new/published.json ]; then
+    cp $state/new/{github.json,agnow.json,desktop-files,published.json} .
+    git add github.json agnow.json desktop-files published.json
+    if ! git diff --cached --quiet; then
+        git commit -q -m "Auto-update $release"
+        git pull -q --rebase origin main
+        git push -q origin HEAD:main
+        git push -q "https://github.com/$repo.git" HEAD:main
+    fi
 fi
 rm -rf $state/new $state/next
 exit $result

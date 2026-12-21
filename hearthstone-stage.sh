@@ -76,7 +76,11 @@ if [ -n "$existing" ]; then
     echo "Battle.net setup program already downloaded: $existing. Keeping it."
 else
     echo "Downloading Battle.net setup program from battle.net."
-    curl -fL --retry 3 -o "$GAMES/Battle.net-Setup.exe.tmp" "$SETUP_URL"
+    if ! curl -fL --retry 3 -o "$GAMES/Battle.net-Setup.exe.tmp" "$SETUP_URL"; then
+        echo "Battle.net setup download failed. Nothing was downloaded." >&2
+        rm -f "$GAMES/Battle.net-Setup.exe.tmp"
+        exit 1
+    fi
     mv "$GAMES/Battle.net-Setup.exe.tmp" "$GAMES/Battle.net-Setup.exe"
     echo "Downloaded: $GAMES/Battle.net-Setup.exe"
 fi
