@@ -7,7 +7,7 @@ FROM fedora:45
 # Speech Dispatcher headers for OpenEVV. The SerrebiOS image itself
 # carries none of this.
 RUN dnf -y install rpm-build rpm-sign createrepo_c gnupg2 diffutils binutils minisign python3 cpio git curl jq \
-    gcc gcc-c++ make golang cmake ninja-build autoconf automake libtool gettext-devel desktop-file-utils pkgconf-pkg-config \
+    dnf5-plugins nasm patchelf gcc gcc-c++ make golang cmake ninja-build autoconf automake libtool gettext-devel desktop-file-utils pkgconf-pkg-config \
     libevdev-devel libvterm-devel alsa-lib-devel libX11-devel \
     pipewire-devel libcurl-devel libavformat-free-devel libavcodec-free-devel libswresample-free-devel libavutil-free-devel gtk3-devel \
     speech-dispatcher-devel libsndfile-devel pulseaudio-libs-devel \
@@ -26,3 +26,10 @@ RUN dnf -y install rpm-build rpm-sign createrepo_c gnupg2 diffutils binutils min
     'pkgconfig(vorbisfile)' 'pkgconfig(wavpack)' 'pkgconfig(dvdread)' 'pkgconfig(dvdnav)' \
     'pkgconfig(gl)' glib2-devel libbsd-devel \
     && dnf clean all
+# Programs built on Ubuntu ask for libjpeg.so.8, which Fedora leaves out. This is Fedora's own source
+# with that interface. BUILD replaces the build date, which would make every build look like an update.
+RUN mkdir -p /tmp/jpeg/source && cd /tmp/jpeg && dnf -q download --source libjpeg-turbo \
+    && rpm2cpio libjpeg-turbo-*.src.rpm | cpio -idm --quiet && tar xf libjpeg-turbo-*.tar.gz -C source --strip-components=1 \
+    && cmake -S source -B build -DWITH_JPEG8=1 -DENABLE_STATIC=0 -DCMAKE_BUILD_TYPE=Release -DBUILD=serrebios \
+    && make -s -C build -j"$(nproc)" jpeg && strip -s -R .note.gnu.build-id -o /usr/local/lib/libjpeg.so.8 build/libjpeg.so.8 \
+    && rm -r /tmp/jpeg

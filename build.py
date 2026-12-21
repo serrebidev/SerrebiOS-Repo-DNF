@@ -531,6 +531,10 @@ def github():
             (dest / exe).chmod(0o755)
             if not os.access(dest / exe, os.X_OK):
                 raise ValueError(exe)
+            if b"libjpeg.so.8" in subprocess.check_output(["readelf", "-d", str(dest / exe)]):
+                shutil.copyfile("/usr/local/lib/libjpeg.so.8", dest / "libjpeg.so.8")
+                (dest / "libjpeg.so.8").chmod(0o755)
+                subprocess.run(["patchelf", "--add-rpath", "$ORIGIN", str(dest / exe)], check=True)
             link = root / "usr/bin" / key
             link.parent.mkdir(parents=True)
             link.symlink_to(f"../../opt/{key}/{exe}")
@@ -835,7 +839,7 @@ make -s -j"$(nproc)"
 make -s install DESTDIR="$stage"
 cd "$2"
 ./autogen.sh >/dev/null
-./configure -q --prefix=/opt/fauxdacious --enable-qt --enable-dbus
+LDFLAGS="-Wl,-rpath,/opt/fauxdacious/lib" ./configure -q --prefix=/opt/fauxdacious --enable-qt --enable-dbus
 make -s -j"$(nproc)"
 make -s install DESTDIR="$stage"
 cd "$3"
@@ -853,7 +857,7 @@ for f in "$stage/opt/fauxdacious"/lib/pkgconfig/*.pc; do
         [ -n "$real" ] && sed -i "s#^$var=.*#$var=${real#"$stage"}#" "$pc/$name.pc"
     done
 done
-PKG_CONFIG_PATH="$pc" LDFLAGS="-Wl,-rpath-link,$stage/opt/fauxdacious/lib" ./configure --prefix=/opt/fauxdacious --with-ffmpeg=ffmpeg $(printf -- '--enable-%s ' $plugins)
+PKG_CONFIG_PATH="$pc" LDFLAGS="-Wl,-rpath,/opt/fauxdacious/lib -Wl,-rpath-link,$stage/opt/fauxdacious/lib" ./configure --prefix=/opt/fauxdacious --with-ffmpeg=ffmpeg $(printf -- '--enable-%s ' $plugins)
 make -s -j"$(nproc)"
 make -s install DESTDIR="$stage"
 mkdir -p "$4/opt"

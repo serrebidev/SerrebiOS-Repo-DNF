@@ -23,6 +23,7 @@ start() {
         file=$(readlink -f "$file")
         ldd "$file" 2>/dev/null | grep 'not found' | sed "s#^[[:space:]]*#$file needs #"
     done
+    [ "$name" != serrebios-desktop ] || return 0  # its menu entries open programs people may not have installed
     for file in $(rpm -ql "$name" | grep '/applications/.*[.]desktop$'); do
         command=$(sed -n 's/^Exec=//p' "$file" | head -n 1 | sed 's/ %[a-zA-Z]//g')
         code=0
