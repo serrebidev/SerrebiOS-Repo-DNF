@@ -24,11 +24,13 @@ match = re.search(r'https://bearware\.dk/teamtalk/v(\d+(?:\.\d+)+)/(teamtalk-v\1
 if not match:
     raise SystemExit("no stable TeamTalk Linux x86_64 download on BearWare")
 version, name = match.group(1), match.group(2)
+# Always save the archive: the build uses this copy, because BearWare
+# refuses the build container's own download.
+data = fetch(match.group(0)[:-1])
+(Path(sys.argv[1]) / name).write_bytes(data)
 if version == json.loads(pin_path.read_text())["version"]:
     print("SAME")
 else:
-    data = fetch(match.group(0)[:-1])
-    (Path(sys.argv[1]) / name).write_bytes(data)
     pin = {"version": version, "url": match.group(0)[:-1], "sha256": hashlib.sha256(data).hexdigest()}
     pin_path.write_text(json.dumps(pin, indent=2) + "\n")
     print("CHANGED", version)
