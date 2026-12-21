@@ -162,6 +162,7 @@ command -v dconf >/dev/null && dconf update || true
 if command -v systemctl >/dev/null; then
     systemctl daemon-reload >/dev/null 2>&1 || :
     systemctl disable serrebi-apps-update.timer >/dev/null 2>&1 || :
+    systemctl disable source-app-update@sona-tools.timer source-app-update@postroom.timer source-app-update@sona-media-center.timer source-app-update@sona-mud.timer >/dev/null 2>&1 || :
     if [ ! -e /var/lib/serrebios/dnf-desktop-v2 ]; then
         systemctl --global enable serrebios-distrobox-update.timer serrebios-linda-speech-sync.service serrebios-linda-speech-sync.path &&
         mkdir -p /var/lib/serrebios && touch /var/lib/serrebios/dnf-desktop-v2
@@ -546,5 +547,124 @@ def helpers():
             "openldap(x86-32) libgpg-error(x86-32) sqlite(x86-32)", "")
 
 
+def sona():
+    import json
+    import tarfile
+    import urllib.request
+    import zipfile
+
+    # The Sona programs by chasecichorz publish no releases, so sona.py pins
+    # commits and this builds them the way SerrebiOS's source-app-update did,
+    # into the same /opt layout. No Sona games are packaged.
+    def fetch(app, repo, sha):
+        work = Path(f"/tmp/sona-{app}")
+        shutil.rmtree(work, ignore_errors=True)
+        work.mkdir()
+        git = ["git", "-C", str(work)]
+        subprocess.run([*git, "init", "-q"], check=True)
+        subprocess.run([*git, "remote", "add", "origin", f"https://github.com/{repo}.git"], check=True)
+        subprocess.run([*git, "fetch", "-q", "--depth", "1", "origin", sha], check=True)
+        subprocess.run([*git, "checkout", "-q", "FETCH_HEAD"], check=True)
+        assert subprocess.check_output([*git, "rev-parse", "HEAD"], text=True).strip() == sha
+        return work
+
+    def wrapper(path, line):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f'#!/bin/sh\n{line} "$@"\n')
+        path.chmod(0o755)
+
+    def gtk3(path):
+        # These programs ask for GTK 3 only. With GTK 4 installed too, Python would then load the newer GDK.
+        text = path.read_text()
+        path.write_text(re.sub(r'^( *)gi\.require_version\("Gtk", "3\.0"\)$',
+                               r'\1gi.require_version("Gtk", "3.0")\n\1gi.require_version("Gdk", "3.0")',
+                               text, flags=re.M))
+
+    for app, (repo, sha, version) in json.loads(Path("sona.json").read_text()).items():
+        work = fetch(app, repo, sha)
+        if app == "sona-tools":
+            dest = root / "opt/sona-tools"
+            (dest / "lib").mkdir(parents=True)
+            (dest / "lib/sona-sound").write_text(
+                (work / "sona-tools/sona-sound").read_text().replace("/run/current-system/sw/share", "/usr/share"))
+            shutil.copyfile(work / "dictate-worker.py", dest / "lib/dictate-worker.py")
+            shutil.copyfile(work / "LICENSE", dest / "LICENSE")
+            subprocess.run([sys.executable, "-m", "py_compile", *map(str, (dest / "lib").iterdir())], check=True)
+            shutil.rmtree(dest / "lib/__pycache__")
+            wrapper(root / "usr/local/bin/sona-sound", "exec /usr/bin/python3 /opt/sona-tools/lib/sona-sound")
+            (dest / ".revision").write_text(sha + "\n")
+            package("chase-sona-tools", version, "Sona sound tools and dictation worker by chasecichorz",
+                    "python3", "/opt/sona-tools\n/usr/local/bin/sona-sound")
+        elif app == "sona-media-center":
+            gtk3(work / "sona-media-center")
+            dest = root / "opt/sona-media-center"
+            (dest / "lib").mkdir(parents=True)
+            for name in ("sona-media-center", "sona-media-center-pandora-event"):
+                shutil.copyfile(work / name, dest / "lib" / name)
+                (dest / "lib" / name).chmod(0o755)
+            # Spotify goes through go-librespot, which Fedora does not package.
+            librespot = Path("/tmp/go-librespot.tar.gz")
+            urllib.request.urlretrieve("https://github.com/devgianlu/go-librespot/releases/latest/download/"
+                                       "go-librespot_linux_x86_64.tar.gz", librespot)
+            with tarfile.open(librespot) as tar:
+                tar.extractall(dest / "lib", members=[m for m in tar if m.name == "go-librespot"], filter="data")
+            for name in ("LICENSE", "README.md"):
+                shutil.copyfile(work / name, dest / name)
+            menu = root / "usr/local/share/applications/sona-media-center.desktop"
+            menu.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(work / "sona-media-center.desktop", menu)
+            wrapper(root / "usr/local/bin/sona-media-center",
+                    "PATH=$PATH:/opt/sona-media-center/lib exec /opt/sona-media-center/lib/sona-media-center")
+            (dest / ".revision").write_text(sha + "\n")
+            package("chase-sona-media-center", version,
+                    "Sona Media Center - Radio, podcasts, music, audiobooks and CDs by chasecichorz",
+                    "python3 python3-gobject gtk3 mpv pianobar cdparanoia yt-dlp python3-discid python3-mutagen python3-websockets",
+                    "/opt/sona-media-center\n/usr/local/bin/sona-media-center\n/usr/local/share/applications/sona-media-center.desktop")
+        elif app == "sona-mud":
+            gtk3(work / "sona-mud")
+            dest = root / "opt/sona-mud"
+            (dest / "lib").mkdir(parents=True)
+            (dest / "include").mkdir(parents=True)
+            with urllib.request.urlopen("https://api.github.com/repos/ValveSoftware/steam-audio/releases/latest") as reply:
+                tag = json.load(reply)["tag_name"]
+            archive = Path("/tmp/steam-audio.zip")
+            urllib.request.urlretrieve(
+                f"https://github.com/ValveSoftware/steam-audio/releases/download/{tag}/steamaudio_{tag.removeprefix('v')}.zip",
+                archive)
+            with zipfile.ZipFile(archive) as steam:
+                for member in steam.namelist():
+                    if member.endswith("lib/linux-x64/libphonon.so"):
+                        (dest / "lib/libphonon.so").write_bytes(steam.read(member))
+                    elif "/include/" in member and member.endswith(".h"):
+                        (dest / "include" / Path(member).name).write_bytes(steam.read(member))
+            (dest / "lib/steam-audio-version").write_text(tag + "\n")
+            subprocess.run(["cc", "-O2", "-shared", "-fPIC", "-I", str(dest / "include"),
+                            "-o", str(dest / "lib/libsonamudaudio.so"), "audio_engine.c",
+                            "-L", str(dest / "lib"), "-Wl,-rpath,/opt/sona-mud/lib",
+                            "-lphonon", "-lsndfile", "-lpulse-simple", "-lpulse", "-lpthread", "-lm"],
+                           cwd=work, check=True)
+            shutil.copytree(work / "sonamud", dest / "sonamud")
+            for name in ("sona-mud", "LICENSE", "README.md"):
+                shutil.copyfile(work / name, dest / name)
+            menu = root / "usr/local/share/applications/sona-mud.desktop"
+            menu.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(work / "sona-mud.desktop", menu)
+            wrapper(root / "usr/local/bin/sona-mud", "exec /usr/bin/python3 /opt/sona-mud/sona-mud")
+            (dest / ".revision").write_text(sha + "\n")
+            package("chase-sona-mud", version, "Sona MUD - Accessible MUD and MOO client by chasecichorz",
+                    "python3 python3-gobject gtk3 python3-lupa libsndfile pulseaudio-libs speech-dispatcher",
+                    "/opt/sona-mud\n/usr/local/bin/sona-mud\n/usr/local/share/applications/sona-mud.desktop")
+        elif app == "postroom":
+            root.mkdir(parents=True, exist_ok=True)
+            subprocess.run(["sh", "packaging/stage.sh", str(root), "/usr"], cwd=work, check=True)
+            package("chase-postroom", version, "Postroom - Accessible GTK email client by chasecichorz",
+                    "python3 python3-gobject gtk4 libsecret",
+                    "/usr/share/postroom\n/usr/bin/postroom\n/usr/share/applications/io.github.postroom.Postroom.desktop\n"
+                    "/usr/share/doc/postroom\n/usr/share/licenses/postroom")
+        shutil.rmtree(work)
+
+
+if "sona" in sys.argv:
+    sona()
 if "helpers" in sys.argv:
     helpers()

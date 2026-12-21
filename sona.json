@@ -1,0 +1,22 @@
+{
+  "sona-tools": [
+    "chasecichorz/Sona",
+    "f9ace60b2ad9bc0bb6f48e23b4d579984b0a9177",
+    "20261220"
+  ],
+  "sona-media-center": [
+    "chasecichorz/sona-media-center",
+    "a9c842d743ea96efcb354bc4e4ea546ce7501c5e",
+    "20261220"
+  ],
+  "sona-mud": [
+    "chasecichorz/sona-mud",
+    "6d430b8a8618dfbf4072a833ad0a4e7349896037",
+    "20261216"
+  ],
+  "postroom": [
+    "chasecichorz/postroom",
+    "a7b602fb90a4803dc101d8eee8f21d129663ff74",
+    "20261220"
+  ]
+}
