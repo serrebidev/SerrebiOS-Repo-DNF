@@ -39,7 +39,7 @@ gh run download "$run" --repo $repo --name packages --dir $state/new || result=1
 
 cd $state/new
 shopt -s nullglob
-files=(*.rpm *.tar.gz) rpms=(*.rpm) names=()
+files=(*.rpm *.tar.gz *.tgz) rpms=(*.rpm) names=()
 for rpm in "${rpms[@]}"; do
     [[ $rpm == *-"$release".fc45.x86_64.rpm ]]
     names+=("${rpm%-*}")

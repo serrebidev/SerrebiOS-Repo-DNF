@@ -1,10 +1,13 @@
 """Move the teamtalk.json pin to the newest stable TeamTalk for Linux and save its archive.
 
 TeamTalk is not on GitHub: the download page at bearware.dk names the current
-stable Ubuntu x86_64 build. Usage: python3 teamtalk.py DOWNLOAD_DIRECTORY
+stable Ubuntu x86_64 build, and BearWare refuses the builders' addresses, so
+each version's archive is also kept with our release.
+Usage: RELEASE=20261220.1 python3 teamtalk.py DOWNLOAD_DIRECTORY
 """
 import hashlib
 import json
+import os
 import re
 import sys
 import urllib.request
@@ -31,6 +34,7 @@ data = fetch(match.group(0)[:-1])
 if version == json.loads(pin_path.read_text())["version"]:
     print("SAME")
 else:
-    pin = {"version": version, "url": match.group(0)[:-1], "sha256": hashlib.sha256(data).hexdigest()}
+    pin = {"version": version, "url": match.group(0)[:-1], "release": os.environ["RELEASE"],
+           "sha256": hashlib.sha256(data).hexdigest()}
     pin_path.write_text(json.dumps(pin, indent=2) + "\n")
     print("CHANGED", version)

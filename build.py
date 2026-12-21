@@ -229,9 +229,10 @@ def teamtalk():
     pin = json.loads(Path("teamtalk.json").read_text())
     archive = Path("/github") / f"teamtalk-v{pin['version']}-ubuntu26-x86_64.tgz"
     if not archive.exists():
-        request = urllib.request.Request(pin["url"], headers={"User-Agent": "serrebi-teamtalk"})
-        with urllib.request.urlopen(request, timeout=300) as reply:
-            archive.write_bytes(reply.read())
+        # BearWare refuses the builders' addresses, so the archive is kept
+        # with our release, like AGNow's.
+        urllib.request.urlretrieve("https://github.com/serrebidev/SerrebiOS-Repo-DNF/releases/download/"
+                                   f"{pin['release']}/{archive.name}", archive)
     if hashlib.sha256(archive.read_bytes()).hexdigest() != pin["sha256"]:
         raise ValueError(archive.name)
     root.mkdir(parents=True, exist_ok=True)
