@@ -128,9 +128,11 @@ def desktop():
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(overlay / name.lstrip("/"), target)
         target.chmod(0o755 if any(p in name for p in ("/bin/", "/xinitrc.d/", "/dispatcher.d/")) else 0o644)
-    for command, program in {"ubuntu-install": "ubuntu", "arch-install": "archlinux",
-                             "aur-install": "archlinux", "apt": "debian", "apt-get": "debian",
-                             "apt-cache": "debian", "apt-mark": "debian"}.items():
+    commands = {"ubuntu-install": "ubuntu", "arch-install": "archlinux", "aur-install": "archlinux",
+                "apt": "debian", "apt-get": "debian", "apt-cache": "debian", "apt-mark": "debian"}
+    tools = "claude codex muse muse-cli musecli claudio rtk freebuff firecrawl-mcp brave-mcp brave-devtools brave-devtools-mcp minecraft-launcher tty-clock"
+    commands.update(dict.fromkeys(tools.split(), "serrebios-tool"))
+    for command, program in commands.items():
         path = f"/usr/local/bin/{command}"
         (root / path.lstrip("/")).symlink_to(program)
         files.append(path)
@@ -168,7 +170,7 @@ fi
 exit 0
 """
     package("serrebios-desktop", "1", "SerrebiOS desktop tools and cloud integration",
-            "python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign serrebi-teamtalk serrebi-reloq-c",
+            "python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign serrebi-teamtalk serrebi-reloq-c nodejs-npm uv curl tar",
             "\n".join(files), scriptlets)
 
 
