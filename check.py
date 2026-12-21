@@ -39,7 +39,7 @@ dnf5 -qy --disable-repo=new install "$name" >/tmp/old.log 2>&1 && old=$(start) |
 if ! dnf5 -y install "$new" >/tmp/new.log 2>&1; then
     # A mirror can fail once.
     sleep 20
-    dnf5 -y --refresh install "$new" >/tmp/new.log 2>&1 || { echo "BROKEN does not install: $(tail -n 12 /tmp/new.log | tr '\n' ' ')"; exit; }
+    dnf5 -y --refresh install "$new" >/tmp/new.log 2>&1 || { echo "BROKEN does not install: $(grep -vE '[0-9]+% [|]' /tmp/new.log | tail -n 12 | tr '\n' ' ')"; exit; }
 fi
 [ "$(rpm -q "$name")" = "$new" ] || { echo "BROKEN $new was not chosen, $(rpm -q "$name") is installed"; exit; }
 files=$(rpm -ql "$name" | while read -r f; do [ -d "$f" ] || printf '%s,' "$f"; done)

@@ -107,7 +107,7 @@ def attempt(name, step, *args):
 
 
 LIBRARIES = {"accessible-iptv": " sdl2-compat", "blindrss": " sdl2-compat webkit2gtk4.1", "paperback": " webkit2gtk4.1",
-             "whatsnap": " rpm dnf5 polkit",
+             "whatsnap": " rpm dnf5 polkit", "blindrss-classic": " libwayland-server",
              "fastplay": " openssl3-libs speech-dispatcher-libs", "fastsmrw": " openssl3-libs speech-dispatcher-libs"}
 
 
@@ -190,6 +190,7 @@ command -v dconf >/dev/null && dconf update || true
 if command -v systemctl >/dev/null; then
     systemctl daemon-reload >/dev/null 2>&1 || :
     systemctl try-restart dnf5-automatic.timer >/dev/null 2>&1 || :
+    systemctl enable serrebios-greeter-speech.service >/dev/null 2>&1 || :
     systemctl disable serrebi-apps-update.timer >/dev/null 2>&1 || :
     systemctl disable source-app-update@sona-tools.timer source-app-update@postroom.timer source-app-update@sona-media-center.timer source-app-update@sona-mud.timer >/dev/null 2>&1 || :
     systemctl disable fauxdacious-update.timer openevv-update.timer source-app-update@fenrir.timer source-app-update@fastroute.timer source-app-update@whisper.timer >/dev/null 2>&1 || :
@@ -463,7 +464,7 @@ def github():
             launcher = root / "usr/share/applications/accessible-iptv-client.desktop"
             launcher.write_text(launcher.read_text().replace("Name=Accessible IPTV Client", "Name=Accessible IPTV Client Classic"))
             package("serrebi-iptv-classic", version, "Accessible IPTV Client Classic",
-                    "python3 python3-wxpython4 python3-vlc vlc /usr/bin/ffmpeg",
+                    "python3 python3-wxpython4 python3-vlc python3-cryptography python3-psutil python3-zeroconf python3-chromecast python3-chardet vlc /usr/bin/ffmpeg",
                     "/usr/bin/accessible-iptv-client\n/usr/lib/accessible-iptv-client\n/usr/share/applications/accessible-iptv-client.desktop\n/usr/share/doc/accessible-iptv-client\n/usr/share/man/man1/accessible-iptv-client.1*")
         elif repo == "Reloq-C":
             # One package from two assets of the same release: the Linux tar and
