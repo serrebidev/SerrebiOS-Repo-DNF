@@ -18,6 +18,8 @@ current = {}
 for rpm in sorted(output.glob("x86_64/*.rpm")):
     name, version = subprocess.check_output(["rpm", "-qp", "--nosignature", "--qf", "%{NAME} %{VERSION}", rpm], text=True).split()
     contents = subprocess.check_output(["rpm", "-qp", "--nosignature", "--qf", QUERY, rpm])
+    if name == "serrebios-desktop":
+        contents += subprocess.check_output(["rpm", "-qp", "--nosignature", "--scripts", rpm])
     current[name] = f"{version} {hashlib.sha256(contents).hexdigest()}"
     if published.get(name) == current[name]:
         rpm.unlink()

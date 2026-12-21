@@ -35,14 +35,14 @@ Use this section only on SerrebiOS 45. Install the repository as described above
 systemctl --user disable --now serrebios-googledrive.service
 ```
 
-Install the desktop integration and the seven previously bundled apps together. The desktop package updates the [listed files](desktop-files) and transfers responsibility for those apps to DNF. The second command installs FastGH and checks the other independently updated programs.
+On a SerrebiOS installation with the repository enabled, update the desktop first. This makes new repository definitions available to the next transaction.
 
 ```sh
-sudo dnf5 install serrebios-desktop serrebi-accessible-iptv serrebi-blinddl serrebi-blindfb serrebi-blindpilot serrebi-blindradio serrebi-blindrss serrebi-serrebitorrent
-sudo /usr/local/bin/serrebi-apps-update
+sudo dnf5 --refresh upgrade --repo=serrebios
+sudo dnf5 install serrebios-desktop
 ```
 
-Sign out and back in to reload Caja. The old launcher and service files on older images are unowned files. Retire those two files separately if present. Keep your rclone configuration and cloud folders.
+To also install the [image app selection](https://github.com/serrebidev/SerrebiOS/blob/main/overlay/usr/local/share/serrebios/image-apps), run `serrebios-install-image-apps` and review the DNF transaction. This can restore apps you previously removed. Restart afterwards. Normal updates do not rerun this command. See the [upgrade guide](https://github.com/serrebidev/SerrebiOS/blob/main/docs/user-guide.md#upgrade-an-existing-installation) for downloads and per-account setup.
 
 ## Build a release
 

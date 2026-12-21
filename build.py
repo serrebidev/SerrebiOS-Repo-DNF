@@ -119,14 +119,23 @@ cp -a {root}/. %{{buildroot}}/
 
 
 def desktop():
-    # Fedora packages own these two. Claiming them makes every installation and upgrade fail; the image carries its own copies.
-    fedora = {"/etc/dnf/automatic.conf", "/usr/share/anaconda/interactive-defaults.ks"}
+    # Fedora owns these files. The hidden entry in /etc/skel overrides Orca for new accounts.
+    fedora = {"/etc/dnf/automatic.conf", "/usr/share/anaconda/interactive-defaults.ks",
+              "/etc/xdg/autostart/orca-autostart.desktop"}
     files = [name for name in Path("desktop-files").read_text().splitlines() if name not in fedora]
     for name in files:
         target = root / name.lstrip("/")
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(overlay / name.lstrip("/"), target)
         target.chmod(0o755 if any(p in name for p in ("/bin/", "/xinitrc.d/", "/dispatcher.d/")) else 0o644)
+    for command, program in {"ubuntu-install": "ubuntu", "arch-install": "archlinux",
+                             "aur-install": "archlinux", "apt": "debian", "apt-get": "debian",
+                             "apt-cache": "debian", "apt-mark": "debian"}.items():
+        path = f"/usr/local/bin/{command}"
+        (root / path.lstrip("/")).symlink_to(program)
+        files.append(path)
+    files = ["%config(noreplace) " + path if path.startswith(("/etc/dconf/", "/etc/keyd/", "/etc/yum.repos.d/"))
+             else path for path in files]
     # The in-place system tweaks kiwi/config-hook.sh makes at image build, so a
     # dnf upgrade delivers them too and nobody needs a new image for them.
     scriptlets = """
@@ -147,6 +156,16 @@ if [ -f /etc/nix/nix.conf ]; then
     grep -qx 'keep-derivations = true' /etc/nix/nix.conf || echo 'keep-derivations = true' >>/etc/nix/nix.conf || true
 fi
 command -v dconf >/dev/null && dconf update || true
+%posttrans
+if command -v systemctl >/dev/null; then
+    systemctl daemon-reload >/dev/null 2>&1 || :
+    systemctl disable serrebi-apps-update.timer >/dev/null 2>&1 || :
+    if [ ! -e /var/lib/serrebios/dnf-desktop-v2 ]; then
+        systemctl --global enable serrebios-distrobox-update.timer serrebios-linda-speech-sync.service serrebios-linda-speech-sync.path &&
+        mkdir -p /var/lib/serrebios && touch /var/lib/serrebios/dnf-desktop-v2
+    fi
+fi
+exit 0
 """
     package("serrebios-desktop", "1", "SerrebiOS desktop tools and cloud integration",
             "python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign serrebi-teamtalk serrebi-reloq-c",
