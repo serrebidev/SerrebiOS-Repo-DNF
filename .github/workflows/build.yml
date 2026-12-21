@@ -51,6 +51,8 @@ jobs:
         continue-on-error: true
         run: python3 teamtalk.py "$WORK/github"
       - name: Build
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           docker build -q -t serrebi-dnf:45 .
           bash build.sh apps github desktop webapps teamtalk sona helpers sourceapps >"$WORK/build.log" 2>&1 || { tail -n 60 "$WORK/build.log"; exit 1; }

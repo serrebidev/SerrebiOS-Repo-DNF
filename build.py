@@ -6,6 +6,10 @@ import runpy
 import shutil
 import subprocess
 import sys
+import urllib.request
+import urllib.error
+import time
+import json
 from pathlib import Path
 
 overlay = Path("/src/overlay")
@@ -549,6 +553,31 @@ def helpers():
             "openldap(x86-32) libgpg-error(x86-32) sqlite(x86-32)", "")
 
 
+def github_json(url):
+    """GET a GitHub API JSON document, with the workflow token when present.
+
+    build.py runs inside the Fedora container during the publish build,
+    where the unauthenticated API limit on the shared runner address is
+    quickly exhausted. Retry rate-limit replies with backoff.
+    """
+    headers = {"Accept": "application/vnd.github+json"}
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    request = urllib.request.Request(url, headers=headers)
+    for attempt in range(6):
+        try:
+            with urllib.request.urlopen(request) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as error:
+            if error.code not in (403, 429) or attempt == 5:
+                raise
+            delay = error.headers.get("Retry-After")
+            wait = float(delay) if delay and delay.isdigit() else min(120, 10 * 2 ** attempt)
+            print(f"GitHub API {error.code} for {url}; retrying in {wait:.0f}s")
+            time.sleep(wait)
+
+
 def sona():
     import json
     import tarfile
@@ -627,8 +656,7 @@ def sona():
             dest = root / "opt/sona-mud"
             (dest / "lib").mkdir(parents=True)
             (dest / "include").mkdir(parents=True)
-            with urllib.request.urlopen("https://api.github.com/repos/ValveSoftware/steam-audio/releases/latest") as reply:
-                tag = json.load(reply)["tag_name"]
+            tag = github_json("https://api.github.com/repos/ValveSoftware/steam-audio/releases/latest")["tag_name"]
             archive = Path("/tmp/steam-audio.zip")
             urllib.request.urlretrieve(
                 f"https://github.com/ValveSoftware/steam-audio/releases/download/{tag}/steamaudio_{tag.removeprefix('v')}.zip",
@@ -836,10 +864,7 @@ find "$4/opt/fauxdacious" -type f -name '*.so*' -exec strip --strip-unneeded {} 
     shutil.copy2(stage / "etc/speech-dispatcher/modules/openevv.conf", conf)
     # The SAPI installer for Wine prefixes, verified like openevv-update did.
     import hashlib
-    request = urllib.request.Request("https://api.github.com/repos/joshknnd1982/OpenEvv-sapi5/releases/latest",
-                                     headers={"Accept": "application/vnd.github+json"})
-    with urllib.request.urlopen(request) as response:
-        release_info = json.load(response)
+    release_info = github_json("https://api.github.com/repos/joshknnd1982/OpenEvv-sapi5/releases/latest")
     asset = next(a for a in release_info["assets"]
                  if re.fullmatch(r"OpenEVV-SAPI5-Setup-.*\.exe", a["name"]))
     setup = root / "usr/local/share/openevv/OpenEVV-SAPI5-Setup.exe"
