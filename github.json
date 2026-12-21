@@ -20,9 +20,9 @@
     "sha256:7c1e7b578dbc029b1fb11fd46ebdb9abb33183854f638d0381b2870347680d0b"
   ],
   "BlindRSS": [
-    "v2.11.2",
-    "BlindRSS-linux-v2.11.2.tar.gz",
-    "sha256:72b9b8b9c26648e193bc2bb5437f7334c931530c03d47269870d988f2430ad82"
+    "v2.11.3",
+    "BlindRSS-linux-v2.11.3.tar.gz",
+    "sha256:35832273aec01480f4ccde114b3bc41d9baf33afd42e16cef7ab252fdfec8136"
   ],
   "orca-remote": [
     "v0.9.16",
@@ -35,9 +35,9 @@
     "sha256:89333366c2b761f01749e0d878fc030ece8f3f9ddbc71d9a9a717ac31c3fe654"
   ],
   "BlindBack": [
-    "v0.5.0",
-    "BlindBack-v0.5.0-linux.tar.gz",
-    "sha256:f43d5b6dd28dc403feaca551e48a63510d8d4816b3716f4b5bf5470e7aa4606f"
+    "v0.5.1",
+    "BlindBack-v0.5.1-linux.tar.gz",
+    "sha256:676ad629aa2d5827c223e6624d3623d020e5b83a5b21b641b43133beaae86f2c"
   ],
   "facebook-cli": [
     "v0.1.5-blindfb.131",
@@ -160,9 +160,9 @@
     "sha256:96d22f17ab2f076d37b8d325409bfd9d5d5701ece8e50020997d0cb5e790b965"
   ],
   "whatSnap": [
-    "linux-v0.2.5",
+    "linux-v0.2.6",
     "whatSnap-linux-x86_64.tar.gz",
-    "sha256:92b2b46396ec3b60b4f6eb7499cacfffda8ef591bce84c67198a3751da44809f"
+    "sha256:94b380caf0fed5fb407591b2007a511def3fc1c2ae54537b862f05f7c8bb9dde"
   ],
   "FabricMC/fabric-api": [
     "0.170.0+26.4.1",
