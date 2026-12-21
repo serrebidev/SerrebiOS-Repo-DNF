@@ -84,6 +84,7 @@ case "${1:-}" in
 esac
 """
 LIBRARIES = {"accessible-iptv": " sdl2-compat", "blindrss": " sdl2-compat webkit2gtk4.1", "paperback": " webkit2gtk4.1",
+             "whatsnap": " rpm dnf5 polkit",
              "fastplay": " openssl3-libs speech-dispatcher-libs", "fastsmrw": " openssl3-libs speech-dispatcher-libs"}
 
 
