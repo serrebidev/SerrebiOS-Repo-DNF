@@ -178,5 +178,15 @@
     "v2.6.1+mc26.4.1",
     "united-minecraft-2.6.1+mc26.4.1-neoforge.jar",
     "sha256:8c69041e04413ee3e443d57ef47821f6a453a405b7e2435c9b5ea11c27574803"
+  ],
+  "hozosch/Reloq-C": [
+    "v2.6.2",
+    "reloq-c-linux-x64-2.6.2.tar.gz",
+    "sha256:f99bc3e754753900e37d4837928cc8e4b933871ede4aca3ffd8bef921d53df8a"
+  ],
+  "hozosch/Reloq-C@addon": [
+    "v2.6.2",
+    "reloq-c-synth-linux-x64-2.6.2.nvda-addon",
+    "sha256:a38ffec9a5324e46da0ebf13755f15249f6d4d731076224cbe1275e57ad815c9"
   ]
 }

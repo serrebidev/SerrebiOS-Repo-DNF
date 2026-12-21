@@ -83,7 +83,7 @@ LIBRARIES = {"accessible-iptv": " sdl2-compat", "blindrss": " sdl2-compat webkit
              "fastplay": " openssl3-libs speech-dispatcher-libs", "fastsmrw": " openssl3-libs speech-dispatcher-libs"}
 
 
-def package(name, version, summary, requires, files):
+def package(name, version, summary, requires, files, scriptlets=""):
     if not re.fullmatch(r"[0-9]+(?:[.][0-9]+)*", version):
         raise ValueError(version)
     # People ask for "paperback", not "trypsynth-paperback".
@@ -113,7 +113,7 @@ cp -a {root}/. %{{buildroot}}/
 %files
 %defattr(-,root,root,-)
 {files}
-""")
+{scriptlets}""")
     subprocess.run(["rpmbuild", "-bb", "--define", f"_rpmdir {output}", str(spec)], check=True)
     shutil.rmtree(root)
 
@@ -127,9 +127,30 @@ def desktop():
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(overlay / name.lstrip("/"), target)
         target.chmod(0o755 if any(p in name for p in ("/bin/", "/xinitrc.d/", "/dispatcher.d/")) else 0o644)
+    # The in-place system tweaks kiwi/config-hook.sh makes at image build, so a
+    # dnf upgrade delivers them too and nobody needs a new image for them.
+    scriptlets = """
+%post
+if [ -f /etc/speech-dispatcher/speechd.conf ]; then
+    sed -i 's/^# *DefaultModule .*/DefaultModule reloq/; s/^# *DefaultRate .*/DefaultRate 22/' /etc/speech-dispatcher/speechd.conf || true
+    grep -q '^DefaultModule' /etc/speech-dispatcher/speechd.conf || echo 'DefaultModule reloq' >>/etc/speech-dispatcher/speechd.conf || true
+    grep -q '^DefaultRate' /etc/speech-dispatcher/speechd.conf || echo 'DefaultRate 22' >>/etc/speech-dispatcher/speechd.conf || true
+fi
+if [ -f /etc/brltty.conf ] && ! grep -q 'Auth=keyfile:/etc/brlapi.key' /etc/brltty.conf; then
+    echo 'api-parameters Auth=keyfile:/etc/brlapi.key+user:1000+user:lightdm+polkit' >>/etc/brltty.conf || true
+fi
+if [ -f /usr/share/selinux/packages/serrebios-brltty.cil ] && command -v semodule >/dev/null; then
+    semodule -n -i /usr/share/selinux/packages/serrebios-brltty.cil || true
+fi
+if [ -f /etc/nix/nix.conf ]; then
+    grep -qx 'keep-outputs = true' /etc/nix/nix.conf || echo 'keep-outputs = true' >>/etc/nix/nix.conf || true
+    grep -qx 'keep-derivations = true' /etc/nix/nix.conf || echo 'keep-derivations = true' >>/etc/nix/nix.conf || true
+fi
+command -v dconf >/dev/null && dconf update || true
+"""
     package("serrebios-desktop", "1", "SerrebiOS desktop tools and cloud integration",
-            "python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign",
-            "\n".join(files))
+            "python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign serrebi-teamtalk serrebi-reloq-c",
+            "\n".join(files), scriptlets)
 
 
 def apps():
@@ -199,6 +220,48 @@ if "webapps" in sys.argv:
     webapps()
 
 
+def teamtalk():
+    import hashlib
+    import json
+    import urllib.request
+
+    # TeamTalk is not on GitHub: teamtalk.py keeps this pin current from BearWare's page.
+    pin = json.loads(Path("teamtalk.json").read_text())
+    archive = Path("/github") / f"teamtalk-v{pin['version']}-ubuntu26-x86_64.tgz"
+    if not archive.exists():
+        urllib.request.urlretrieve(pin["url"], archive)
+    if hashlib.sha256(archive.read_bytes()).hexdigest() != pin["sha256"]:
+        raise ValueError(archive.name)
+    source = updater["unpack"](archive, root)
+    dest = root / "opt/teamtalk"
+    dest.parent.mkdir(parents=True)
+    source.rename(dest)
+    if (root / "unpacked").exists():
+        (root / "unpacked").rmdir()
+    for needed in ("client/teamtalk5", "client/libTeamTalk5.so", "License.txt"):
+        if not (dest / needed).is_file():
+            raise ValueError(needed)
+    (dest / "client/teamtalk5").chmod(0o755)
+    launcher = root / "usr/bin/teamtalk"
+    launcher.parent.mkdir(parents=True)
+    launcher.write_text('#!/bin/sh\nset -eu\nsettings=${XDG_CONFIG_HOME:-$HOME/.config}/TeamTalk\n'
+                        'mkdir -p -m 700 "$settings"\ncd /opt/teamtalk/client\n'
+                        'export LD_LIBRARY_PATH="$PWD${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"\n'
+                        'exec ./teamtalk5 -cfg "$settings/TeamTalk5.ini" "$@"\n')
+    launcher.chmod(0o755)
+    menu = root / "usr/share/applications/serrebi-teamtalk.desktop"
+    menu.parent.mkdir(parents=True)
+    menu.write_text("[Desktop Entry]\nType=Application\nName=TeamTalk 5\nComment=Join voice and video conferences\n"
+                    "Exec=/usr/bin/teamtalk\nCategories=Network;Chat;\n")
+    package("serrebi-teamtalk", pin["version"], "TeamTalk 5 - Join voice and video conferences",
+            "qt6-qtbase-gui qt6-qtmultimedia qt6-qtspeech qt6-qtspeech-speechd libXScrnSaver speech-dispatcher",
+            f"/opt/teamtalk\n/usr/bin/teamtalk\n/usr/share/applications/{menu.name}")
+
+
+if "teamtalk" in sys.argv:
+    teamtalk()
+
+
 def github():
     import hashlib
     import json
@@ -234,7 +297,7 @@ def github():
                 "FastChat": "1", "FastEdit": "1", "FastPlay": "1", "FastSMRW": "1", "phonon-linux": "1"}
     prefixes = {"serrebidev": "serrebi", "masonasons": "mason", "OnjLouis": "onj", "trypsynth": "trypsynth",
                 "orinks": "orinks", "orinks-games": "orinks", "getlinda": "getlinda",
-                "blindgoofball": "serrebi", "FabricMC": "serrebi"}
+                "blindgoofball": "serrebi", "FabricMC": "serrebi", "hozosch": "serrebi"}
     for full, (tag, filename, digest) in json.loads(Path("github.json").read_text()).items():
         base, _, variant = full.partition("@")
         owner, _, repo = base.rpartition("/")
@@ -354,6 +417,47 @@ def github():
             package("serrebi-iptv-classic", version, "Accessible IPTV Client Classic",
                     "python3 python3-wxpython4 python3-vlc vlc /usr/bin/ffmpeg",
                     "/usr/bin/accessible-iptv-client\n/usr/lib/accessible-iptv-client\n/usr/share/applications/accessible-iptv-client.desktop\n/usr/share/doc/accessible-iptv-client\n/usr/share/man/man1/accessible-iptv-client.1*")
+        elif repo == "Reloq-C":
+            # One package from two assets of the same release: the Linux tar and
+            # the Linda add-on, which the image links into /opt/reloq-c/reloqC.
+            import zipfile
+            stash = Path("/tmp/reloq-stash")
+            stash.mkdir(parents=True, exist_ok=True)
+            if variant == "addon":
+                addon = stash / "reloqC"
+                addon.mkdir(parents=True, exist_ok=True)
+                with zipfile.ZipFile(archive) as archive_zip:
+                    archive_zip.extractall(addon)
+            else:
+                source = updater["unpack"](archive, root)
+                if (root / "unpacked").exists():
+                    (root / "unpacked").rmdir()
+                payload = stash / "payload"
+                if payload.exists():
+                    shutil.rmtree(payload)
+                source.rename(payload)
+                (stash / "version").write_text(version)
+            if (stash / "payload/sd_reloq").exists() and (stash / "reloqC/manifest.ini").exists():
+                dest = root / "opt/reloq-c"
+                dest.parent.mkdir(parents=True)
+                shutil.copytree(stash / "payload", dest)
+                shutil.copytree(stash / "reloqC", dest / "reloqC")
+                for needed in ("sd_reloq", "reloq.conf", "reloqC/manifest.ini",
+                               "reloqC/synthDrivers/reloqC/libreloq_eci.so"):
+                    if not (dest / needed).is_file():
+                        raise ValueError(needed)
+                module = root / "usr/lib64/speech-dispatcher-modules/sd_reloq"
+                module.parent.mkdir(parents=True)
+                module.symlink_to("../../../opt/reloq-c/sd_reloq")
+                conf = root / "etc/speech-dispatcher/modules/reloq.conf"
+                conf.parent.mkdir(parents=True)
+                shutil.copyfile(dest / "reloq.conf", conf)
+                package("serrebi-reloq-c", (stash / "version").read_text().strip(),
+                        "ReLoq C speech synthesizer for Speech Dispatcher and Linda",
+                        "speech-dispatcher glibc libstdc++",
+                        "/opt/reloq-c\n/usr/lib64/speech-dispatcher-modules/sd_reloq\n/etc/speech-dispatcher/modules/reloq.conf")
+            else:
+                shutil.rmtree(root)
         else:
             key, exe, title, comment, category = programs[repo]
             if variant == "testing":

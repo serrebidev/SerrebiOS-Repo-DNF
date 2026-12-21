@@ -16,8 +16,8 @@ git reset -q --hard origin/main
 python3 update.py >/dev/null
 overlay=$(gh api repos/serrebidev/SerrebiOS/git/trees/main --jq '.tree[] | select(.path == "overlay") | .sha')
 [ -n "$overlay" ]
-attempt="$(date +%F) $overlay $(cat github.json agnow.json ./*.py hearthstone-stage.sh build.sh Dockerfile | sha256sum | cut -d' ' -f1)"
-git checkout -q github.json
+attempt="$(date +%F) $overlay $(cat github.json agnow.json teamtalk.json ./*.py hearthstone-stage.sh build.sh Dockerfile | sha256sum | cut -d' ' -f1)"
+git checkout -q github.json teamtalk.json
 [ "$attempt" != "$(cat $state/last-attempt 2>/dev/null)" ] || exit 0
 echo "$attempt" >$state/last-attempt
 
@@ -82,8 +82,8 @@ else
 fi
 
 if [ -f $state/new/published.json ]; then
-    cp $state/new/{github.json,agnow.json,desktop-files,published.json} .
-    git add github.json agnow.json desktop-files published.json
+    cp $state/new/{github.json,agnow.json,teamtalk.json,desktop-files,published.json} .
+    git add github.json agnow.json teamtalk.json desktop-files published.json
     if ! git diff --cached --quiet; then
         git commit -q -m "Auto-update $release"
         git pull -q --rebase origin main
