@@ -20,9 +20,9 @@
     "sha256:7c1e7b578dbc029b1fb11fd46ebdb9abb33183854f638d0381b2870347680d0b"
   ],
   "BlindRSS": [
-    "v2.11.0",
-    "BlindRSS-linux-v2.11.0.tar.gz",
-    "sha256:30b69382e1cffebe681aa29cd7e92d8740cdc276cb77bd40cc6fd704958820ae"
+    "v2.11.2",
+    "BlindRSS-linux-v2.11.2.tar.gz",
+    "sha256:72b9b8b9c26648e193bc2bb5437f7334c931530c03d47269870d988f2430ad82"
   ],
   "orca-remote": [
     "v0.9.16",
@@ -160,9 +160,9 @@
     "sha256:96d22f17ab2f076d37b8d325409bfd9d5d5701ece8e50020997d0cb5e790b965"
   ],
   "whatSnap": [
-    "linux-v0.2.3",
+    "linux-v0.2.4",
     "whatSnap-linux-x86_64.tar.gz",
-    "sha256:e2a8cc25f336c1936c3aef17f1693fee2069603e43c1c871b70cf8df41fbacbe"
+    "sha256:1969e646c6e254a3ef015390bfd490d1ddc8ba09e9d56a4ef20af32011fda9ba"
   ],
   "FabricMC/fabric-api": [
     "0.170.0+26.4.1",
