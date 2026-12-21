@@ -531,7 +531,8 @@ def github():
             (dest / exe).chmod(0o755)
             if not os.access(dest / exe, os.X_OK):
                 raise ValueError(exe)
-            if b"libjpeg.so.8" in subprocess.check_output(["readelf", "-d", str(dest / exe)]):
+            # Some of these programs are scripts, which readelf refuses.
+            if b"libjpeg.so.8" in subprocess.run(["readelf", "-d", str(dest / exe)], capture_output=True).stdout:
                 shutil.copyfile("/usr/local/lib/libjpeg.so.8", dest / "libjpeg.so.8")
                 (dest / "libjpeg.so.8").chmod(0o755)
                 subprocess.run(["patchelf", "--add-rpath", "$ORIGIN", str(dest / exe)], check=True)
