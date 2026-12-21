@@ -32,6 +32,11 @@ echo "building $release"
 # gh prints the address of the new run, which ends in its number.
 run=$(gh workflow run build.yml --repo $repo --ref main -f release="$release" | grep -oE '[0-9]+$')
 [ -n "$run" ]
+# A freshly dispatched run can return 404 briefly before GitHub makes it visible.
+for delay in 1 2 4 8 16; do
+    gh run view "$run" --repo "$repo" --json status >/dev/null 2>&1 && break
+    sleep "$delay"
+done
 result=0
 timeout 2h gh run watch "$run" --repo $repo --interval 30 --exit-status >/dev/null || result=1
 rm -rf $state/new $state/next
@@ -56,6 +61,9 @@ if [ ${#rpms[@]} -gt 0 ]; then
         fi
     done
     cp $state/new/*.rpm $state/next/out/x86_64/
+    if ! docker image inspect serrebi-dnf:45 >/dev/null 2>&1; then
+        docker build -t serrebi-dnf:45 - < Dockerfile
+    fi
     WORK=$state/next bash sign.sh >$state/sign.log
     [ "$(ls $state/next/out/x86_64/*.rpm | wc -l)" = "$(grep -c '":' $state/new/published.json)" ]
     cp $state/next/out/x86_64/*-"$release".fc45.x86_64.rpm $state/new/
