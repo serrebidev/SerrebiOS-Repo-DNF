@@ -107,7 +107,7 @@ def attempt(name, step, *args):
 
 
 LIBRARIES = {"accessible-iptv": " sdl2-compat", "blindrss": " sdl2-compat webkit2gtk4.1", "paperback": " webkit2gtk4.1",
-             "whatsnap": " rpm dnf5 polkit", "blindrss-classic": " libwayland-server",
+             "whatsnap": " rpm dnf5 polkit", "blindrss-classic": " libwayland-server", "fastsm": " libwayland-server",
              "fastplay": " openssl3-libs speech-dispatcher-libs", "fastsmrw": " openssl3-libs speech-dispatcher-libs"}
 
 
@@ -304,7 +304,7 @@ def teamtalk():
     menu.write_text("[Desktop Entry]\nType=Application\nName=TeamTalk 5\nComment=Join voice and video conferences\n"
                     "Exec=/usr/bin/teamtalk\nCategories=Network;Chat;\n")
     package("serrebi-teamtalk", pin["version"], "TeamTalk 5 - Join voice and video conferences",
-            "qt6-qtbase-gui qt6-qtmultimedia qt6-qtspeech qt6-qtspeech-speechd libXScrnSaver speech-dispatcher",
+            "qt6-qtbase-gui qt6-qtmultimedia qt6-qtspeech qt6-qtspeech-speechd libXScrnSaver speech-dispatcher openssl3-libs",
             f"/opt/teamtalk\n/usr/bin/teamtalk\n/usr/share/applications/{menu.name}")
 
 
@@ -704,7 +704,7 @@ def sona():
             root.mkdir(parents=True, exist_ok=True)
             subprocess.run(["sh", "packaging/stage.sh", str(root), "/usr"], cwd=work, check=True)
             package("chase-postroom", version, "Postroom - Accessible GTK email client by chasecichorz",
-                    "python3 python3-gobject gtk4 libsecret",
+                    "python3 python3-gobject gtk4 libsecret libglvnd-gles",
                     "/usr/share/postroom\n/usr/bin/postroom\n/usr/share/applications/io.github.postroom.Postroom.desktop\n"
                     "/usr/share/doc/postroom\n/usr/share/licenses/postroom")
         shutil.rmtree(work)

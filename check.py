@@ -11,6 +11,7 @@ from pathlib import Path
 
 INSIDE = r"""
 name=$1 new=$2
+dbus-uuidgen >/etc/machine-id  # Qt programs and games stop without one
 install -m644 /repo/serrebios.repo /etc/yum.repos.d/
 install -Dm644 /repo/RPM-GPG-KEY-SerrebiOS /etc/pki/rpm-gpg/RPM-GPG-KEY-SerrebiOS
 printf '[new]\nname=new\nbaseurl=file:///new\ngpgcheck=0\n' >/etc/yum.repos.d/new.repo
@@ -36,15 +37,17 @@ start() {
 }
 
 dnf5 -qy --disable-repo=new install "$name" >/tmp/old.log 2>&1 && old=$(start) || old="not installed"
+rpm -ql "$name" 2>/dev/null | sort >/tmp/old.files
 if ! dnf5 -y install "$new" >/tmp/new.log 2>&1; then
     # A mirror can fail once.
     sleep 20
     dnf5 -y --refresh install "$new" >/tmp/new.log 2>&1 || { echo "BROKEN does not install: $(grep -vE '[0-9]+% [|]' /tmp/new.log | tail -n 12 | tr '\n' ' ')"; exit; }
 fi
 [ "$(rpm -q "$name")" = "$new" ] || { echo "BROKEN $new was not chosen, $(rpm -q "$name") is installed"; exit; }
-files=$(rpm -ql "$name" | while read -r f; do [ -d "$f" ] || printf '%s,' "$f"; done)
-owners=$(dnf5 -q --repo=fedora --repo=updates --setopt=optional_metadata_types=filelists repoquery --qf '%{name}\n' --file="$files" 2>/dev/null | sort -u | tr '\n' ' ')
-[ -z "$owners" ] || { echo "BROKEN contains files that belong to Fedora packages: $owners"; exit; }
+# A file name shared with a Fedora package matters when it is new. The older ones have been fine.
+files=$(rpm -ql "$name" | sort | comm -23 - /tmp/old.files | while read -r f; do [ -d "$f" ] || printf '%s,' "$f"; done)
+[ -z "$files" ] || owners=$(dnf5 -q --repo=fedora --repo=updates --setopt=optional_metadata_types=filelists repoquery --qf '%{name}\n' --file="$files" 2>/dev/null | sort -u | tr '\n' ' ')
+[ -z "${owners:-}" ] || { echo "BROKEN contains files that belong to Fedora packages: $owners"; exit; }
 now=$(start)
 if [ -z "$now" ]; then echo OK
 elif [ -z "$old" ] || [ "$old" = "not installed" ]; then echo "BROKEN $now"
