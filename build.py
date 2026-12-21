@@ -232,6 +232,7 @@ def teamtalk():
         urllib.request.urlretrieve(pin["url"], archive)
     if hashlib.sha256(archive.read_bytes()).hexdigest() != pin["sha256"]:
         raise ValueError(archive.name)
+    root.mkdir(parents=True, exist_ok=True)
     source = updater["unpack"](archive, root)
     dest = root / "opt/teamtalk"
     dest.parent.mkdir(parents=True)
