@@ -158,6 +158,8 @@ cp -a {root}/. %{{buildroot}}/
 %defattr(-,root,root,-)
 {files}
 {scriptlets}""")
+    # Some archives have files only their builder may read, such as the music of Freight Fate.
+    subprocess.run(["chmod", "-R", "a+rX", str(root)], check=True)
     subprocess.run(["rpmbuild", "-bb", "--define", f"_rpmdir {output}", str(spec)], check=True)
     shutil.rmtree(root)
 
@@ -246,9 +248,9 @@ systemd-run --user --scope --quiet --slice=session.slice -p CPUWeight=800 \
     scriptlets = """
 %post
 if [ -f /etc/speech-dispatcher/speechd.conf ]; then
-    sed -i 's/^# *DefaultModule .*/DefaultModule reloq/; s/^# *DefaultRate .*/DefaultRate 22/' /etc/speech-dispatcher/speechd.conf || true
-    grep -q '^DefaultModule' /etc/speech-dispatcher/speechd.conf || echo 'DefaultModule reloq' >>/etc/speech-dispatcher/speechd.conf || true
-    grep -q '^DefaultRate' /etc/speech-dispatcher/speechd.conf || echo 'DefaultRate 22' >>/etc/speech-dispatcher/speechd.conf || true
+    # A value the user chose stays.
+    grep -Eq '^[[:space:]]*DefaultModule[[:space:]]' /etc/speech-dispatcher/speechd.conf || echo 'DefaultModule reloq' >>/etc/speech-dispatcher/speechd.conf || true
+    grep -Eq '^[[:space:]]*DefaultRate[[:space:]]' /etc/speech-dispatcher/speechd.conf || echo 'DefaultRate 22' >>/etc/speech-dispatcher/speechd.conf || true
 fi
 if [ -f /etc/brltty.conf ] && ! grep -q 'Auth=keyfile:/etc/brlapi.key' /etc/brltty.conf; then
     echo 'api-parameters Auth=keyfile:/etc/brlapi.key+user:1000+user:lightdm+polkit' >>/etc/brltty.conf || true
