@@ -4,6 +4,7 @@ Prints CHANGED when any pin moved, SAME otherwise. A pin whose release cannot be
 read, or has no Linux file yet, stays as it is and is named on stderr. Run on any host with
 Python 3; the auto-update pipeline runs it before every build.
 """
+import http.client
 import json
 import re
 import sys
@@ -112,14 +113,14 @@ def main():
         if fork in pins:
             try:
                 pins[upstream] = newest(upstream, *pins[fork])
-            except (OSError, LookupError, ValueError):
+            except (OSError, LookupError, ValueError, http.client.HTTPException):
                 continue  # not there yet
             changed.append(f"{fork}: {pins.pop(fork)[0]} -> {upstream} {pins[upstream][0]}")
     # Fabric API goes last: it follows the Minecraft version of the mod's pin.
     for full, pin in sorted(pins.items(), key=lambda item: item[0].startswith("FabricMC/")):
         try:
             new = newest(full, *pin)
-        except (OSError, LookupError, ValueError) as error:
+        except (OSError, LookupError, ValueError, http.client.HTTPException) as error:
             # Often a release still uploading its files. It must not hold back the other apps.
             print(f"{full}: {error}", file=sys.stderr)
             continue

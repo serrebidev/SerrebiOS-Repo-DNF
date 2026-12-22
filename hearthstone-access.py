@@ -10,9 +10,10 @@ to the patcher's own fallback URL if the API cannot be reached.
 Usage:
   serrebi-hearthstone-access          stage the current patch (default)
   serrebi-hearthstone-access stage    stage the current patch
-  serrebi-hearthstone-access apply    stage if needed, then copy the patch
+  serrebi-hearthstone-access apply    stage the current patch, then copy it
                                       into the Hearthstone folder if the game
-                                      is installed in the games prefix
+                                      is installed in the games prefix. Uses
+                                      the copy staged earlier when offline
 
 Re-run after every Hearthstone update. Safe to re-run; no prompts.
 Never touches ~/.wine (that prefix belongs to Linda, the screen reader).
@@ -111,14 +112,13 @@ def stage():
 
 
 def apply_patch():
-    if not STAGED.exists():
-        stage()
-    else:
-        try:
-            check_patch(STAGED)
-        except SystemExit:
-            print("The staged patch is not usable. Downloading it again.")
-            stage()
+    try:
+        stage()  # always: after a game update an older staged patch no longer fits
+    except SystemExit:
+        if not STAGED.exists():
+            raise
+        check_patch(STAGED)
+        print("Using the patch staged earlier. It may be older than the game.")
     game = next((path for path in GAME_CANDIDATES if path.is_dir()), None)
     if game is None:
         print("Hearthstone is not installed in the games prefix yet.")

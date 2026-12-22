@@ -1,10 +1,15 @@
 """Run with: python3 -m unittest"""
 import contextlib
+import http.client
+import importlib.util
 import io
 import json
+import runpy
+import subprocess
 import tempfile
 import unittest
 import urllib.error
+import zipfile
 from pathlib import Path
 from unittest import mock
 
@@ -32,6 +37,15 @@ class Pins(unittest.TestCase):
         self.assertEqual((pins["A"][0], pins["B"][0]), ("v1.0", "v1.1"))
         self.assertIn("CHANGED", out)
         self.assertIn("A: no single file", err)
+
+    def test_cut_off_answer_does_not_stop_the_other_apps(self):
+        def fetch(url, headers):
+            if "/A/" in url:
+                raise http.client.IncompleteRead(b"")
+            return release("v1.1", "B-v1.1.zip")
+        pins = {"A": ["v1.0", "A-v1.0.zip", "x"], "B": ["v1.0", "B-v1.0.zip", "x"]}
+        self.run_main(pins, fetch)
+        self.assertEqual((pins["A"][0], pins["B"][0]), ("v1.0", "v1.1"))
 
     def test_unfinished_upload_is_ignored(self):
         self.assertIsNone(update.find_asset(release("v2", "A-v2.zip", state="starter"), "v1", "A-v1.zip"))
@@ -69,6 +83,50 @@ class Pins(unittest.TestCase):
             self.run_main(pins, lambda url, headers: release("0.2.1", *files) if upstream in url
                           else release("linux-v0.2.9", name))
             self.assertEqual({k: v[0] for k, v in pins.items()}, {owner: tag})
+
+
+class Sona(unittest.TestCase):
+    def pin_after(self, date):
+        """The sona-tools pin after its files last changed on date."""
+        def urlopen(request, timeout):
+            found = {"sha": "b" * 40, "commit": {"committer": {"date": date}}}
+            return io.StringIO(json.dumps([found] if "path=" in request.full_url else found))
+        pins = {app: ["r", "a" * 40, "20261222"] for app in ("sona-tools", "sona-media-center", "sona-mud", "postroom")}
+        saved = []
+        with mock.patch("urllib.request.urlopen", urlopen), \
+                mock.patch.object(subprocess, "check_output", lambda *a, **k: "a" * 40 + "\tHEAD"), \
+                mock.patch.object(Path, "read_text", lambda *a, **k: json.dumps(pins)), \
+                mock.patch.object(Path, "write_text", lambda self, text: saved.append(text)), \
+                contextlib.redirect_stdout(io.StringIO()):
+            runpy.run_path("sona.py")
+        return json.loads(saved[0])["sona-tools"][1:] if saved else None
+
+    def test_only_a_change_to_the_packaged_files_is_an_update(self):
+        self.assertIsNone(self.pin_after("2026-12-20T22:58:10Z"))
+        self.assertEqual(self.pin_after("2026-12-23T01:00:00Z"), ["b" * 40, "20261223"])
+
+
+class Hearthstone(unittest.TestCase):
+    def test_apply_fetches_the_current_patch_and_falls_back_to_the_staged_one(self):
+        spec = importlib.util.spec_from_file_location("access", "hearthstone-access.py")
+        access = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(access)
+
+        def patch(path, text):
+            with zipfile.ZipFile(path, "w") as archive:
+                for folder in ("Accessibility", "Hearthstone_Data", "Strings"):
+                    archive.writestr(f"patch/{folder}/a.txt", text)
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
+            staged, game = Path(folder, "staged.zip"), Path(folder, "game")
+            game.mkdir()
+            patch(staged, "old")
+            access.STAGED, access.GAME_CANDIDATES = staged, (game,)
+            with mock.patch.object(access, "stage", side_effect=SystemExit(1)):
+                access.apply_patch()
+            self.assertEqual((game / "Strings/a.txt").read_text(), "old")
+            with mock.patch.object(access, "stage", lambda: patch(staged, "new")):
+                access.apply_patch()
+            self.assertEqual((game / "Strings/a.txt").read_text(), "new")
 
 
 class Coverage(unittest.TestCase):

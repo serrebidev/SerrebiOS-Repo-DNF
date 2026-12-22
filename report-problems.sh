@@ -9,7 +9,7 @@ cd "$(dirname "$(readlink -f "$0")")"
 state=${STATE:-/var/lib/serrebios-dnf}
 touch "$state/broken" "$state/whatsnap" "$state/problems" "$state/lasting"
 if [ "$(date +%F)" != "$(cat "$state/problems-day" 2>/dev/null)" ]; then
-    { cat "$state/waiting"; python3 coverage.py; } | sort -u >"$state/problems.new"
+    { cat "$state/waiting"; python3 coverage.py || echo "coverage check failed" >&2; } | sort -u >"$state/problems.new"
     comm -12 "$state/problems" "$state/problems.new" >"$state/lasting"
     mv "$state/problems.new" "$state/problems"
     date +%F >"$state/problems-day"

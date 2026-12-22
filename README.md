@@ -52,16 +52,16 @@ Use a Linux host with Docker. Clone [SerrebiOS](https://github.com/serrebidev/Se
 docker build -t serrebi-dnf:45 .
 export WORK="$HOME/serrebios-dnf-build"
 export RELEASE=20261220.1
-bash build.sh apps github desktop webapps helpers
+bash build.sh apps github desktop webapps teamtalk helpers sona sourceapps
 ```
 
 - **apps** uses the SerrebiOS updater's release and verification rules for the seven bundled Serrebi applications.
 - **github** builds the additional applications pinned in [github.json](github.json). Check the tag, Linux filename and SHA-256 digest against the upstream release before changing a pin. If a filename is reused, move its old copy out of the build cache first.
 - **helpers** packages local helper scripts kept in this checkout, such as the Hearthstone Access patch helper, which downloads its patch from hearthstoneaccess.com when run and never packages the patch itself.
-- **sona** builds the Sona programs by chasecichorz (Sona Media Center, Sona MUD, Postroom and the sona-tools sound and dictation helpers) from the commits pinned in [sona.json](sona.json), which [sona.py](sona.py) keeps at each upstream repository's newest commit. Upstream publishes no releases, so the pin is a commit and its date is the package version. No Sona games are packaged.
+- **sona** builds the Sona programs by chasecichorz (Sona Media Center, Sona MUD, Postroom and the sona-tools sound and dictation helpers) from the commits pinned in [sona.json](sona.json), which [sona.py](sona.py) keeps at each upstream repository's newest commit. For sona-tools that is the newest commit to the files it packages, as its repository holds a whole operating system. Upstream publishes no releases, so the pin is a commit and its date is the package version. No Sona games are packaged.
 - **sourceapps** builds Fenrir, FastRoute, Whisper, Fauxdacious, OpenEVV and Vantage from the commits pinned in [sourceapps.json](sourceapps.json), which [sourceapps.py](sourceapps.py) keeps current the same way. The build container carries their compilers and development libraries, so the SerrebiOS image carries none.
 - [evolution.sh](evolution.sh) builds Evolution, its data server and Exchange support from GNOME's newest commits with Fedora's packaging, once a day if anything changed there. The packages are published as one set or not at all.
-- **desktop** packages every file in the SerrebiOS overlay, listed in [desktop-files](desktop-files), except the two that Fedora packages own. If the overlay replaces another Fedora file, add it to that exception in [build.py](build.py), or the package cannot be installed. Regenerate that list from the overlay before building whenever a SerrebiOS file is added or removed. Publish this package before building an image with updated integration files.
+- **desktop** packages every file in the SerrebiOS overlay, listed in [desktop-files](desktop-files), except the three that Fedora packages own. If the overlay replaces another Fedora file, add it to that exception in [build.py](build.py), or the package cannot be installed. Regenerate that list from the overlay before building whenever a SerrebiOS file is added or removed. Publish this package before building an image with updated integration files.
 
 Use a clean output directory for a complete rebuild. For a partial release, retain the latest signed RPM of each unchanged package in $WORK/out/x86_64. Keep the signing key outside the checkout. Set GNUPGHOME to the private key directory and run `bash sign.sh`. The signing container has no network access.
 

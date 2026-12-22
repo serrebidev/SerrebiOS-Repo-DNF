@@ -6,6 +6,7 @@ YYYYMMDD. build.py's "sourceapps" target builds the RPMs from these
 commits, and the rising RPM release number makes even a same-date
 commit an upgrade. Prints CHANGED when any pin moved, SAME otherwise.
 """
+import http.client
 import json
 import re
 import subprocess
@@ -36,12 +37,14 @@ def commit_date(url, sha):
     return date.replace("-", "")
 
 
-for app, (url, _sha, _version) in list(pins.items()):
+for app, (url, pinned, _version) in list(pins.items()):
     try:
         sha = subprocess.check_output(["git", "ls-remote", url, "HEAD"], text=True, timeout=60).split()[0]
         assert re.fullmatch(r"[0-9a-f]{40}", sha)
+        if sha == pinned:
+            continue
         new = [url, sha, commit_date(url, sha)]
-    except (OSError, LookupError, subprocess.SubprocessError) as error:
+    except (OSError, LookupError, ValueError, http.client.HTTPException, subprocess.SubprocessError) as error:
         print(f"{app}: {error}", file=sys.stderr)  # the old pin stays
         continue
     if pins[app] != new:

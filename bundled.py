@@ -3,6 +3,7 @@
 Usage: python3 bundled.py UPDATER STATE_FILE, where UPDATER is SerrebiOS's serrebi-apps-update.
 An app that cannot be read, or whose files are still uploading, keeps the release in STATE_FILE.
 """
+import http.client
 import json
 import re
 import runpy
@@ -22,7 +23,7 @@ def main(updater, state):
             if not name or (app.get("key") and name + ".minisig" not in names):
                 raise LookupError("the newest release has no complete Linux download")
             known[app["id"]] = release["tag_name"]
-        except (OSError, LookupError, ValueError) as error:
+        except (OSError, LookupError, ValueError, http.client.HTTPException) as error:
             print(f"{app['id']}: {error}", file=sys.stderr)
     state.write_text(json.dumps(known, indent=2, sort_keys=True) + "\n")
 

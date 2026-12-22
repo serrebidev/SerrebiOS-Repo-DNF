@@ -1,5 +1,6 @@
 """Run in a Fedora 45 build container. Only package the selected SerrebiOS files."""
 import datetime
+import hashlib
 import io
 import os
 import re
@@ -104,7 +105,20 @@ def attempt(name, step, *args):
             shutil.rmtree(root, ignore_errors=True)
             if last:
                 failed.append(f"{name}: BROKEN does not build: {type(error).__name__}: {error}".replace("\n", " ")[:500])
+                return
         time.sleep(60)
+
+
+def download(url, path, sha256):
+    """Put the pinned file at path. A copy there that is damaged or of another version is replaced."""
+    for _ in range(2):
+        if not path.exists():
+            urllib.request.urlretrieve(url, path)
+        with path.open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() == sha256:
+                return
+        path.unlink()
+    raise ValueError(f"{path.name} does not match its SHA-256")
 
 
 LIBRARIES = {"accessible-iptv": " sdl2-compat", "blindrss": " sdl2-compat webkit2gtk4.1", "paperback": " webkit2gtk4.1",
@@ -302,20 +316,15 @@ def apps():
 
 
 def webapps():
-    import hashlib
     import json
     import tarfile
-    import urllib.request
 
     # AGNow's own download needs an account, so each version is also kept with our release.
     pin = json.loads(Path("agnow.json").read_text())
     version = pin["version"]
     archive = Path("/github") / f"agnow-linux-{version}.tar.gz"
-    if not archive.exists():
-        urllib.request.urlretrieve("https://github.com/serrebidev/SerrebiOS-Repo-DNF/releases/download/"
-                                   f"{pin['release']}/{archive.name}", archive)
-    if hashlib.sha256(archive.read_bytes()).hexdigest() != pin["sha256"]:
-        raise ValueError(archive.name)
+    download(f"https://github.com/serrebidev/SerrebiOS-Repo-DNF/releases/download/{pin['release']}/{archive.name}",
+             archive, pin["sha256"])
     dest = root / "opt/agnow"
     dest.mkdir(parents=True)
     with tarfile.open(archive) as tar:
@@ -333,20 +342,15 @@ def webapps():
 
 
 def teamtalk():
-    import hashlib
     import json
-    import urllib.request
 
     # TeamTalk is not on GitHub: teamtalk.py keeps this pin current from BearWare's page.
     pin = json.loads(Path("teamtalk.json").read_text())
     archive = Path("/github") / f"teamtalk-v{pin['version']}-ubuntu26-x86_64.tgz"
-    if not archive.exists():
-        # BearWare refuses the builders' addresses, so the archive is kept
-        # with our release, like AGNow's.
-        urllib.request.urlretrieve("https://github.com/serrebidev/SerrebiOS-Repo-DNF/releases/download/"
-                                   f"{pin['release']}/{archive.name}", archive)
-    if hashlib.sha256(archive.read_bytes()).hexdigest() != pin["sha256"]:
-        raise ValueError(archive.name)
+    # BearWare refuses the builders' addresses, so the archive is kept
+    # with our release, like AGNow's.
+    download(f"https://github.com/serrebidev/SerrebiOS-Repo-DNF/releases/download/{pin['release']}/{archive.name}",
+             archive, pin["sha256"])
     root.mkdir(parents=True, exist_ok=True)
     source = updater["unpack"](archive, root)
     dest = root / "opt/teamtalk"
@@ -375,10 +379,8 @@ def teamtalk():
 
 
 def github():
-    import hashlib
     import json
     import tarfile
-    import urllib.request
 
     programs = {
         "serrebi-search": ("web-search", "serrebi-search", "Search", "Accessible web search", "Network;"),
@@ -429,13 +431,8 @@ def github():
         if repo == "AccessiWeather":  # nightly tags carry only a date
             version = re.search(r"[0-9]{8}", tag).group(0)
         archive = Path("/github") / f"{owner}-{filename}"
-        if not archive.exists():
-            url = f"https://github.com/{owner}/{repo}/releases/download/{tag}/{filename}"
-            urllib.request.urlretrieve(url, archive)
-        with archive.open("rb") as stream:
-            if "sha256:" + hashlib.file_digest(stream, "sha256").hexdigest() != digest:
-                archive.unlink()  # so the second attempt downloads it again
-                raise ValueError(f"{filename} does not match its SHA-256")
+        download(f"https://github.com/{owner}/{repo}/releases/download/{tag}/{filename}", archive,
+                 digest.removeprefix("sha256:"))
         root.mkdir()
         if repo in ("fabric-api", "united-Minecraft"):
             # United Minecraft ships as one package holding Fabric API and both
@@ -993,7 +990,6 @@ def openevv(fetch, wrapper, pins):
     conf.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(stage / "etc/speech-dispatcher/modules/openevv.conf", conf)
     # The SAPI installer for Wine prefixes, verified like openevv-update did.
-    import hashlib
     release_info = github_json("https://api.github.com/repos/joshknnd1982/OpenEvv-sapi5/releases/latest")
     asset = next(a for a in release_info["assets"]
                  if re.fullmatch(r"OpenEVV-SAPI5-Setup-.*\.exe", a["name"]))

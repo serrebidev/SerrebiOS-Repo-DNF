@@ -11,6 +11,8 @@ export GNUPGHOME=/root/.gnupg-serrebios DNF_ETAG_CACHE=$state/etags.json
 GH_TOKEN=$(gh auth token); export GH_TOKEN
 forgejo() { curl -fsS -H @<(printf 'Authorization: token %s' "$(cat /root/forgejo-muse-token.txt)") "$@"; }
 
+# A conflict with a pushed change can have stopped the last run in the middle of its rebase.
+git rebase --abort 2>/dev/null || true
 git fetch -q origin main
 git reset -q --hard origin/main
 # Each script keeps the old pin of an app it cannot read and names it on stderr.
@@ -99,6 +101,8 @@ fi
 
 if [ -f $state/new/published.json ]; then
     cp $state/new/{github.json,agnow.json,teamtalk.json,sona.json,sourceapps.json,desktop-files,published.json} .
+    # These two name the release that keeps their archive, and without packages there was none.
+    [ ${#rpms[@]} -gt 0 ] || git checkout -q agnow.json teamtalk.json
     git add github.json agnow.json teamtalk.json sona.json sourceapps.json desktop-files published.json
     if ! git diff --cached --quiet; then
         git commit -q -m "Auto-update $release"

@@ -23,7 +23,10 @@ fi
 # staging run installs them; later runs find them already there.
 if ! rpm -q lutris >/dev/null 2>&1; then
     echo "Installing Lutris and the 32-bit libraries Battle.net needs. This first run needs an internet connection."
-    sudo dnf5 --refresh install serrebi-hearthstone-deps
+    if ! sudo dnf5 --refresh install serrebi-hearthstone-deps; then
+        echo "The libraries were not installed. Nothing else was done." >&2
+        exit 1
+    fi
 fi
 echo "Preparing games prefix: $WINEPREFIX"
 
@@ -33,7 +36,10 @@ if find "$FONTS" -maxdepth 1 -iname 'arial*.ttf' 2>/dev/null | grep -q .; then
     echo "Arial is already installed in the prefix (corefonts present). Skipping winetricks."
 else
     echo "Arial not found. Installing corefonts with winetricks."
-    winetricks -q corefonts
+    if ! winetricks -q corefonts; then
+        echo "corefonts could not be installed. Run this helper again." >&2
+        exit 1
+    fi
     echo "corefonts installed."
 fi
 
@@ -42,15 +48,38 @@ current=$(wine reg query 'HKEY_CURRENT_USER\Software\Wine\DXVA2' /v backend 2>/d
 if printf '%s\n' "$current" | grep -qE 'REG_SZ[[:space:]]+va[[:space:]]*$'; then
     echo "DXVA2 backend is already set to va. Keeping it."
 else
-    wine reg add 'HKEY_CURRENT_USER\Software\Wine\DXVA2' /v backend /t REG_SZ /d va /f >/dev/null
+    if ! wine reg add 'HKEY_CURRENT_USER\Software\Wine\DXVA2' /v backend /t REG_SZ /d va /f >/dev/null; then
+        echo "The DXVA2 backend could not be set. Run this helper again." >&2
+        exit 1
+    fi
     echo "Set DXVA2 backend to va."
 fi
 
 # 3. Pre-seeded Battle.net.config with the Lutris script values.
 CFG_DIR="$WINEPREFIX/drive_c/users/$USER/AppData/Roaming/Battle.net"
 CFG="$CFG_DIR/Battle.net.config"
-if [ -f "$CFG" ] && grep -q '"HardwareAcceleration"' "$CFG" && grep -q '"false"' "$CFG"; then
+if [ -f "$CFG" ] && grep -qE '"HardwareAcceleration"[[:space:]]*:[[:space:]]*"false"' "$CFG"; then
     echo "Battle.net.config already present with hardware acceleration off. Keeping it: $CFG"
+elif [ -s "$CFG" ]; then
+    # Battle.net keeps the user's own settings in this file, so change only this one.
+    if ! python3 - "$CFG" <<'PYTHON'
+import json
+import os
+import sys
+
+path = sys.argv[1]
+with open(path, encoding="utf-8-sig") as file:
+    config = json.load(file)
+config.setdefault("Client", {})["HardwareAcceleration"] = "false"
+with open(path + ".tmp", "w", encoding="utf-8") as file:
+    json.dump(config, file, indent=4)
+os.replace(path + ".tmp", path)
+PYTHON
+    then
+        echo "Hardware acceleration could not be turned off in $CFG." >&2
+        exit 1
+    fi
+    echo "Turned hardware acceleration off in Battle.net.config: $CFG"
 else
     mkdir -p "$CFG_DIR"
     cat >"$CFG" <<'JSON'

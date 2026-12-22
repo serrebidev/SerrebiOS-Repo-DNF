@@ -30,7 +30,8 @@ start() {
         runuser -u tester -- env HOME=/home/tester timeout -k 5 20 dbus-run-session xvfb-run -a sh -c "$command" >$log 2>&1 || code=$?
         # 124 and 137: still running when the time was up, as it should be.
         case $code in 0|124|137) continue ;; esac
-        if [ $code = 139 ] || [ $code = 134 ] || [ $code = 127 ] ||
+        # 127 is a missing program. The others are crashes: SIGILL, SIGABRT, SIGBUS, SIGFPE and SIGSEGV.
+        if [[ $code =~ ^(127|132|134|135|136|139)$ ]] ||
            grep -qE 'error while loading shared libraries|cannot open shared object|ImportError|ModuleNotFoundError|SyntaxError|undefined symbol|version .GLIBC' $log; then
             echo "$command stopped with code $code: $(grep -vE '^\s*$' $log | tail -n 3 | tr '\n' ' ')"
         fi

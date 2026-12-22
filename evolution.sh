@@ -2,6 +2,7 @@
 # Build Evolution, its data server and Exchange support from GNOME's newest commits, as one set.
 # Does nothing while the published set was built from the same commits. Usage: evolution.sh OUTPUT_DIRECTORY
 set -euo pipefail
+shopt -s inherit_errexit  # or a git server that is down would look like a change
 : "${RELEASE:?Set RELEASE to YYYYMMDD.revision}"
 output=$1
 builder=${SOURCE:-$PWD/../SerrebiOS}/kiwi/build-evolution-rpms.sh
