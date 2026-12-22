@@ -70,6 +70,7 @@
 /etc/yum.repos.d/serrebios.repo
 /etc/yum.repos.d/sound-blaster-ae9.repo
 /usr/lib/NetworkManager/conf.d/50-nextdns.conf
+/usr/lib/NetworkManager/conf.d/50-serrebios-hostname.conf
 /usr/lib/firmware/serrebios-hda.fw
 /usr/lib/systemd/resolved.conf.d/50-nextdns.conf
 /usr/lib/systemd/system-preset/80-serrebios.preset
