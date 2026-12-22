@@ -97,6 +97,7 @@
 /usr/local/bin/serrebios-dictate
 /usr/local/bin/serrebios-disable-arch
 /usr/local/bin/serrebios-distrobox-update
+/usr/local/bin/serrebios-dns
 /usr/local/bin/serrebios-drivers
 /usr/local/bin/serrebios-enable-arch
 /usr/local/bin/serrebios-first-use
@@ -143,6 +144,7 @@
 /usr/local/share/applications/serrebios-camera.desktop
 /usr/local/share/applications/serrebios-claude.desktop
 /usr/local/share/applications/serrebios-codex.desktop
+/usr/local/share/applications/serrebios-dns.desktop
 /usr/local/share/applications/serrebios-drivers.desktop
 /usr/local/share/applications/serrebios-muse-cli.desktop
 /usr/local/share/applications/serrebios-muse.desktop
