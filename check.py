@@ -74,7 +74,7 @@ def main(output):
     rpms = sorted(output.glob("x86_64/*.rpm"))
     before = json.loads(Path("published.json").read_text())
     after = json.loads((output / "published.json").read_text())
-    problems = []
+    problems, broken = [], []
     with ThreadPoolExecutor(4) as pool:
         for name, rpm, verdict in pool.map(check, rpms):
             print(f"{name}: {verdict}", flush=True)
@@ -83,13 +83,16 @@ def main(output):
             problems.append(f"{name}: {verdict}")
             if verdict.startswith("ALREADY"):  # no worse than what users have, so do not hold it back
                 continue
-            # Evolution's packages only work as one set.
-            for held in [r for r in rpms if r == rpm or name.startswith("evolution") and r.name.startswith("evolution")]:
-                held.unlink(missing_ok=True)
-                held_name = held.name.rsplit("-", 2)[0]
-                after.pop(held_name, None)
-                if held_name in before:
-                    after[held_name] = before[held_name]
+            broken.append(name)
+    # Only now: the checks above install packages that need each other. Evolution's only work as one set.
+    evolution = any(name.startswith("evolution") for name in broken)
+    for rpm in rpms:
+        name = rpm.name.rsplit("-", 2)[0]
+        if name in broken or evolution and name.startswith("evolution"):
+            rpm.unlink()
+            after.pop(name, None)
+            if name in before:
+                after[name] = before[name]
     (output / "published.json").write_text(json.dumps(dict(sorted(after.items())), indent=2) + "\n")
     if problems:
         with (output / "failed").open("a") as failed:

@@ -22,7 +22,7 @@ rpms=$(mktemp -d)
 # Leave a slow mirror, as the Dockerfile does.
 { echo "printf 'minrate=300k\\ntimeout=15\\n' >>/etc/dnf/dnf.conf"; cat "$builder"; } |
     docker run --rm -i -e RELEASE -v "$rpms:/rpms" fedora:45 bash -s
-# Tests and developer documentation are of no use on a desktop.
-rm -f "$rpms"/*-tests-[0-9]*.rpm "$rpms"/*-doc-[0-9]*.rpm "$rpms"/*-devel-docs-[0-9]*.rpm
+# Tests, developer documentation and the Perl tools are of no use on a desktop.
+rm -f "$rpms"/*-tests-[0-9]*.rpm "$rpms"/*-doc-[0-9]*.rpm "$rpms"/*-devel-docs-[0-9]*.rpm "$rpms"/*-perl-[0-9]*.rpm
 echo "$key" >"$output/evolution-key"
 cp "$rpms"/*.rpm "$output/x86_64/"
