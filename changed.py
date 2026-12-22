@@ -20,13 +20,17 @@ for rpm in sorted(output.glob("x86_64/*.rpm")):
     contents = subprocess.check_output(["rpm", "-qp", "--nosignature", "--qf", QUERY, rpm])
     if name == "serrebios-desktop":
         contents += subprocess.check_output(["rpm", "-qp", "--nosignature", "--scripts", rpm])
-    current[name] = f"{version} {hashlib.sha256(contents).hexdigest()}"
+    # Evolution's packages name each other's release, so only the commits they come from tell whether they changed.
+    digest = (output / "evolution-key").read_text().strip() if name.startswith("evolution") else hashlib.sha256(contents).hexdigest()
+    current[name] = f"{version} {digest}"
     if published.get(name) == current[name]:
         rpm.unlink()
     else:
         print("changed:", name, version)
 if not current:
     raise SystemExit("no packages were built")
+if "evolution" not in current:  # evolution.sh found nothing new
+    current = dict(sorted({**{name: value for name, value in published.items() if name.startswith("evolution")}, **current}.items()))
 if (output / "failed").exists():
     # Packages that did not build stay published in their last version.
     current = dict(sorted({**published, **current}.items()))

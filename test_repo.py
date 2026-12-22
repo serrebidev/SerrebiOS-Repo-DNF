@@ -1,10 +1,14 @@
 """Run with: python3 -m unittest"""
 import contextlib
 import io
+import json
+import tempfile
 import unittest
 import urllib.error
+from pathlib import Path
 from unittest import mock
 
+import check
 import coverage
 import update
 
@@ -73,6 +77,21 @@ class Coverage(unittest.TestCase):
             self.assertTrue(coverage.is_linux(name), name)
         for name in ("MuseCharm.zip", "fb-aarch64-darwin.tar.gz", "x-linux.nvda-addon", "BlindFB.tar.gz.minisig"):
             self.assertFalse(coverage.is_linux(name), name)
+
+
+class Check(unittest.TestCase):
+    def test_evolution_is_held_back_as_one_set(self):
+        names = ["evolution", "evolution-data-server", "evolution-ews", "mason-fastgh"]
+        with tempfile.TemporaryDirectory() as folder, contextlib.chdir(folder), contextlib.redirect_stdout(io.StringIO()), \
+                mock.patch.object(check, "check", lambda rpm: (n := rpm.name.rsplit("-", 2)[0], rpm, "BROKEN x" if n == "evolution-ews" else "OK")):
+            Path("out/x86_64").mkdir(parents=True)
+            for name in names:
+                Path(f"out/x86_64/{name}-2-20270101.1.fc45.x86_64.rpm").touch()
+            Path("out/published.json").write_text(json.dumps(dict.fromkeys(names, "2 new")))
+            Path("published.json").write_text(json.dumps(dict.fromkeys(names, "1 old")))
+            check.main(Path("out"))
+            self.assertEqual(json.loads(Path("out/published.json").read_text()), {**dict.fromkeys(names, "1 old"), "mason-fastgh": "2 new"})
+            self.assertEqual([p.name[:12] for p in Path("out/x86_64").iterdir()], ["mason-fastgh"])
 
 
 if __name__ == "__main__":
