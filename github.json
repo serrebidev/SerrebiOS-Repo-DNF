@@ -1,8 +1,8 @@
 {
   "serrebi-search": [
-    "v0.1.1",
+    "v0.1.2",
     "serrebi-search-linux-x86_64.tar.gz",
-    "sha256:642a82229099d369c3a3083b78c5aa32a3c4eb61ceb68e47f7831c7e115da9de"
+    "sha256:b57071f33edb0701ffd7b3a08cb9d6199c1d5c026887afba94fcf2da309363ff"
   ],
   "Caster": [
     "v0.5.38",
