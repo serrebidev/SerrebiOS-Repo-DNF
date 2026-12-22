@@ -198,6 +198,15 @@ fi
         (root / path[1:]).parent.mkdir(parents=True, exist_ok=True)
         files.append(path)
     (root / bus[1:]).write_text("[Service]\nCPUWeight=500\n")
+    # A weight only counts against its neighbours, so every level above Linda needs one too. Builds, containers and
+    # updates still get all the processor time nobody else wants.
+    for unit, section, weight in (("system/user.slice", "Slice", 500), ("system/user@.service", "Service", 500),
+                                  ("system/lightdm.service", "Service", 500), ("system/brltty.service", "Service", 800),
+                                  ("user/session.slice", "Slice", 500)):
+        path = f"/usr/lib/systemd/{unit}.d/50-serrebios-priority.conf"
+        (root / path[1:]).parent.mkdir(parents=True, exist_ok=True)
+        (root / path[1:]).write_text(f"[{section}]\nCPUWeight={weight}\n")
+        files.append(path)
     (root / launcher[1:]).write_text("""#!/bin/sh
 # Fall back to direct startup if the user manager cannot create the scope.
 # Once Linda starts, leave recovery to the session guard.
