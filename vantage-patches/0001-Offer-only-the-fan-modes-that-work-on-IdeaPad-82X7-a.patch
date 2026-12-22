@@ -1,0 +1,52 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: serrebidev <280419954+serrebidev@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 22:46:47 -0700
+Subject: [PATCH] Offer only the fan modes that work on IdeaPad 82X7 and 82KU
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ src/vantage/client.py | 12 ++++++++++++
+ src/vantage/window.py |  4 +++-
+ 2 files changed, 15 insertions(+), 1 deletion(-)
+
+diff --git a/src/vantage/client.py b/src/vantage/client.py
+index e738f70..fbdbdb0 100644
+--- a/src/vantage/client.py
++++ b/src/vantage/client.py
+@@ -66,6 +66,18 @@ FAN_MODES = [
+ FAN_LABELS = {"133": "Super Silent", "0": "Super Silent", "1": "Standard",
+               "2": "Dust Cleaning", "4": "Efficient Thermal Dissipation"}
+ 
++# On these IdeaPads the firmware starts dust cleaning for every value except 0
++# (https://bugzilla.kernel.org/show_bug.cgi?id=221353). It then reports 3, and
++# 5 later on, until 0 is written.
++try:
++    with open("/sys/class/dmi/id/product_name") as _file:
++        _product = _file.read().strip()
++except OSError:
++    _product = ""
++if _product in ("82X7", "82KU"):
++    FAN_MODES = [("0", "Automatic"), ("2", "Dust Cleaning")]
++    FAN_LABELS = {"133": "Automatic", "0": "Automatic", "2": "Dust Cleaning", "3": "Dust Cleaning", "5": "Dust Cleaning"}
++
+ # ThinkPad manual fan levels (thinkpad_acpi /proc/acpi/ibm/fan), display order.
+ FAN_LEVELS = hw.FAN_LEVELS
+ 
+diff --git a/src/vantage/window.py b/src/vantage/window.py
+index 864eab5..4661c19 100644
+--- a/src/vantage/window.py
++++ b/src/vantage/window.py
+@@ -361,7 +361,9 @@ class VantageWindow(Adw.ApplicationWindow):
+                 return
+             i = r.get_selected()
+             val, _lbl = FAN_MODES[i]
+-            if val == "2":
++            # Models with only Automatic and Dust Cleaning keep it selected, so that
++            # choosing Automatic is a change and stops it.
++            if val == "2" and len(FAN_MODES) > 2:
+                 # Dust Cleaning is transient: EC runs the cycle then resets fan_mode
+                 # in sysfs back to the previous value, so a normal refresh would
+                 # immediately revert the combo. Run the command, show a toast, and
+-- 
+2.56.1.windows.2
+

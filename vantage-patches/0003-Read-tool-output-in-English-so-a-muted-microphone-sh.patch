@@ -1,0 +1,31 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: serrebidev <280419954+serrebidev@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 22:55:33 -0700
+Subject: [PATCH] Read tool output in English, so a muted microphone shows as
+ off
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ src/vantage/client.py | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/src/vantage/client.py b/src/vantage/client.py
+index fbdbdb0..e9b357f 100644
+--- a/src/vantage/client.py
++++ b/src/vantage/client.py
+@@ -122,9 +122,11 @@ TOOL_TIMEOUT = 15
+ 
+ 
+ def run(*args, timeout=None):
++    # Callers look for English words ("yes", "enabled") in the output.
++    env = dict(os.environ, LC_ALL="C")
+     try:
+         return subprocess.run(args, capture_output=True, text=True,
+-                              check=False, timeout=timeout)
++                              check=False, timeout=timeout, env=env)
+     except subprocess.TimeoutExpired:
+         # Synthesize a failed result so callers see a clean reason instead of
+         # whatever the killed child left on its stderr.
+-- 
+2.56.1.windows.2
+

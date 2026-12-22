@@ -1,0 +1,63 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: serrebidev <280419954+serrebidev@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 22:55:34 -0700
+Subject: [PATCH] Keep the tray menu and the window in sync
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ src/vantage/tray.py   | 15 ++++++++-------
+ src/vantage/window.py |  2 ++
+ 2 files changed, 10 insertions(+), 7 deletions(-)
+
+diff --git a/src/vantage/tray.py b/src/vantage/tray.py
+index 6fe3178..363fa8f 100644
+--- a/src/vantage/tray.py
++++ b/src/vantage/tray.py
+@@ -215,16 +215,13 @@ class VantageMenu:
+     def rebuild(self):
+         """Rebuild menu from current hardware state and notify the tray host.
+ 
+-        get_state() spawns pactl/nmcli/powerprofilesctl, so gather it off the
+-        main loop and apply the new tree once it returns.
++        The window reads the state off the main loop, updates its own controls
++        and passes the state on to apply_state(), so both always agree.
+         """
+-        self._backend.get_state_async(self._rebuild_with_state)
++        self._window_fn().refresh()
+         return False   # safe for GLib.idle_add
+ 
+-    def _rebuild_with_state(self, st):
+-        if isinstance(st, BaseException):
+-            log.error("tray state refresh failed: %s", st)
+-            return
++    def apply_state(self, st):
+         self._revision += 1
+         self._next_id = 1
+         self._id_to_action.clear()
+@@ -572,6 +569,10 @@ class VantageSNI:
+             self._owner_id = 0
+         self._conn = None
+ 
++    def apply_state(self, state):
++        """Show ``state`` (from Vantage.get_state()) in the menu."""
++        self._menu.apply_state(state)
++
+     def notify_window_visibility_changed(self):
+         """Call after window show/hide to refresh the Show/Hide menu label."""
+         GLib.idle_add(self._menu.rebuild)
+diff --git a/src/vantage/window.py b/src/vantage/window.py
+index 98a7878..d826dd6 100644
+--- a/src/vantage/window.py
++++ b/src/vantage/window.py
+@@ -863,6 +863,8 @@ class VantageWindow(Adw.ApplicationWindow):
+         if getattr(self, "_batt_row", None) is not None:
+             self._batt_row.set_subtitle(self._batt_text(self.backend.battery_info()))
+         self._guard = False
++        if self._sni is not None:
++            self._sni.apply_state(state)
+ 
+     def _toast(self, msg):
+         self.toasts.add_toast(Adw.Toast(title=msg))
+-- 
+2.56.1.windows.2
+

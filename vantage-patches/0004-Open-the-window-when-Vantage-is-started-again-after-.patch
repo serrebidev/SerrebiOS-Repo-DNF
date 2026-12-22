@@ -1,0 +1,57 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: serrebidev <280419954+serrebidev@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 22:55:34 -0700
+Subject: [PATCH] Open the window when Vantage is started again after --tray
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ src/vantage/main.py   | 4 +++-
+ src/vantage/window.py | 9 +++++----
+ 2 files changed, 8 insertions(+), 5 deletions(-)
+
+diff --git a/src/vantage/main.py b/src/vantage/main.py
+index 9277b3e..f149157 100644
+--- a/src/vantage/main.py
++++ b/src/vantage/main.py
+@@ -48,7 +48,9 @@ class VantageApp(Adw.Application):
+             # the guard inside it makes a second call a no-op.
+             if self.win._sni is None:
+                 GLib.idle_add(self.win._start_sni)
+-            # Don't present the window — the user opens it via the tray icon.
++            # Don't present the window — the user opens it via the tray icon, or
++            # by starting Vantage again, which activates this instance.
++            self._tray_only = False
+         else:
+             self.win.present()
+ 
+diff --git a/src/vantage/window.py b/src/vantage/window.py
+index 78f61b2..98a7878 100644
+--- a/src/vantage/window.py
++++ b/src/vantage/window.py
+@@ -107,18 +107,19 @@ class VantageWindow(Adw.ApplicationWindow):
+         # pkexec prompt.
+         self.connect("map", lambda *_a: self.refresh())
+ 
+-        # Single polkit prompt at launch; auth_admin_keep covers later writes.
+-        GLib.idle_add(self._authenticate)
++        # Single polkit prompt when the window first opens; auth_admin_keep covers
++        # later writes. Starting in the tray at login must not ask for a password.
++        self._auth_handler = self.connect("map", self._authenticate)
+ 
+         if self._config.get_run_in_background():
+             GLib.idle_add(self._start_sni)
+ 
+     # ---- auth ----------------------------------------------------------------
+-    def _authenticate(self):
++    def _authenticate(self, *_args):
++        self.disconnect(self._auth_handler)
+         # pkexec may block on a polkit prompt — run it off the main loop so the
+         # window stays responsive while the password dialog is up.
+         self.backend.call_async(self.backend.authenticate, self._on_authenticated)
+-        return False
+ 
+     def _on_authenticated(self, ok):
+         if ok is not True:
+-- 
+2.56.1.windows.2
+

@@ -858,26 +858,10 @@ def fastroute(fetch, wrapper, pins):
 def vantage(fetch, wrapper, pins):
     url, sha, version = pins["vantage"]
     work = fetch("vantage", url, sha)
-    # On these IdeaPads every fan mode except 0 starts dust cleaning, which leaves the fan at full speed
-    # (kernel bug 221353). Vantage took the codes that follow, 3 and 5, for Super Silent, so choosing that did nothing.
-    for name, old, new in (
-            ("client.py", "\n# ThinkPad manual fan levels", """
-try:
-    with open("/sys/class/dmi/id/product_name") as _file:
-        _product = _file.read().strip()
-except OSError:
-    _product = ""
-if _product in ("82X7", "82KU"):
-    FAN_MODES = [("0", "Automatic"), ("2", "Dust Cleaning")]
-    FAN_LABELS = {"133": "Automatic", "0": "Automatic", "2": "Dust Cleaning", "3": "Dust Cleaning", "5": "Dust Cleaning"}
-
-# ThinkPad manual fan levels"""),
-            # Keep "Dust Cleaning" selected there, so that choosing Automatic stops it.
-            ("window.py", 'if val == "2":', 'if val == "2" and len(FAN_MODES) > 2:')):
-        source = work / "src/vantage" / name
-        text = source.read_text()
-        assert text.count(old) == 1, name
-        source.write_text(text.replace(old, new))
+    # Our fixes, each sent to github.com/kush4gra/Vantage as a pull request. Skip those it has merged.
+    for patch in sorted((Path(__file__).parent / "vantage-patches").glob("*.patch")):
+        if subprocess.run(["git", "apply", "--reverse", "--check", patch], cwd=work, stderr=subprocess.DEVNULL).returncode:
+            subprocess.run(["git", "apply", patch], cwd=work, check=True)
     subprocess.run(["meson", "setup", "build", "--prefix=/usr"], cwd=work, check=True)
     subprocess.run(["meson", "install", "-C", "build"], cwd=work, check=True, env={**os.environ, "DESTDIR": str(root)})
     files = sorted("/" + str(path.relative_to(root)) for path in root.rglob("*") if path.is_file())

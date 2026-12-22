@@ -1,0 +1,55 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: serrebidev <280419954+serrebidev@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 23:05:53 -0700
+Subject: [PATCH] Undo a graphics mode switch when the initramfs rebuild fails
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ src/vantage/gpu.py | 27 ++++++++++++++++++---------
+ 1 file changed, 18 insertions(+), 9 deletions(-)
+
+diff --git a/src/vantage/gpu.py b/src/vantage/gpu.py
+index 70f9d70..81b4470 100644
+--- a/src/vantage/gpu.py
++++ b/src/vantage/gpu.py
+@@ -262,6 +262,17 @@ def _rebuild_initramfs():
+     return False
+ 
+ 
++def _apply(mode):
++    """Write or remove the files that select ``mode``."""
++    if mode == "integrated":
++        _persistenced("disable")
++        _write(BLACKLIST_PATH, BLACKLIST_CONTENT)
++        _write(UDEV_INTEGRATED_PATH, UDEV_INTEGRATED_CONTENT)
++    else:  # hybrid — revert to distro default
++        _remove_owned()
++        _persistenced("enable")
++
++
+ def set_mode(mode):
+     """Switch graphics mode (root only). Returns True on success.
+ 
+@@ -278,12 +289,10 @@ def set_mode(mode):
+     except OSError:
+         log.warning("could not write dGPU marker %s", MARKER_PATH)
+ 
+-    if mode == "integrated":
+-        _persistenced("disable")
+-        _write(BLACKLIST_PATH, BLACKLIST_CONTENT)
+-        _write(UDEV_INTEGRATED_PATH, UDEV_INTEGRATED_CONTENT)
+-    else:  # hybrid — revert to distro default
+-        _remove_owned()
+-        _persistenced("enable")
+-
+-    return _rebuild_initramfs()
++    previous = current_mode()
++    _apply(mode)
++    if _rebuild_initramfs():
++        return True
++    # The switch failed, so do not leave its files behind for the next boot.
++    _apply(previous)
++    return False
+-- 
+2.56.1.windows.2
+

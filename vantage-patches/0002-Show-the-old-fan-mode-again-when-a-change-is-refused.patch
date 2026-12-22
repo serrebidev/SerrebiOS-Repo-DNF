@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: serrebidev <280419954+serrebidev@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 22:55:33 -0700
+Subject: [PATCH] Show the old fan mode again when a change is refused
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ src/vantage/window.py | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/src/vantage/window.py b/src/vantage/window.py
+index 4661c19..78f61b2 100644
+--- a/src/vantage/window.py
++++ b/src/vantage/window.py
+@@ -380,7 +380,10 @@ class VantageWindow(Adw.ApplicationWindow):
+                 # write and may pass through unmapped intermediate values (e.g.
+                 # "3"). An immediate refresh would read stale/garbage and revert
+                 # the combo. Skip it — the UI already shows the right selection.
+-                self.backend.call_async(lambda: self.backend.set_vpc("fan_mode", val))
++                # If the write was refused, nothing changed: show the old mode again.
++                self.backend.call_async(
++                    lambda: self.backend.set_vpc("fan_mode", val),
++                    lambda ok: None if ok is True else self.refresh())
+ 
+         row.connect("notify::selected", on_selected)
+         group.add(row)
+-- 
+2.56.1.windows.2
+
