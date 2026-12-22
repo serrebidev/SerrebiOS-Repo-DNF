@@ -52,7 +52,7 @@
   "masonasons/FastChat": [
     "latest",
     "FastChat-linux.zip",
-    "sha256:06fa0225f300b91d8b97da2f3bbba89316f0362f9b1e067ce42a1e0ce2968a7b"
+    "sha256:a538047bda1230b7643aa6b0d6feb70d64140e1e612bed4496dbfebebc221ac7"
   ],
   "masonasons/FastEdit": [
     "latest",
@@ -67,7 +67,7 @@
   "masonasons/FastPlay": [
     "latest",
     "FastPlay-linux-x64.tar.gz",
-    "sha256:7ba745282313374462e4df763ab629810b2715949c7b5aa3b1d557ba969e9b44"
+    "sha256:1750d591b9aa254df77d1ae13a30428316cedf9964e4b3dcd399b2b17c152eca"
   ],
   "masonasons/FastSMRW": [
     "latest",
@@ -110,9 +110,9 @@
     "sha256:0736abc2fa6cff23165f7bc8d64161582594018d02365ff664d5f33ea859ed8e"
   ],
   "orinks/AccessiWeather": [
-    "nightly-20261219",
-    "AccessiWeather-nightly-20261219-linux.tar.gz",
-    "sha256:f17d1ebe7699cea52f74310b5a708acb2f8ea37dc6ea955d7c511027ef110830"
+    "nightly-20261222",
+    "AccessiWeather-nightly-20261222-linux.tar.gz",
+    "sha256:6cb2d37a7d2bff391594b1f2fdaaff1c70182fed2497bc59c636865f7e4c3c81"
   ],
   "orinks/saltwake": [
     "v0.2.2",
@@ -135,9 +135,9 @@
     "sha256:26e6227516f8e9c9d1035c66ef0e20a89f549b606d93c9f13ea5a4a2afdf1db0"
   ],
   "orinks-games/wickets": [
-    "v1.10.0",
-    "wickets-1.10.0-linux-x64.tar.gz",
-    "sha256:11ccba8e3797287e224e737cc2f4339338f93771ff85a15842afd148d5b0da19"
+    "v1.10.1",
+    "wickets-1.10.1-linux-x64.tar.gz",
+    "sha256:ccb6d7b732b37d33260deeb6349b63eab54a558fa03195f0e7790cdb339cd333"
   ],
   "orinks/saltwake@testing": [
     "v0.3.0-beta.1",
@@ -145,14 +145,14 @@
     "sha256:255627d15efcd0e37e7942ff89c17219c86ba3708fc34978e1e61d059f2378ea"
   ],
   "orinks-games/Freight-Fate@testing": [
-    "2.0-tester-20261220",
-    "FreightFate-2.0-tester-20261220-linux-x64.tar.gz",
-    "sha256:4efa73b5e1021eb215136c3ad3a7ece7639edf7fd34f45bb87fb2cee5f0084a9"
+    "2.0-tester-20261222",
+    "FreightFate-2.0-tester-20261222-linux-x64.tar.gz",
+    "sha256:53d1ef26640f9250f7ceabb96fc6332aa7ace50ea01e851d8bf86e9764092086"
   ],
   "orinks-games/wickets@testing": [
-    "v1.10.1-beta.1",
-    "wickets-1.10.1-beta.1-linux-x64.tar.gz",
-    "sha256:b6e1725920ee201817db5858020ed2a4572f43a8ed28212c8453a36a31ae42db"
+    "v1.10.1",
+    "wickets-1.10.1-linux-x64.tar.gz",
+    "sha256:ccb6d7b732b37d33260deeb6349b63eab54a558fa03195f0e7790cdb339cd333"
   ],
   "getlinda/linda": [
     "linda-keyd",
