@@ -1,5 +1,9 @@
 {
-  "serrebi-search": ["v0.1.0", "serrebi-search-linux-x86_64.tar.gz", "sha256:337a0dfae6d74177e28b03e2903d994d54362197095f36ff45e858022b9a4be1"],
+  "serrebi-search": [
+    "v0.1.0",
+    "serrebi-search-linux-x86_64.tar.gz",
+    "sha256:337a0dfae6d74177e28b03e2903d994d54362197095f36ff45e858022b9a4be1"
+  ],
   "Caster": [
     "v0.5.38",
     "Caster-linux-x86_64.tar.gz",
@@ -41,9 +45,9 @@
     "sha256:676ad629aa2d5827c223e6624d3623d020e5b83a5b21b641b43133beaae86f2c"
   ],
   "facebook-cli": [
-    "v0.1.5-blindfb.132",
+    "v0.1.5-blindfb.133",
     "fb-x86_64-linux.tar.gz",
-    "sha256:741840949dba870ae197ae4bd47c9ec2b6935d872e9ffbf9a51be90049688cf1"
+    "sha256:6e4678087de84e2c47702efd7e6965ddfd03d3106dec75c696464a989c3131b0"
   ],
   "FastSM": [
     "latest",
