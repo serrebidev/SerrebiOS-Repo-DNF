@@ -157,6 +157,39 @@ def desktop():
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(overlay / name.lstrip("/"), target)
         target.chmod(0o755 if any(p in name for p in ("/bin/", "/xinitrc.d/", "/dispatcher.d/")) else 0o644)
+    # The same filename lets an administrator override the rule in /etc.
+    rule = "/usr/lib/udev/rules.d/92-battery-pcie.rules"
+    helper = "/usr/libexec/serrebios-battery-pcie"
+    for path in (rule, helper):
+        (root / path[1:]).parent.mkdir(parents=True, exist_ok=True)
+        files.append(path)
+    (root / rule[1:]).write_text(
+        'ACTION=="add|change|remove", SUBSYSTEM=="power_supply", RUN+="/usr/libexec/serrebios-battery-pcie"\n')
+    (root / helper[1:]).write_text("""#!/bin/bash
+policy=/sys/module/pcie_aspm/parameters/policy
+marker=/run/serrebios-pcie-powersave
+[[ -w $policy ]] || exit 0
+exec 9>/run/serrebios-pcie.lock
+flock 9 || exit 1
+current=$(cat "$policy")
+if systemd-ac-power; then
+    [[ -e $marker ]] || exit 0
+    if [[ $current == *'[powersave]'* ]]; then
+        echo default > "$policy" || exit 1
+    fi
+    rm -f "$marker"
+elif [[ $? == 1 && $current == *'[default]'* && " $current " == *' powersave '* ]]; then
+    for battery in /sys/class/power_supply/*; do
+        [[ -f $battery/type && $(<"$battery/type") == Battery ]] || continue
+        [[ -f $battery/scope && $(<"$battery/scope") == Device ]] && continue
+        [[ -f $battery/status && $(<"$battery/status") == Discharging ]] || continue
+        touch "$marker" || exit 1
+        echo powersave > "$policy" || { rm -f "$marker"; exit 1; }
+        break
+    done
+fi
+""")
+    (root / helper[1:]).chmod(0o755)
     commands = {"ubuntu-install": "ubuntu", "arch-install": "archlinux", "aur-install": "archlinux",
                 "apt": "debian", "apt-get": "debian", "apt-cache": "debian", "apt-mark": "debian"}
     tools = "claude codex muse muse-cli musecli claudio rtk freebuff firecrawl-mcp brave-mcp brave-devtools brave-devtools-mcp minecraft-launcher tty-clock"
@@ -204,7 +237,7 @@ fi
 exit 0
 """
     package("serrebios-desktop", "1", "SerrebiOS desktop tools and cloud integration",
-            "python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign serrebi-teamtalk serrebi-reloq-c serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv nodejs-npm uv curl tar",
+            "util-linux-core systemd-udev python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign serrebi-teamtalk serrebi-reloq-c serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv nodejs-npm uv curl tar",
             "\n".join(files), scriptlets)
 
 
