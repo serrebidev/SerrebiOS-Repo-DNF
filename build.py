@@ -862,7 +862,7 @@ def vantage(fetch, wrapper, pins):
     subprocess.run(["meson", "install", "-C", "build"], cwd=work, check=True, env={**os.environ, "DESTDIR": str(root)})
     files = sorted("/" + str(path.relative_to(root)) for path in root.rglob("*") if path.is_file())
     package("serrebios-vantage", version, "Lenovo Vantage - Battery, USB charging, fan and Fn key settings for Lenovo laptops",
-            "python3 python3-gobject gobject-introspection gtk4 libadwaita polkit NetworkManager", "\n".join(files))
+            "python3 python3-gobject gobject-introspection gtk4 libadwaita libglvnd-gles polkit NetworkManager", "\n".join(files))
     shutil.rmtree(work)
 
 
