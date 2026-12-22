@@ -1,4 +1,5 @@
 """Run in a Fedora 45 build container. Only package the selected SerrebiOS files."""
+import datetime
 import io
 import os
 import re
@@ -769,12 +770,19 @@ def fenrir(fetch, wrapper, pins):
     shutil.rmtree(work)
 
 
+def dated(version):
+    """The environment that makes compilers write the version's date, not the time of this build, into programs."""
+    date = datetime.datetime.strptime(version + "+0000", "%Y%m%d%z")
+    return {**os.environ, "SOURCE_DATE_EPOCH": str(int(date.timestamp()))}
+
+
 def fastroute(fetch, wrapper, pins):
     url, sha, version = pins["fastroute"]
     work = fetch("fastroute", url, sha)
     subprocess.run(["cmake", "-S", ".", "-B", "build", "-G", "Ninja",
                     "-DCMAKE_BUILD_TYPE=Release"], cwd=work, check=True)
-    subprocess.run(["ninja", "-C", "build", "-j4", "FastRoute", "frplay"], cwd=work, check=True)
+    subprocess.run(["ninja", "-C", "build", "-j4", "FastRoute", "frplay"], cwd=work, check=True,
+                   env=dated(version))
     dest = root / "opt/fastroute"
     dest.mkdir(parents=True)
     for name in ("FastRoute", "frplay"):
@@ -866,7 +874,7 @@ cp -a "$stage/opt/fauxdacious" "$4/opt/fauxdacious"
 find "$4/opt/fauxdacious" -type f \\( -name '*.so*' -o -path '*/bin/*' \\) -exec strip --strip-unneeded -R .note.gnu.build-id {} + 2>/dev/null || true
 """)
     subprocess.run(["bash", str(build), str(parts["sndio"]), str(parts["fauxdacious"]),
-                    str(parts["fauxdacious-plugins"]), str(root)], check=True)
+                    str(parts["fauxdacious-plugins"]), str(root)], check=True, env=dated(version))
     dest = root / "opt/fauxdacious"
     link = root / "usr/local/bin/fauxdacious"
     link.parent.mkdir(parents=True, exist_ok=True)
