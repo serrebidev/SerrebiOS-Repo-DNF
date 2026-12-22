@@ -41,6 +41,8 @@
 /etc/systemd/system/serrebios-greeter-speech.service
 /etc/systemd/system/serrebios-install-speech.path
 /etc/systemd/system/serrebios-install-speech.service
+/etc/systemd/system/serrebios-programs-update.service
+/etc/systemd/system/serrebios-programs-update.timer
 /etc/systemd/system/serrebios-timezone.service
 /etc/systemd/system/signal-install.service
 /etc/systemd/system/signal-install.timer
@@ -81,6 +83,8 @@
 /usr/lib/systemd/user/serrebios-distrobox-update.timer
 /usr/lib/systemd/user/serrebios-linda-speech-sync.path
 /usr/lib/systemd/user/serrebios-linda-speech-sync.service
+/usr/lib/systemd/user/serrebios-programs-update.service
+/usr/lib/systemd/user/serrebios-programs-update.timer
 /usr/local/bin/archlinux
 /usr/local/bin/audiogame-manager
 /usr/local/bin/debian
@@ -111,6 +115,7 @@
 /usr/local/bin/serrebios-launcher
 /usr/local/bin/serrebios-linda-speech-sync
 /usr/local/bin/serrebios-notepad
+/usr/local/bin/serrebios-programs-update
 /usr/local/bin/serrebios-rclone
 /usr/local/bin/serrebios-remove-apps
 /usr/local/bin/serrebios-session-guard
@@ -118,6 +123,7 @@
 /usr/local/bin/serrebios-timezone
 /usr/local/bin/serrebios-tool
 /usr/local/bin/serrebios-torbrowser-setup
+/usr/local/bin/serrebios-update-schedule
 /usr/local/bin/serrebios-wifi
 /usr/local/bin/serrebios-wine-init
 /usr/local/bin/source-app-update

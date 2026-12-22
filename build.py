@@ -260,11 +260,16 @@ if command -v systemctl >/dev/null; then
         systemctl --global enable serrebios-distrobox-update.timer serrebios-linda-speech-sync.service serrebios-linda-speech-sync.path &&
         mkdir -p /var/lib/serrebios && touch /var/lib/serrebios/dnf-desktop-v2
     fi
+    if [ ! -e /var/lib/serrebios/programs-update ]; then
+        systemctl --global enable serrebios-programs-update.timer &&
+        systemctl enable --now serrebios-programs-update.timer &&
+        mkdir -p /var/lib/serrebios && touch /var/lib/serrebios/programs-update
+    fi
 fi
 exit 0
 """
     package("serrebios-desktop", "1", "SerrebiOS desktop tools and cloud integration",
-            "util-linux-core systemd-udev python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign serrebi-teamtalk serrebi-reloq-c serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv nodejs-npm uv curl tar",
+            "util-linux-core systemd-udev python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign serrebi-web-search serrebi-teamtalk serrebi-reloq-c serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv nodejs-npm uv curl tar",
             "\n".join(files), scriptlets)
 
 
@@ -376,6 +381,7 @@ def github():
     import urllib.request
 
     programs = {
+        "serrebi-search": ("web-search", "serrebi-search", "Search", "Accessible web search", "Network;"),
         "BlindBack": ("blindback", "blindback", "BlindBack", "Folder backup", "Utility;"),
         "whatSnap": ("whatsnap", "whatSnap", "whatSnap", "Accessible WhatsApp client", "Network;"),
         "Plexible": ("plexible", "Plexible", "Plexible", "Accessible Plex client", "AudioVideo;Player;"),

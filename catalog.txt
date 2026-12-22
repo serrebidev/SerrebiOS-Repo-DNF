@@ -39,6 +39,7 @@ serrebios-openevv          OpenEVV Eloquence voices for Speech Dispatcher and Wi
 serrebios-vantage          Lenovo Vantage battery, USB charging, fan and Fn key settings for Lenovo laptops
 serrebios-whisper          Whisper offline speech recognition for dictation
 serrebi-united-minecraft   United Minecraft accessibility mod for Minecraft Java
+serrebi-web-search         Search, accessible web search with SearXNG
 serrebi-whatsnap           whatSnap WhatsApp client
 mason-fastchat             FastChat AI chat client by masonasons
 mason-fastedit             FastEdit audio editor by masonasons
