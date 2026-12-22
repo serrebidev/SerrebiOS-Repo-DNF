@@ -21,7 +21,7 @@ python3 bundled.py $state/updater $state/bundled.json
 bash report-problems.sh || echo "problem report failed" >&2
 overlay=$(gh api repos/serrebidev/SerrebiOS/git/trees/main --jq '.tree[] | select(.path == "overlay") | .sha')
 [ -n "$overlay" ]
-attempt="$(date +%F) $overlay $(cat github.json agnow.json teamtalk.json sona.json sourceapps.json $state/bundled.json ./*.py hearthstone-stage.sh build.sh Dockerfile Dockerfile.check | sha256sum | cut -d' ' -f1)"
+attempt="$(date +%F) $overlay $(cat github.json agnow.json teamtalk.json sona.json sourceapps.json $state/bundled.json ./*.py hearthstone-stage.sh build.sh evolution.sh vantage-patches/* Dockerfile Dockerfile.check | sha256sum | cut -d' ' -f1)"
 git checkout -q github.json teamtalk.json sona.json sourceapps.json
 [ "$attempt" != "$(cat $state/last-attempt 2>/dev/null)" ] || exit 0
 echo "$attempt" >$state/last-attempt
