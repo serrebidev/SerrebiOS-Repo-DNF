@@ -190,6 +190,23 @@ elif [[ $? == 1 && $current == *'[default]'* && " $current " == *' powersave '* 
 fi
 """)
     (root / helper[1:]).chmod(0o755)
+    # Keep Linda in the login environment, including its AT-SPI and audio sockets.
+    launcher = "/usr/libexec/serrebios-linda-priority"
+    bus = "/usr/lib/systemd/user/at-spi-dbus-bus.service.d/priority.conf"
+    for path in (launcher, bus):
+        (root / path[1:]).parent.mkdir(parents=True, exist_ok=True)
+        files.append(path)
+    (root / bus[1:]).write_text("[Service]\nCPUWeight=500\n")
+    (root / launcher[1:]).write_text("""#!/bin/sh
+# Fall back to direct startup if the user manager cannot create the scope.
+# Once Linda starts, leave recovery to the session guard.
+systemd-run --user --scope --quiet --slice=session.slice -p CPUWeight=800 \
+    /bin/sh -c '/usr/local/bin/linda; exit 0' || exec /usr/local/bin/linda
+""")
+    (root / launcher[1:]).chmod(0o755)
+    for path in ("etc/xdg/autostart/linda.desktop", "usr/local/bin/serrebios-session-guard"):
+        entry = root / path
+        entry.write_text(entry.read_text().replace("/usr/local/bin/linda", launcher))
     commands = {"ubuntu-install": "ubuntu", "arch-install": "archlinux", "aur-install": "archlinux",
                 "apt": "debian", "apt-get": "debian", "apt-cache": "debian", "apt-mark": "debian"}
     tools = "claude codex muse muse-cli musecli claudio rtk freebuff firecrawl-mcp brave-mcp brave-devtools brave-devtools-mcp minecraft-launcher tty-clock"
