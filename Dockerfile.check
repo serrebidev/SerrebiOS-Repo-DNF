@@ -1,5 +1,7 @@
 # A plain Fedora 45 desktop base with the repositories and codecs SerrebiOS has. check.py tests packages in it.
 FROM fedora:45
+# Leave a mirror that sends less than 300 kB/s for 15 seconds. One slow mirror held a build up for 40 minutes.
+RUN printf 'minrate=300k\ntimeout=15\n' >>/etc/dnf/dnf.conf
 RUN dnf5 -y install https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-45.noarch.rpm \
     && dnf5 -y install xorg-x11-server-Xvfb xorg-x11-xauth dbus-daemon util-linux gtk3 mesa-dri-drivers \
     && dnf5 -y install --allowerasing ffmpeg \

@@ -54,7 +54,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          docker build -q -t serrebi-dnf:45 .
+          timeout 600 docker build --progress=plain -t serrebi-dnf:45 . || docker build --progress=plain -t serrebi-dnf:45 .
           # Each group has its own container, so they can run at the same time.
           for group in "apps" "github" "desktop webapps teamtalk helpers" "sona" "sourceapps"; do
             {
@@ -71,7 +71,8 @@ jobs:
           docker run --rm -v "$PWD:/repo:ro" -v "$WORK/out:/output" serrebi-dnf:45 python3 /repo/changed.py /output
       - name: Install, upgrade and start the changed packages on a clean Fedora
         run: |
-          docker build -q -t serrebi-check:45 - <Dockerfile.check
+          timeout 420 docker build --progress=plain -t serrebi-check:45 - <Dockerfile.check ||
+            docker build --progress=plain -t serrebi-check:45 - <Dockerfile.check
           sudo chown -R "$USER" "$WORK/out"
           docker run --rm -v "$WORK/out/x86_64:/new" serrebi-dnf:45 createrepo_c -q /new
           python3 check.py "$WORK/out"

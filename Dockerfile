@@ -1,4 +1,6 @@
 FROM fedora:45
+# Leave a mirror that sends less than 300 kB/s for 15 seconds. One slow mirror held a build up for 40 minutes.
+RUN printf 'minrate=300k\ntimeout=15\n' >>/etc/dnf/dnf.conf
 # rpm-build and the packaging tools, gcc and the Sona MUD sound libraries,
 # then the sourceapps compilers: Go for Fenrir, CMake/Ninja for FastRoute
 # and Whisper, autotools and the Fauxdacious plugin headers (the old
