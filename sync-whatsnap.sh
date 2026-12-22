@@ -5,6 +5,14 @@
 # Names a problem on stdout, for as long as it lasts. report-problems.sh sends it, a conflict again each day.
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
+# The open pull requests upstream. muse.ai's own watch sees comments and merges, but not these two.
+gh api graphql -f query='{ search(type: ISSUE, first: 50,
+    query: "is:pr is:open author:serrebidev repo:aryanchoudharypro/whatSnap") { nodes { ... on PullRequest {
+    number mergeable headRefName headRefOid commits(last: 1) { nodes { commit { statusCheckRollup { state } } } } } } } }' \
+    --jq '.data.search.nodes[] | "whatSnap: PR #\(.number) (branch \(.headRefName))" as $pr |
+        (select(.mergeable == "CONFLICTING") | "\($pr) CONFLICTS with master, '"$(date +%F)"'"),
+        (select(.commits.nodes[0].commit.statusCheckRollup.state | . == "FAILURE" or . == "ERROR") |
+            "\($pr) has FAILED CHECKS at \(.headRefOid)")' || echo "whatSnap: pull requests not checked" >&2
 grep -q '^  "whatSnap": ' github.json || exit 0
 fork=repos/serrebidev/whatSnap branch=${BRANCH:-linux-release}
 merge() {
