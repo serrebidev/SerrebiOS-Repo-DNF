@@ -83,10 +83,13 @@ def main(output):
             problems.append(f"{name}: {verdict}")
             if verdict.startswith("ALREADY"):  # no worse than what users have, so do not hold it back
                 continue
-            rpm.unlink()
-            after.pop(name)
-            if name in before:
-                after[name] = before[name]
+            # Evolution's packages only work as one set.
+            for held in [r for r in rpms if r == rpm or name.startswith("evolution") and r.name.startswith("evolution")]:
+                held.unlink(missing_ok=True)
+                held_name = held.name.rsplit("-", 2)[0]
+                after.pop(held_name, None)
+                if held_name in before:
+                    after[held_name] = before[held_name]
     (output / "published.json").write_text(json.dumps(dict(sorted(after.items())), indent=2) + "\n")
     if problems:
         with (output / "failed").open("a") as failed:

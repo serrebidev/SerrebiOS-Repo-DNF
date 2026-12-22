@@ -34,7 +34,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p "$WORK/github" "$WORK/out"
+          mkdir -p "$WORK/github" "$WORK/out/x86_64"
           python3 update.py
           python3 sona.py
           python3 sourceapps.py
@@ -67,6 +67,13 @@ jobs:
               echo "$group finished after $SECONDS seconds"
             } &
           done
+          {
+            if ! bash evolution.sh "$WORK/out" >"$WORK/build-evolution.log" 2>&1; then
+              tail -n 60 "$WORK/build-evolution.log"
+              echo "evolution: BROKEN the build stopped" >>"$WORK/out/failed"
+            fi
+            echo "evolution finished after $SECONDS seconds"
+          } &
           wait
           docker run --rm -v "$PWD:/repo:ro" -v "$WORK/out:/output" serrebi-dnf:45 python3 /repo/changed.py /output
       - name: Install, upgrade and start the changed packages on a clean Fedora
