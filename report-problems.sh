@@ -14,7 +14,7 @@ if [ "$(date +%F)" != "$(cat "$state/problems-day" 2>/dev/null)" ]; then
     mv "$state/problems.new" "$state/problems"
     date +%F >"$state/problems-day"
     # Without this login no problem reaches muse.ai, and nothing else would say so.
-    muse-cli status >/dev/null 2>&1 || mail -s "muse.ai login on serrebiradio.com expired" serrebi@serrebiradio.com \
+    muse-cli status >/dev/null 2>&1 || mail -s "muse.ai login on serrebiradio.com expired" "$(cat "$state/alert-email")" \
         <<<"DNF repository problems cannot reach muse.ai. Refresh cookies.txt in /root/.config/muse-cli." || true
 fi
 week=$(date +%G-W%V)
