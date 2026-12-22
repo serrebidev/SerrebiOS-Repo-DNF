@@ -123,7 +123,23 @@ def download(url, path, sha256):
 
 LIBRARIES = {"accessible-iptv": " sdl2-compat", "blindrss": " sdl2-compat webkit2gtk4.1", "paperback": " webkit2gtk4.1",
              "whatsnap": " rpm dnf5 polkit", "blindrss-classic": " libwayland-server", "fastsm": " libwayland-server",
-             "fastplay": " openssl3-libs speech-dispatcher-libs", "fastsmrw": " openssl3-libs speech-dispatcher-libs"}
+             "fastplay": " openssl3-libs speech-dispatcher-libs", "fastsmrw": " openssl3-libs speech-dispatcher-libs",
+             "blindpilot": " webkit2gtk4.1", "plexible": " libglvnd-opengl", "tone-generator": " portaudio",
+             "easymark": " zenity",
+             # The names BlindFB's own launcher looks for. It does not start without them.
+             "blindfb": " gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugin-libav"}
+
+# These programs would keep their settings beside themselves in /opt, where users cannot write.
+LAUNCHERS = {
+    "paperback": """export PAPERBACK_CONFIG_DIR="${PAPERBACK_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/Paperback}"
+""",
+    # It uses its folder in ~/.config, which it shares with BlindRSS, once there is a config.json.
+    "blindrss-classic": """config=${XDG_CONFIG_HOME:-$HOME/.config}/BlindRSS/config.json
+if [ ! -e "$config" ]; then
+    mkdir -p "${config%/*}"
+    printf '{"download_path": "%s/Downloads/BlindRSS"}\\n' "$HOME" >"$config"
+fi
+"""}
 
 
 def package(name, version, summary, requires, files, scriptlets="", epoch=0):
@@ -602,14 +618,23 @@ def github():
                 shutil.copyfile("/usr/local/lib/libjpeg.so.8", dest / "libjpeg.so.8")
                 (dest / "libjpeg.so.8").chmod(0o755)
                 subprocess.run(["patchelf", "--add-rpath", "$ORIGIN", str(dest / exe)], check=True)
+            # With this file the orinks games save beside themselves, where users cannot write.
+            (dest / "portable.txt").unlink(missing_ok=True)
             link = root / "usr/bin" / key
             link.parent.mkdir(parents=True)
-            link.symlink_to(f"../../opt/{key}/{exe}")
-            menu = root / "usr/share/applications" / f"{prefix}-{key}.desktop"
-            menu.parent.mkdir(parents=True)
-            menu.write_text(f"[Desktop Entry]\nType=Application\nName={title}\nComment={comment}\nExec=/usr/bin/{key}\nCategories={category}\n")
+            if key in LAUNCHERS:
+                link.write_text(f'#!/bin/sh\nset -eu\n{LAUNCHERS[key]}exec /opt/{key}/{exe} "$@"\n')
+                link.chmod(0o755)
+            else:
+                link.symlink_to(f"../../opt/{key}/{exe}")
+            files = f"/opt/{key}\n/usr/bin/{key}"
+            if key != "scriptview":  # it only prints to the terminal
+                menu = root / "usr/share/applications" / f"{prefix}-{key}.desktop"
+                files += f"\n/usr/share/applications/{menu.name}"
+                menu.parent.mkdir(parents=True)
+                menu.write_text(f"[Desktop Entry]\nType=Application\nName={title}\nComment={comment}\nExec=/usr/bin/{key}\nCategories={category}\n")
             package(f"{prefix}-" + key, version, f"{title} - {comment}", GUI + LIBRARIES.get(key, ""),
-                    f"/opt/{key}\n/usr/bin/{key}\n/usr/share/applications/{menu.name}",
+                    files,
                     # Upstream's whatSnap can have a lower number than the fork's previews it replaces.
                     epoch=int(owner == "aryanchoudharypro"))
 
@@ -788,8 +813,6 @@ def sona():
 
 def sourceapps():
     import json
-    import tarfile
-    import urllib.request
 
     # Fenrir, FastRoute, Whisper, Fauxdacious, OpenEVV and Vantage publish no usable
     # releases, so sourceapps.py pins commits and this builds them the way
@@ -967,7 +990,10 @@ find "$4/opt/fauxdacious" -type f \\( -name '*.so*' -o -path '*/bin/*' \\) -exec
     (dest / ".revision").write_text(pins["fauxdacious"][1] + "\n")
     package("serrebios-fauxdacious", version, "Fauxdacious - Accessible audio player",
             "gtk3 qt6-qtbase-gui qt6-qtsvg qt6-qtmultimedia ffmpeg-libs alsa-lib pipewire-libs pulseaudio-libs "
-            "libcurl neon libxml2 lame-libs flac-libs libvorbis libogg opus opusfile libsamplerate libsndfile",
+            "libcurl neon libxml2 lame-libs flac-libs libvorbis libogg opus opusfile libsamplerate libsndfile "
+            # Without these the plugins for CDs, AAC, MIDI, WavPack and others do not load.
+            "adplug ampache_browser libbinio libbsd libcddb libcdio libcdio-paranoia dbus-glib faad2-libs fluidsynth-libs "
+            "lirc-libs libmms libsidplayfp wavpack",
             "/opt/fauxdacious\n/usr/local/bin/fauxdacious\n/usr/local/share/applications/fauxdacious.desktop")
     for work in parts.values():
         shutil.rmtree(work)

@@ -28,11 +28,16 @@ start() {
         command=$(sed -n 's/^Exec=//p' "$file" | head -n 1 | sed 's/ %[a-zA-Z]//g')
         code=0
         runuser -u tester -- env HOME=/home/tester timeout -k 5 20 dbus-run-session xvfb-run -a sh -c "$command" >$log 2>&1 || code=$?
+        # Installed programs belong to root, so one that saves beside itself loses the user's settings.
+        if grep -qiE 'could not (save|create).*permission denied' $log; then
+            echo "$command cannot save: $(grep -iE 'could not (save|create).*permission denied' $log | head -n 1)"
+            continue
+        fi
         # 124 and 137: still running when the time was up, as it should be.
         case $code in 0|124|137) continue ;; esac
         # 127 is a missing program. The others are crashes: SIGILL, SIGABRT, SIGBUS, SIGFPE and SIGSEGV.
         if [[ $code =~ ^(127|132|134|135|136|139)$ ]] ||
-           grep -qE 'error while loading shared libraries|cannot open shared object|ImportError|ModuleNotFoundError|SyntaxError|undefined symbol|version .GLIBC' $log; then
+           grep -qE 'error while loading shared libraries|cannot open shared object|ImportError|ModuleNotFoundError|SyntaxError|undefined symbol|version .GLIBC|^Traceback|could not install' $log; then
             echo "$command stopped with code $code: $(grep -vE '^\s*$' $log | tail -n 3 | tr '\n' ' ')"
         fi
     done
