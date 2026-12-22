@@ -1000,5 +1000,6 @@ for step in (desktop, webapps, teamtalk, helpers):
         attempt(step.__name__, step)
 if failed:
     # changed.py then keeps the published copies of whatever is missing.
-    (output / "failed").write_text("\n".join(failed) + "\n")
+    with (output / "failed").open("a") as file:  # the workflow runs several groups at once
+        file.write("\n".join(failed) + "\n")
     raise SystemExit("\n".join(failed))

@@ -55,11 +55,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           docker build -q -t serrebi-dnf:45 .
-          bash build.sh apps github desktop webapps teamtalk sona helpers sourceapps >"$WORK/build.log" 2>&1 || {
-            tail -n 60 "$WORK/build.log"
-            # Packages that did build are still published. The last step reports the others.
-            [ -s "$WORK/out/failed" ] || exit 1
-          }
+          # Each group has its own container, so they can run at the same time.
+          for group in "apps" "github" "desktop webapps teamtalk helpers" "sona" "sourceapps"; do
+            {
+              log="$WORK/build-${group%% *}.log"
+              if ! bash build.sh $group >"$log" 2>&1; then
+                tail -n 60 "$log"
+                # Packages that did build are still published. The last step reports the others.
+                grep -q 'BROKEN' "$log" || echo "$group: BROKEN the build stopped" >>"$WORK/out/failed"
+              fi
+              echo "$group finished after $SECONDS seconds"
+            } &
+          done
+          wait
           docker run --rm -v "$PWD:/repo:ro" -v "$WORK/out:/output" serrebi-dnf:45 python3 /repo/changed.py /output
       - name: Install, upgrade and start the changed packages on a clean Fedora
         run: |
@@ -88,7 +96,7 @@ jobs:
       - name: Report broken packages
         if: steps.collect.outputs.failed == 'true'
         run: |
-          grep -A40 '^Traceback' "$WORK/build.log" | tail -n 200 || true
+          grep -A40 '^Traceback' "$WORK"/build-*.log | tail -n 200 || true
           sed "s/^/::error::/" "$WORK/out/failed"
           exit 1
       - name: Report a failed AGNow check
