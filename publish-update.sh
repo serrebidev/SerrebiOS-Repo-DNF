@@ -15,6 +15,7 @@ git fetch -q origin main
 git reset -q --hard origin/main
 # Each script keeps the old pin of an app it cannot read and names it on stderr.
 { python3 update.py; python3 sona.py; python3 sourceapps.py; } 2>&1 >/dev/null | tee $state/waiting >&2
+bash sync-whatsnap.sh | tee -a $state/waiting >&2 || echo "whatSnap sync failed" >&2
 gh api repos/serrebidev/SerrebiOS/contents/overlay/usr/local/bin/serrebi-apps-update -H "Accept: application/vnd.github.raw" >$state/updater
 python3 bundled.py $state/updater $state/bundled.json
 bash report-problems.sh || echo "problem report failed" >&2

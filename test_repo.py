@@ -58,6 +58,14 @@ class Pins(unittest.TestCase):
         self.run_main(pins, fetch)
         self.assertEqual(pins["FabricMC/fabric-api"][0], "0.8.0+26.4")
 
+    def test_whatsnap_moves_upstream_once_it_has_the_linux_file(self):
+        name, upstream = "whatSnap-linux-x86_64.tar.gz", "aryanchoudharypro/whatSnap"
+        for files, owner, tag in ((["whatSnap.zip"], "whatSnap", "linux-v0.2.9"), ([name], upstream, "0.2.1")):
+            pins = {"whatSnap": ["linux-v0.2.8", name, "x"]}
+            self.run_main(pins, lambda url, headers: release("0.2.1", *files) if upstream in url
+                          else release("linux-v0.2.9", name))
+            self.assertEqual({k: v[0] for k, v in pins.items()}, {owner: tag})
+
 
 class Coverage(unittest.TestCase):
     def test_linux_files(self):

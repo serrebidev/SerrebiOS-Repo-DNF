@@ -103,7 +103,18 @@ def newest(full, tag, filename, digest):
     return [release["tag_name"], asset["name"], asset["digest"]]
 
 
+# Forks packaged only until upstream's own releases have the Linux file.
+UPSTREAM = {"whatSnap": "aryanchoudharypro/whatSnap"}
+
+
 def main():
+    for fork, upstream in UPSTREAM.items():
+        if fork in pins:
+            try:
+                pins[upstream] = newest(upstream, *pins[fork])
+            except (OSError, LookupError, ValueError):
+                continue  # not there yet
+            changed.append(f"{fork}: {pins.pop(fork)[0]} -> {upstream} {pins[upstream][0]}")
     # Fabric API goes last: it follows the Minecraft version of the mod's pin.
     for full, pin in sorted(pins.items(), key=lambda item: item[0].startswith("FabricMC/")):
         try:

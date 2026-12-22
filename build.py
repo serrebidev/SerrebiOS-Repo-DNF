@@ -112,7 +112,7 @@ LIBRARIES = {"accessible-iptv": " sdl2-compat", "blindrss": " sdl2-compat webkit
              "fastplay": " openssl3-libs speech-dispatcher-libs", "fastsmrw": " openssl3-libs speech-dispatcher-libs"}
 
 
-def package(name, version, summary, requires, files, scriptlets=""):
+def package(name, version, summary, requires, files, scriptlets="", epoch=0):
     if not re.fullmatch(r"[0-9]+(?:[.][0-9]+)*", version):
         raise ValueError(version)
     # People ask for "paperback", not "trypsynth-paperback".
@@ -124,6 +124,7 @@ def package(name, version, summary, requires, files, scriptlets=""):
 %global _build_id_links none
 %global _binary_payload w6.zstdio
 Name: {name}
+Epoch: {epoch}
 Version: {version}
 Release: {release}.fc45
 Summary: {summary}
@@ -394,7 +395,7 @@ def github():
                 "FastChat": "1", "FastEdit": "1", "FastPlay": "1", "FastSMRW": "1", "phonon-linux": "1"}
     prefixes = {"serrebidev": "serrebi", "masonasons": "mason", "OnjLouis": "onj", "trypsynth": "trypsynth",
                 "orinks": "orinks", "orinks-games": "orinks", "getlinda": "getlinda",
-                "blindgoofball": "serrebi", "FabricMC": "serrebi", "hozosch": "serrebi"}
+                "blindgoofball": "serrebi", "aryanchoudharypro": "serrebi", "FabricMC": "serrebi", "hozosch": "serrebi"}
 
     def one(full, tag, filename, digest):
         base, _, variant = full.partition("@")
@@ -594,7 +595,9 @@ def github():
             menu.parent.mkdir(parents=True)
             menu.write_text(f"[Desktop Entry]\nType=Application\nName={title}\nComment={comment}\nExec=/usr/bin/{key}\nCategories={category}\n")
             package(f"{prefix}-" + key, version, f"{title} - {comment}", GUI + LIBRARIES.get(key, ""),
-                    f"/opt/{key}\n/usr/bin/{key}\n/usr/share/applications/{menu.name}")
+                    f"/opt/{key}\n/usr/bin/{key}\n/usr/share/applications/{menu.name}",
+                    # Upstream's whatSnap can have a lower number than the fork's previews it replaces.
+                    epoch=int(owner == "aryanchoudharypro"))
 
     for full, pin in json.loads(Path("github.json").read_text()).items():
         attempt(full, one, full, *pin)
