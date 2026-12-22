@@ -170,9 +170,9 @@
     "sha256:dbc670e0b5e605632647997527cb1fb2efb3c314b95e800481f4736d79eacce0"
   ],
   "FabricMC/fabric-api": [
-    "0.170.0+26.4.1",
-    "fabric-api-0.170.0+26.4.1.jar",
-    "sha256:649df19056da119fea75615b92ec2d33998c3cec23c519c0c7c7feb1a30b9af1"
+    "0.170.1+26.4.1",
+    "fabric-api-0.170.1+26.4.1.jar",
+    "sha256:f12968c58ba86ada3840f3cab59db7e695974498b7aa85f7b8c759201a1f977b"
   ],
   "blindgoofball/united-Minecraft": [
     "v2.6.1+mc26.4.1",
