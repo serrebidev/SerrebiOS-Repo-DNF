@@ -34,6 +34,7 @@
 /etc/systemd/system/linda-update.timer
 /etc/systemd/system/live-sound-report.service
 /etc/systemd/system/live-sound-report.timer
+/etc/systemd/system/plocate-updatedb.service.d/serrebios-power.conf
 /etc/systemd/system/serrebi-apps-update.service
 /etc/systemd/system/serrebi-apps-update.timer
 /etc/systemd/system/serrebios-broadcom-wifi@.service
@@ -51,6 +52,7 @@
 /etc/systemd/system/zoom-update.service
 /etc/systemd/system/zoom-update.timer
 /etc/udev/rules.d/61-serrebios-broadcom-wifi.rules
+/etc/udev/rules.d/91-serrebios-cpu-power.rules
 /etc/wireplumber/wireplumber.conf.d/50-serrebios-hdmi-last.conf
 /etc/wireplumber/wireplumber.conf.d/51-serrebios-volume.conf
 /etc/xdg/autostart/linda-wine-setup.desktop
@@ -93,6 +95,7 @@
 /usr/local/bin/serrebios-close
 /usr/local/bin/serrebios-cloud
 /usr/local/bin/serrebios-cloud-link
+/usr/local/bin/serrebios-cpu-power
 /usr/local/bin/serrebios-desktop
 /usr/local/bin/serrebios-dictate
 /usr/local/bin/serrebios-disable-arch
