@@ -36,6 +36,7 @@ serrebios-fauxdacious      Fauxdacious accessible audio player
 serrebios-fastroute        FastRoute audio routing, processing and recording
 serrebios-fenrir           Fenrir screen reader for the console and terminals
 serrebios-openevv          OpenEVV Eloquence voices for Speech Dispatcher and Wine
+serrebios-vantage          Lenovo Vantage battery, USB charging, fan and Fn key settings for Lenovo laptops
 serrebios-whisper          Whisper offline speech recognition for dictation
 serrebi-united-minecraft   United Minecraft accessibility mod for Minecraft Java
 serrebi-whatsnap           whatSnap WhatsApp client

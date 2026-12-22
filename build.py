@@ -777,7 +777,7 @@ def sourceapps():
     import tarfile
     import urllib.request
 
-    # Fenrir, FastRoute, Whisper, Fauxdacious and OpenEVV publish no usable
+    # Fenrir, FastRoute, Whisper, Fauxdacious, OpenEVV and Vantage publish no usable
     # releases, so sourceapps.py pins commits and this builds them the way
     # SerrebiOS's source-app-update and fauxdacious-update did, into the
     # same /opt layouts. The image carries no compiler for them any more.
@@ -799,7 +799,7 @@ def sourceapps():
         path.chmod(0o755)
 
     pins = json.loads(Path("sourceapps.json").read_text())
-    for one in (fenrir, fastroute, whisper, fauxdacious, openevv):
+    for one in (fenrir, fastroute, whisper, fauxdacious, openevv, vantage):
         attempt(one.__name__, one, fetch, wrapper, pins)
 
 
@@ -852,6 +852,17 @@ def fastroute(fetch, wrapper, pins):
     package("serrebios-fastroute", version, "FastRoute - Route, process and record audio between applications and devices",
             "gtk3 pipewire-libs ffmpeg-libs libcurl libX11",
             "/opt/fastroute\n/usr/local/bin/fastroute\n/usr/local/bin/frplay")
+    shutil.rmtree(work)
+
+
+def vantage(fetch, wrapper, pins):
+    url, sha, version = pins["vantage"]
+    work = fetch("vantage", url, sha)
+    subprocess.run(["meson", "setup", "build", "--prefix=/usr"], cwd=work, check=True)
+    subprocess.run(["meson", "install", "-C", "build"], cwd=work, check=True, env={**os.environ, "DESTDIR": str(root)})
+    files = sorted("/" + str(path.relative_to(root)) for path in root.rglob("*") if path.is_file())
+    package("serrebios-vantage", version, "Lenovo Vantage - Battery, USB charging, fan and Fn key settings for Lenovo laptops",
+            "python3 python3-gobject gobject-introspection gtk4 libadwaita polkit NetworkManager", "\n".join(files))
     shutil.rmtree(work)
 
 

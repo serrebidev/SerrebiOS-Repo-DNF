@@ -7,7 +7,7 @@ FROM fedora:45
 # Speech Dispatcher headers for OpenEVV. The SerrebiOS image itself
 # carries none of this.
 RUN dnf -y install rpm-build rpm-sign createrepo_c gnupg2 diffutils binutils minisign python3 cpio git curl jq \
-    dnf5-plugins nasm patchelf gcc gcc-c++ make golang cmake ninja-build autoconf automake libtool gettext-devel desktop-file-utils pkgconf-pkg-config \
+    dnf5-plugins nasm patchelf gcc gcc-c++ make golang cmake ninja-build meson autoconf automake libtool gettext-devel desktop-file-utils pkgconf-pkg-config \
     libevdev-devel libvterm-devel alsa-lib-devel libX11-devel \
     pipewire-devel libcurl-devel libavformat-free-devel libavcodec-free-devel libswresample-free-devel libavutil-free-devel gtk3-devel \
     speech-dispatcher-devel libsndfile-devel pulseaudio-libs-devel \
