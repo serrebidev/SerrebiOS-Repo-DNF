@@ -67,6 +67,7 @@
 /etc/xdg/mate-mimeapps.list
 /etc/xdg/mimeapps.list
 /etc/yum.repos.d/brave-browser.repo
+/etc/yum.repos.d/fedora-updates-main.repo
 /etc/yum.repos.d/goodix-fingerprint.repo
 /etc/yum.repos.d/google-chrome.repo
 /etc/yum.repos.d/keyd.repo
