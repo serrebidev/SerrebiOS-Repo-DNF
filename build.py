@@ -312,7 +312,7 @@ fi
 exit 0
 """
     package("serrebios-desktop", "1", "SerrebiOS desktop tools and cloud integration",
-            "util-linux-core systemd-udev python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign serrebi-web-search serrebi-teamtalk serrebi-reloq-c serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv serrebi-caster serrebi-scrcpy uxplay android-tools nodejs-npm uv curl tar",
+            "util-linux-core systemd-udev python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign serrebi-web-search serrebi-teamtalk serrebi-reloq-c serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv serrebi-caster >= 0.6.0 serrebi-scrcpy uxplay android-tools nodejs-npm uv curl tar",
             "\n".join(files), scriptlets)
 
 
