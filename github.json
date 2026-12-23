@@ -5,9 +5,9 @@
     "sha256:59c03ce45fcebeeb7dad50ea2194de75dc86158827fd6c43609d90ecafda8383"
   ],
   "Caster": [
-    "v0.6.2",
+    "v0.6.3",
     "Caster-linux-x86_64.tar.gz",
-    "sha256:2605a434d249b8596f83d569ff78dae98563d05611f4071a6f4ad3cead9daccb"
+    "sha256:de1da720095dccd065fcaf2846b0305b178aaed98d7f0324edffb9665bb62962"
   ],
   "Genymobile/scrcpy": [
     "v5.2",
