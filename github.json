@@ -100,9 +100,9 @@
     "sha256:a71ef21875be44efab1eeb8230225da8a6b93bdf22200436977edd40a3196a4b"
   ],
   "trypsynth/gitkeep": [
-    "v0.5.1",
+    "v0.5.2",
     "gitkeep-x86_64-unknown-linux-musl",
-    "sha256:c0f0f75655cc1b76bc31c723dc9b526a2ba3db324cbb440d7b7742b8d4fc1504"
+    "sha256:db81ab9fae3ff73d614cd1785c75b774026afa8437184ce33a8256cf2b5c6683"
   ],
   "trypsynth/paperback": [
     "1.3.0",
