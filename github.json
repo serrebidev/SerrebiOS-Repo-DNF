@@ -5,9 +5,9 @@
     "sha256:59c03ce45fcebeeb7dad50ea2194de75dc86158827fd6c43609d90ecafda8383"
   ],
   "Caster": [
-    "v0.6.0",
+    "v0.6.2",
     "Caster-linux-x86_64.tar.gz",
-    "sha256:cf15b57cbb23945bd0e6e6d0b190d6868536c887dc05b4d4c736b0618a834094"
+    "sha256:2605a434d249b8596f83d569ff78dae98563d05611f4071a6f4ad3cead9daccb"
   ],
   "Genymobile/scrcpy": [
     "v5.2",
@@ -15,9 +15,9 @@
     "sha256:b5a13b73dd82d39dd2816b68e28c2f1ef8944d116b29b21b7f0ffd4cda174a9d"
   ],
   "Accessible-IPTV-Client": [
-    "v1.154.0",
-    "accessible-iptv-client_1.154.0-1_all.deb",
-    "sha256:144e2b3796d3a0bf0220871a305147043024323dd4b8645b23495da2b54afa21"
+    "v1.154.1",
+    "accessible-iptv-client_1.154.1-1_all.deb",
+    "sha256:9041dea942684749272fa169cdd1d50e9cb327bf356d89fe729a343f661b47e1"
   ],
   "InstallTheCli-s": [
     "v1.5.34",
@@ -157,7 +157,7 @@
   "orinks-games/Freight-Fate@testing": [
     "2.0-tester-20261223",
     "FreightFate-2.0-tester-20261223-linux-x64.tar.gz",
-    "sha256:fea526fc74ff4050b4f1d673c6662f32e95e218442347d8eaf4c0828bd9be2b8"
+    "sha256:72f8513a5f68bc1a7490a691b87e4b011abb811c0f57d6a1c718b376093620ba"
   ],
   "orinks-games/wickets@testing": [
     "v1.10.1",
