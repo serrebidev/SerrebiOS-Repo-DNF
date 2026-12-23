@@ -9,6 +9,11 @@
     "Caster-linux-x86_64.tar.gz",
     "sha256:8525f55d9594ef3bb87647781826c01463bcec748613ff65a752c45b278c5efb"
   ],
+  "Genymobile/scrcpy": [
+    "v5.2",
+    "scrcpy-linux-x86_64-v5.2.tar.gz",
+    "sha256:b5a13b73dd82d39dd2816b68e28c2f1ef8944d116b29b21b7f0ffd4cda174a9d"
+  ],
   "Accessible-IPTV-Client": [
     "v1.154.0",
     "accessible-iptv-client_1.154.0-1_all.deb",

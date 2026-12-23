@@ -121,7 +121,8 @@ def download(url, path, sha256):
     raise ValueError(f"{path.name} does not match its SHA-256")
 
 
-LIBRARIES = {"accessible-iptv": " sdl2-compat", "blindrss": " sdl2-compat webkit2gtk4.1", "paperback": " webkit2gtk4.1",
+LIBRARIES = {"caster": " /usr/bin/ffmpeg pipewire-utils pulseaudio-utils speech-dispatcher-utils avahi-tools glib2", "scrcpy": " android-tools",
+             "accessible-iptv": " sdl2-compat", "blindrss": " sdl2-compat webkit2gtk4.1", "paperback": " webkit2gtk4.1",
              "whatsnap": " rpm dnf5 polkit", "blindrss-classic": " libwayland-server", "fastsm": " libwayland-server",
              "fastplay": " openssl3-libs speech-dispatcher-libs", "fastsmrw": " openssl3-libs speech-dispatcher-libs",
              "blindpilot": " webkit2gtk4.1", "plexible": " libglvnd-opengl", "tone-generator": " portaudio",
@@ -133,6 +134,8 @@ LIBRARIES = {"accessible-iptv": " sdl2-compat", "blindrss": " sdl2-compat webkit
 LAUNCHERS = {
     "paperback": """export PAPERBACK_CONFIG_DIR="${PAPERBACK_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/Paperback}"
 """,
+    # Fedora's adb, so that only one version of its server runs.
+    "scrcpy": "export ADB=/usr/bin/adb\n",
     # It uses its folder in ~/.config, which it shares with BlindRSS, once there is a config.json.
     "blindrss-classic": """config=${XDG_CONFIG_HOME:-$HOME/.config}/BlindRSS/config.json
 if [ ! -e "$config" ]; then
@@ -292,6 +295,14 @@ if command -v systemctl >/dev/null; then
         systemctl --global enable serrebios-distrobox-update.timer serrebios-linda-speech-sync.service serrebios-linda-speech-sync.path &&
         mkdir -p /var/lib/serrebios && touch /var/lib/serrebios/dnf-desktop-v2
     fi
+    if [ ! -e /var/lib/serrebios/firewall-cast ] && command -v firewall-offline-cmd >/dev/null; then
+        firewall-offline-cmd --add-service=serrebios-cast >/dev/null 2>&1 &&
+        mkdir -p /var/lib/serrebios && touch /var/lib/serrebios/firewall-cast
+        # The running firewall learns the service at its next start. Until then it gets the ports, without a reload.
+        for port in $(firewall-offline-cmd --info-service=serrebios-cast 2>/dev/null | sed -n 's/^ *ports: //p'); do
+            firewall-cmd --add-port="$port" >/dev/null 2>&1 || :
+        done
+    fi
     if [ ! -e /var/lib/serrebios/programs-update ]; then
         systemctl --global enable serrebios-programs-update.timer &&
         systemctl enable --now serrebios-programs-update.timer &&
@@ -301,7 +312,7 @@ fi
 exit 0
 """
     package("serrebios-desktop", "1", "SerrebiOS desktop tools and cloud integration",
-            "util-linux-core systemd-udev python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign serrebi-web-search serrebi-teamtalk serrebi-reloq-c serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv nodejs-npm uv curl tar",
+            "util-linux-core systemd-udev python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign serrebi-web-search serrebi-teamtalk serrebi-reloq-c serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv serrebi-caster serrebi-scrcpy uxplay android-tools nodejs-npm uv curl tar",
             "\n".join(files), scriptlets)
 
 
@@ -406,6 +417,7 @@ def github():
         "whatSnap": ("whatsnap", "whatSnap", "whatSnap", "Accessible WhatsApp client", "Network;"),
         "Plexible": ("plexible", "Plexible", "Plexible", "Accessible Plex client", "AudioVideo;Player;"),
         "Caster": ("caster", "Caster", "Caster", "Cast media and screen content", "AudioVideo;"),
+        "scrcpy": ("scrcpy", "scrcpy", "scrcpy", "Show and control an Android phone", "Utility;"),
         "InstallTheCli-s": ("installthecli", "InstallTheCli", "InstallTheCli", "Install AI command line tools", "Development;"),
         "tone-generator": ("tone-generator", "ToneGenerator", "Tone Generator", "Generate audio test tones", "AudioVideo;Audio;"),
         "BlindRSS": ("blindrss-classic", "BlindRSS", "BlindRSS Classic", "Python feed reader", "Network;News;"),
@@ -430,7 +442,8 @@ def github():
                 "FastChat": "1", "FastEdit": "1", "FastPlay": "1", "FastSMRW": "1", "phonon-linux": "1"}
     prefixes = {"serrebidev": "serrebi", "masonasons": "mason", "OnjLouis": "onj", "trypsynth": "trypsynth",
                 "orinks": "orinks", "orinks-games": "orinks", "getlinda": "getlinda",
-                "blindgoofball": "serrebi", "aryanchoudharypro": "serrebi", "FabricMC": "serrebi", "hozosch": "serrebi"}
+                "blindgoofball": "serrebi", "aryanchoudharypro": "serrebi", "FabricMC": "serrebi", "hozosch": "serrebi",
+                "Genymobile": "serrebi"}
 
     def one(full, tag, filename, digest):
         base, _, variant = full.partition("@")
@@ -628,7 +641,9 @@ def github():
             else:
                 link.symlink_to(f"../../opt/{key}/{exe}")
             files = f"/opt/{key}\n/usr/bin/{key}"
-            if key != "scriptview":  # it only prints to the terminal
+            if key == "scrcpy":
+                (dest / "adb").unlink()
+            if key not in ("scriptview", "scrcpy"):  # one prints to the terminal, the other needs a phone's number
                 menu = root / "usr/share/applications" / f"{prefix}-{key}.desktop"
                 files += f"\n/usr/share/applications/{menu.name}"
                 menu.parent.mkdir(parents=True)

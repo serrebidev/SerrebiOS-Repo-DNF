@@ -29,6 +29,7 @@ serrebi-iptv-classic       Accessible IPTV Client Classic, requires RPM Fusion F
 serrebi-orca-remote        Orca Remote, import /usr/share/serrebi-orca-remote/remote.orca-ext in Orca
 serrebi-plexible           Plexible Plex client
 serrebi-reloq-c            ReLoq C speech synthesizer for Speech Dispatcher and Linda
+serrebi-scrcpy             scrcpy, shows and controls an Android phone
 serrebi-serrebitorrent     SerrebiTorrent BitTorrent client
 serrebi-teamtalk           TeamTalk 5 voice and video conferences
 serrebi-tone-generator     Tone Generator audio test tones
