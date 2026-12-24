@@ -145,9 +145,9 @@
     "sha256:26e6227516f8e9c9d1035c66ef0e20a89f549b606d93c9f13ea5a4a2afdf1db0"
   ],
   "orinks-games/wickets": [
-    "v1.10.1",
-    "wickets-1.10.1-linux-x64.tar.gz",
-    "sha256:ccb6d7b732b37d33260deeb6349b63eab54a558fa03195f0e7790cdb339cd333"
+    "v1.10.2",
+    "wickets-1.10.2-linux-x64.tar.gz",
+    "sha256:cab76de92b0cf9c0041c2d383d72eb68a1f92c27d593398b074f3900a8010a88"
   ],
   "orinks/saltwake@testing": [
     "v0.3.0-beta.1",
@@ -160,9 +160,9 @@
     "sha256:3a8b4b4dcbe82c4d77e4db0f229123a4a2c488ed1596d3651862fb7612bd1445"
   ],
   "orinks-games/wickets@testing": [
-    "v1.10.1",
-    "wickets-1.10.1-linux-x64.tar.gz",
-    "sha256:ccb6d7b732b37d33260deeb6349b63eab54a558fa03195f0e7790cdb339cd333"
+    "v1.10.2",
+    "wickets-1.10.2-linux-x64.tar.gz",
+    "sha256:cab76de92b0cf9c0041c2d383d72eb68a1f92c27d593398b074f3900a8010a88"
   ],
   "getlinda/linda": [
     "linda-keyd",
