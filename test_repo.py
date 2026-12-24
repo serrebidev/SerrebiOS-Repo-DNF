@@ -15,6 +15,7 @@ from unittest import mock
 
 import check
 import coverage
+import linda
 import update
 
 
@@ -138,6 +139,11 @@ class Coverage(unittest.TestCase):
 
 
 class Check(unittest.TestCase):
+    def test_linda_packages_only_what_the_nix_cache_does_not_have(self):
+        references = {"glibc": [], "espeak": ["glibc"], "python": ["glibc"], "linda": ["espeak", "python"]}
+        cached = {"glibc": True, "espeak": False, "python": True, "linda": False}
+        self.assertEqual(linda.split(references, cached), (["espeak", "linda"], ["glibc", "python"]))
+
     def test_evolution_is_held_back_as_one_set(self):
         names = ["evolution", "evolution-data-server", "evolution-ews", "mason-fastgh"]
         with tempfile.TemporaryDirectory() as folder, contextlib.chdir(folder), contextlib.redirect_stdout(io.StringIO()), \

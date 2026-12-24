@@ -21,7 +21,9 @@ for rpm in sorted(output.glob("x86_64/*.rpm")):
     if name == "serrebios-desktop":
         contents += subprocess.check_output(["rpm", "-qp", "--nosignature", "--scripts", rpm])
     # Evolution's packages name each other's release, so only the commits they come from tell whether they changed.
-    digest = (output / "evolution-key").read_text().strip() if name.startswith("evolution") else hashlib.sha256(contents).hexdigest()
+    # Linda's also differs in every build of the same commit.
+    key = output / ("evolution-key" if name.startswith("evolution") else f"{name}-key")
+    digest = key.read_text().strip() if key.exists() else hashlib.sha256(contents).hexdigest()
     current[name] = f"{version} {digest}"
     if published.get(name) == current[name]:
         rpm.unlink()
@@ -31,6 +33,8 @@ if not current:
     raise SystemExit("no packages were built")
 if "evolution" not in current:  # evolution.sh found nothing new
     current = dict(sorted({**{name: value for name, value in published.items() if name.startswith("evolution")}, **current}.items()))
+if "getlinda-linda" in published:  # linda.py found nothing new, unless it is there already
+    current = dict(sorted({"getlinda-linda": published["getlinda-linda"], **current}.items()))
 if (output / "failed").exists():
     # Packages that did not build stay published in their last version.
     current = dict(sorted({**published, **current}.items()))

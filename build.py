@@ -1053,7 +1053,76 @@ def openevv(fetch, wrapper, pins):
 for step in (apps, github, sona, sourceapps):  # these attempt each app on its own
     if step.__name__ in sys.argv:
         step()
-for step in (desktop, webapps, teamtalk, helpers):
+def linda():
+    # linda.py made these files. /nix has to be filled by Nix itself, so the package brings the parts and the installer.
+    built = Path("/github/linda")
+    share = root / "usr/share/serrebios-linda"
+    share.mkdir(parents=True)
+    for name in ("path", "needs", "linda.closure.zst"):
+        shutil.copyfile(built / name, share / name)
+    installer = root / "usr/libexec/serrebios-linda-install"
+    installer.parent.mkdir(parents=True)
+    installer.write_text("""#!/bin/bash
+# Put the Linda of the getlinda-linda package into /nix, then switch to her. Until everything is there and
+# starts, the Linda you have stays. The new one runs from the next login.
+set -euo pipefail
+share=/usr/share/serrebios-linda root=/nix/var/nix/gcroots/linda
+exec 9>/run/serrebios-linda.lock
+flock 9
+path=$(<$share/path)
+[ "$(readlink $root)" != "$path" ] || exit 0
+xargs nix-store --realise <$share/needs >/dev/null
+zstd -dc $share/linda.closure.zst | nix-store --import >/dev/null
+home=$(mktemp -d)
+trap 'rm -rf "$home"' EXIT
+HOME=$home timeout 120 "$path/bin/linda" --help >/dev/null
+ln -sfn "$path" $root.new
+mv -T $root.new $root
+echo "Linda is now $path"
+# What nothing uses any more, such as the Linda before the one that is running.
+nix-store --gc >/dev/null || echo "Old parts were not cleaned up"
+""")
+    installer.chmod(0o755)
+    unit = root / "usr/lib/systemd/system/serrebios-linda-install.service"
+    unit.parent.mkdir(parents=True)
+    unit.write_text("""[Unit]
+Description=Switch to the Linda screen reader of the getlinda-linda package
+Wants=network-online.target
+After=network-online.target nix-daemon.socket
+ConditionKernelCommandLine=!rd.live.image
+
+[Service]
+Type=oneshot
+Restart=on-failure
+RestartSec=2min
+RestartSteps=5
+RestartMaxDelaySec=4h
+ExecStart=/usr/libexec/serrebios-linda-install
+Nice=19
+IOSchedulingClass=idle
+""")
+    command = root / "usr/bin/linda"
+    command.parent.mkdir()
+    command.symlink_to("/nix/var/nix/gcroots/linda/bin/linda")
+    shutil.copyfile(built / "key", output / "getlinda-linda-key")
+    date = json.loads(Path("linda.json").read_text())["linda"][2]
+    version = (built / "path").read_text().strip().rsplit("-", 1)[1]
+    package("getlinda-linda", f"{version}.{date}", "Linda screen reader, from its newest source",
+            "nix nix-daemon nix-legacy zstd at-spi2-core util-linux-core findutils",
+            "/usr/bin/linda\n/usr/libexec/serrebios-linda-install\n/usr/lib/systemd/system/serrebios-linda-install.service\n"
+            "/usr/share/serrebios-linda", """
+%posttrans
+# Someone who chose another time for Linda in the update settings, or never, gets her from linda-update.timer instead.
+if [ -d /run/systemd/system ] && [ ! -e /etc/systemd/system/linda-update.timer.d/zz-schedule.conf ] &&
+   { [ ! -e /etc/systemd/system/linda-update.timer ] || systemctl -q is-enabled linda-update.timer; }; then
+    systemctl daemon-reload >/dev/null 2>&1 || :
+    systemctl start --no-block serrebios-linda-install.service >/dev/null 2>&1 || :
+fi
+exit 0
+""")
+
+
+for step in (desktop, webapps, teamtalk, helpers, linda):
     if step.__name__ in sys.argv:
         attempt(step.__name__, step)
 if failed:

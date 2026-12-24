@@ -16,15 +16,15 @@ git rebase --abort 2>/dev/null || true
 git fetch -q origin main
 git reset -q --hard origin/main
 # Each script keeps the old pin of an app it cannot read and names it on stderr.
-{ python3 update.py; python3 sona.py; python3 sourceapps.py; } 2>&1 >/dev/null | tee $state/waiting >&2
+{ python3 update.py; python3 sona.py; python3 sourceapps.py; python3 sourceapps.py linda.json; } 2>&1 >/dev/null | tee $state/waiting >&2
 bash sync-whatsnap.sh >$state/whatsnap || echo "whatSnap sync failed" >&2
 gh api repos/serrebidev/SerrebiOS/contents/overlay/usr/local/bin/serrebi-apps-update -H "Accept: application/vnd.github.raw" >$state/updater
 python3 bundled.py $state/updater $state/bundled.json
 bash report-problems.sh || echo "problem report failed" >&2
 overlay=$(gh api repos/serrebidev/SerrebiOS/git/trees/main --jq '.tree[] | select(.path == "overlay") | .sha')
 [ -n "$overlay" ]
-attempt="$(date +%F) $overlay $(cat github.json agnow.json teamtalk.json sona.json sourceapps.json $state/bundled.json ./*.py hearthstone-stage.sh build.sh evolution.sh vantage-patches/* Dockerfile Dockerfile.check | sha256sum | cut -d' ' -f1)"
-git checkout -q github.json teamtalk.json sona.json sourceapps.json
+attempt="$(date +%F) $overlay $(cat github.json agnow.json teamtalk.json sona.json sourceapps.json linda.json $state/bundled.json ./*.py hearthstone-stage.sh build.sh evolution.sh vantage-patches/* Dockerfile Dockerfile.check | sha256sum | cut -d' ' -f1)"
+git checkout -q github.json teamtalk.json sona.json sourceapps.json linda.json
 [ "$attempt" != "$(cat $state/last-attempt 2>/dev/null)" ] || exit 0
 echo "$attempt" >$state/last-attempt
 # report-problems.sh sends this if the script stops early. The end replaces it.
@@ -100,10 +100,10 @@ else
 fi
 
 if [ -f $state/new/published.json ]; then
-    cp $state/new/{github.json,agnow.json,teamtalk.json,sona.json,sourceapps.json,desktop-files,published.json} .
+    cp $state/new/{github.json,agnow.json,teamtalk.json,sona.json,sourceapps.json,linda.json,desktop-files,published.json} .
     # These two name the release that keeps their archive, and without packages there was none.
     [ ${#rpms[@]} -gt 0 ] || git checkout -q agnow.json teamtalk.json
-    git add github.json agnow.json teamtalk.json sona.json sourceapps.json desktop-files published.json
+    git add github.json agnow.json teamtalk.json sona.json sourceapps.json linda.json desktop-files published.json
     if ! git diff --cached --quiet; then
         git commit -q -m "Auto-update $release"
         git pull -q --rebase origin main
