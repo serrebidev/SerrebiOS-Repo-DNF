@@ -6,12 +6,15 @@ YYYYMMDD. build.py's "sourceapps" target builds the RPMs from these
 commits, and the rising RPM release number makes even a same-date
 commit an upgrade. Prints CHANGED when any pin moved, SAME otherwise.
 linda.json has the same form: python3 sourceapps.py linda.json
+A fourth value is the number of an upstream GitHub pull request to include while
+it is open: the pin is then the newest commit with it merged, as GitHub merges it.
 """
 import http.client
 import json
 import re
 import subprocess
 import sys
+import time
 import urllib.request
 from pathlib import Path
 
@@ -20,16 +23,34 @@ pins = json.loads(pins_path.read_text())
 changed = []
 
 
+def github(url, path):
+    repo = url.removeprefix("https://github.com/").removesuffix(".git")
+    request = urllib.request.Request(f"https://api.github.com/repos/{repo}/{path}",
+                                     headers={"Accept": "application/vnd.github+json"})
+    import os
+    if os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"):
+        request.add_header("Authorization", "Bearer " + (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")))
+    with urllib.request.urlopen(request, timeout=60) as response:
+        return json.load(response)
+
+
+def merged_with(url, number):
+    """The newest commit with the pull request merged, or None once it is merged or closed."""
+    for wait in (5, 15, 0):
+        pull = github(url, f"pulls/{number}")
+        if pull["state"] != "open":
+            return None
+        if pull["mergeable"]:
+            return pull["merge_commit_sha"]
+        if pull["mergeable"] is False:
+            raise ValueError(f"pull request {number} conflicts with upstream")
+        time.sleep(wait)  # GitHub merges again when it is asked after upstream has moved.
+    raise ValueError(f"GitHub has not merged pull request {number} yet")
+
+
 def commit_date(url, sha):
     if "github.com" in url:
-        repo = url.removeprefix("https://github.com/").removesuffix(".git")
-        request = urllib.request.Request(f"https://api.github.com/repos/{repo}/commits/{sha}",
-                                         headers={"Accept": "application/vnd.github+json"})
-        import os
-        if os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"):
-            request.add_header("Authorization", "Bearer " + (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")))
-        with urllib.request.urlopen(request, timeout=60) as response:
-            return json.load(response)["commit"]["committer"]["date"][:10].replace("-", "")
+        return github(url, f"commits/{sha}")["commit"]["committer"]["date"][:10].replace("-", "")
     work = Path("/tmp/sourceapps-date")
     subprocess.run(["rm", "-rf", str(work)], check=True)
     subprocess.run(["git", "clone", "-q", "--depth", "1", url, str(work)], check=True, timeout=300)
@@ -38,13 +59,16 @@ def commit_date(url, sha):
     return date.replace("-", "")
 
 
-for app, (url, pinned, _version) in list(pins.items()):
+for app, (url, pinned, _version, *pull) in list(pins.items()):
     try:
-        sha = subprocess.check_output(["git", "ls-remote", url, "HEAD"], text=True, timeout=60).split()[0]
+        sha = merged_with(url, pull[0]) if pull else None
+        if sha is None:
+            pull = []
+            sha = subprocess.check_output(["git", "ls-remote", url, "HEAD"], text=True, timeout=60).split()[0]
         assert re.fullmatch(r"[0-9a-f]{40}", sha)
         if sha == pinned:
             continue
-        new = [url, sha, commit_date(url, sha)]
+        new = [url, sha, commit_date(url, sha), *pull]
     except (OSError, LookupError, ValueError, http.client.HTTPException, subprocess.SubprocessError) as error:
         print(f"{app}: {error}", file=sys.stderr)  # the old pin stays
         continue

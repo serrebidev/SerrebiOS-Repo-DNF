@@ -45,7 +45,7 @@ def split(references, cached):
 
 
 def main(output):
-    url, sha, _date = json.loads(Path("linda.json").read_text())["linda"]
+    url, sha = json.loads(Path("linda.json").read_text())["linda"][:2]
     if json.loads(Path("published.json").read_text()).get("getlinda-linda", "").endswith(" " + sha):
         print("Linda has not changed")
         return

@@ -107,6 +107,31 @@ class Sona(unittest.TestCase):
         self.assertEqual(self.pin_after("2026-12-23T01:00:00Z"), ["b" * 40, "20261223"])
 
 
+class PullRequest(unittest.TestCase):
+    def pin_after(self, pull):
+        """What sourceapps.py leaves in linda.json when GitHub answers pull for pull request 7."""
+        saved = []
+
+        def answer(request, timeout):
+            data = pull if "/pulls/7" in request.full_url else {"commit": {"committer": {"date": "2026-12-24T01:00:00Z"}}}
+            return contextlib.nullcontext(io.StringIO(json.dumps(data)))
+        with mock.patch("sys.argv", ["sourceapps.py", "linda.json"]), mock.patch("urllib.request.urlopen", answer), \
+                mock.patch("subprocess.check_output", return_value="c" * 40 + "\tHEAD\n"), mock.patch("time.sleep"), \
+                mock.patch.object(Path, "read_text", lambda self: json.dumps({"linda": ["https://github.com/o/r", "a" * 40, "20261223", 7]})), \
+                mock.patch.object(Path, "write_text", lambda self, text: saved.append(text)), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            runpy.run_path("sourceapps.py")
+        return json.loads(saved[0])["linda"][1:] if saved else None
+
+    def test_an_open_pull_request_is_included_until_it_is_merged_or_closed(self):
+        self.assertEqual(self.pin_after({"state": "open", "mergeable": True, "merge_commit_sha": "b" * 40}), ["b" * 40, "20261224", 7])
+        self.assertEqual(self.pin_after({"state": "closed", "mergeable": None, "merge_commit_sha": "b" * 40}), ["c" * 40, "20261224"])
+
+    def test_the_pin_stays_when_it_conflicts_or_github_is_not_ready(self):
+        for mergeable in (False, None):
+            self.assertIsNone(self.pin_after({"state": "open", "mergeable": mergeable, "merge_commit_sha": "b" * 40}))
+
+
 class Hearthstone(unittest.TestCase):
     def test_apply_fetches_the_current_patch_and_falls_back_to_the_staged_one(self):
         spec = importlib.util.spec_from_file_location("access", "hearthstone-access.py")
