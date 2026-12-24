@@ -993,22 +993,28 @@ Categories=Game;
 """)
 
 
+STEAM = {"usr/local/bin/steam": "steam.sh", "usr/libexec/serrebios-steam/steam_game.py": "steam_game.py",
+         "usr/libexec/serrebios-steam/game-window": "game-window.sh"}
+# The games need exactly the Steam files they were made with. Without this, a new game can meet an older steam_game.py.
+STEAM_FILES = "serrebios-steam-files(%s)" % hashlib.sha256(
+    b"".join((Path(__file__).parent / source).read_bytes() for source in STEAM.values())).hexdigest()[:16]
+
+
 def steam():
     # Not serrebios-steam: package() would make that provide "steam", and DNF could take it for Steam itself.
-    for path, source in (("usr/local/bin/steam", "steam.sh"), ("usr/libexec/serrebios-steam/steam_game.py", "steam_game.py"),
-                         ("usr/libexec/serrebios-steam/game-window", "game-window.sh")):
+    for path, source in STEAM.items():
         (root / path).parent.mkdir(parents=True, exist_ok=True)
         (root / path).write_text((Path(__file__).parent / source).read_text())
         (root / path).chmod(0o755)
     package("serrebios-steam-access", "1", "Steam accessibility - Lets screen readers read Steam and its Windows games",
-            "python3 grep procps-ng", "/usr/local/bin/steam\n/usr/libexec/serrebios-steam")
+            f"python3 grep procps-ng\nProvides: {STEAM_FILES}", "/usr/local/bin/steam\n/usr/libexec/serrebios-steam")
 
 
 def civ5():
     # The command downloads the mod from its newest release when run. The window stays only after an error.
     steam_game("civ5-access", "civ5-access.py", "Civilization V Access", "Install and play Civilization V from Steam with speech")
     package("serrebios-civ5-access", "1", "Civilization V Access - Installs and plays the Steam game Civilization V with speech",
-            "python3 procps-ng libnotify serrebios-steam-access", "/usr/bin/civ5-access\n/usr/share/applications/civ5-access.desktop")
+            f"python3 procps-ng libnotify serrebios-steam-access {STEAM_FILES}", "/usr/bin/civ5-access\n/usr/share/applications/civ5-access.desktop")
 
 
 def sfv():
@@ -1018,7 +1024,7 @@ def sfv():
     script.parent.mkdir(parents=True, exist_ok=True)
     script.write_text((Path(__file__).parent / "sfv-linda.py").read_text())
     package("serrebios-sfv-access", "1", "Street Fighter V Access - Installs and plays the Steam game Street Fighter V with speech",
-            "python3 procps-ng libnotify serrebios-steam-access",
+            f"python3 procps-ng libnotify serrebios-steam-access {STEAM_FILES}",
             "/usr/bin/sfv-access\n/usr/libexec/serrebios-steam/sfv-linda.py\n/usr/share/applications/sfv-access.desktop")
 
 
@@ -1026,7 +1032,7 @@ def shadow_rine():
     # The command downloads the game from its maker when run, through SerrebiOS's Audiogame Manager.
     steam_game("shadow-rine", "shadow-rine.sh", "Shadow Rine", "Install and play the audio game Shadow Rine in English")
     package("serrebios-shadow-rine", "1", "Shadow Rine - Installs and plays the audio game in English",
-            "serrebios-umu-launcher serrebios-steam-access procps-ng", "/usr/bin/shadow-rine\n/usr/share/applications/shadow-rine.desktop")
+            f"serrebios-umu-launcher serrebios-steam-access {STEAM_FILES} procps-ng", "/usr/bin/shadow-rine\n/usr/share/applications/shadow-rine.desktop")
 
 
 def forza(fetch, wrapper, pins):
@@ -1059,7 +1065,7 @@ def forza(fetch, wrapper, pins):
     (share / "release-url").write_text(f"https://github.com/volcmen/forza-motorsport-linux/releases/download/{one['tag_name']}\n")
     steam_game("forza-motorsport", "forza-motorsport.sh", "Forza Motorsport", "Install and play Forza Motorsport from Steam")
     package("serrebios-forza-motorsport", version, "Forza Motorsport setup - Plays the Steam game Forza Motorsport, app 2440510",
-            "serrebios-steam-access udisks2 unzip zenity xdg-utils libnotify python3 git curl jq tar zstd file findutils procps-ng util-linux xdg-user-dirs systemd gtk3 gtk4 libadwaita SDL3 webkit2gtk4.1 "
+            f"serrebios-steam-access {STEAM_FILES} udisks2 unzip zenity xdg-utils libnotify python3 git curl jq tar zstd file findutils procps-ng util-linux xdg-user-dirs systemd gtk3 gtk4 libadwaita SDL3 webkit2gtk4.1 "
             "openssl3-libs dbus-libs (gnome-keyring or kf6-kwallet)",
             "/usr/share/forza-motorsport-linux\n/usr/bin/forza-motorsport\n/usr/share/applications/forza-motorsport.desktop")
     shutil.rmtree(work)
