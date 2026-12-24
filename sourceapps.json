@@ -6,8 +6,8 @@
   ],
   "fastroute": [
     "https://github.com/masonasons/FastRouteLinux.git",
-    "a0b3c349542cc38df179d2466856fc05dfd1a6a2",
-    "20261122"
+    "89d7a4c56260c06c103b11ceb2d34c39cd54a50d",
+    "20261224"
   ],
   "whisper": [
     "https://github.com/ggml-org/whisper.cpp.git",
