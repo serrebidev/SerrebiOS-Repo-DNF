@@ -268,6 +268,45 @@ class Civ5(unittest.TestCase):
             self.civ5.check(self.game)
 
 
+class StreetFighter(unittest.TestCase):
+    """An update of the mod must keep the player's settings, and the game must start whatever happens to the mod."""
+
+    def test_install_update_and_start(self):
+        spec = importlib.util.spec_from_file_location("sfv_access", Path(__file__).parent / "sfv-access.py")
+        sfv = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sfv)
+        version = "1"
+
+        def release(*_, **_more):
+            return io.BytesIO(json.dumps({"tag_name": version, "assets": [
+                {"name": "mod.zip", "size": 1, "digest": "sha256:x", "browser_download_url": "mod"}]}).encode())
+
+        def fetch(_url, path, _digest):
+            with zipfile.ZipFile(path, "w") as file:
+                for name in ("run.py", "python/pythonw.exe", f"only-{version}"):
+                    file.writestr("SFV Access/" + name, version)
+
+        command = ["proton", "waitforexitandrun", "/games/StreetFighterV/StreetFighterV.exe", "-lowspec"]
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()), \
+                mock.patch.object(sfv, "MOD", Path(folder, "mod")), mock.patch.object(sfv, "HERE", Path(__file__).parent), \
+                mock.patch.object(sfv, "fetch", fetch), mock.patch.object(sfv.urllib.request, "urlopen", release), \
+                mock.patch.object(sfv.shutil, "which", lambda _: None):
+            self.assertEqual(sfv.with_mod(command), command)
+            sfv.install()
+            (sfv.MOD / "settings.json").write_text("mine")
+            (sfv.MOD / "snapshots").mkdir()
+            version = "2"
+            sfv.install()
+            self.assertEqual(sorted(path.name for path in sfv.MOD.iterdir()),
+                             ["only-2", "python", "run.py", "serrebios-version", "settings.json", "snapshots"])
+            self.assertEqual((sfv.MOD / "settings.json").read_text(), "mine")
+            self.assertEqual([path.name for path in Path(folder).iterdir()], ["mod"])
+            started = sfv.with_mod(command)
+            self.assertEqual((started[:2], started[-2:]), (command[:2], command[2:]))
+            self.assertEqual(started[2], str(sfv.MOD / "python/pythonw.exe"))
+            self.assertTrue((sfv.MOD / "sfv-linda.py").exists())
+
+
 class SteamSettings(unittest.TestCase):
     def test_download_goes_where_there_is_room(self):
         import steam_game as steam

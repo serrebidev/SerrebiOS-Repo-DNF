@@ -1,4 +1,5 @@
 """Set up Steam and its games without Steam's windows: the overlay, the Proton version, the launch options, the download."""
+import hashlib
 import json
 import os
 import re
@@ -6,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import time
+import urllib.request
 from pathlib import Path
 
 STEAM = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share", "Steam")
@@ -14,6 +16,15 @@ TOKEN = re.compile(r'\s*(?:"((?:\\.|[^"\\])*)"|([{}]))', re.S)
 
 class Stop(Exception):
     """A problem the user can solve."""
+
+
+def fetch(url, path, digest=None):
+    with urllib.request.urlopen(url, timeout=15) as answer, open(path, "wb") as file:
+        shutil.copyfileobj(answer, file)
+    if digest:
+        with open(path, "rb") as file:
+            if hashlib.file_digest(file, "sha256").hexdigest() != digest:
+                raise Stop("A download is damaged. Open this again to repeat it.")
 
 
 def parse(text):

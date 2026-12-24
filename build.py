@@ -877,6 +877,7 @@ def sourceapps():
         attempt(one.__name__, one, fetch, wrapper, pins)
     attempt("steam", steam)
     attempt("civ5", civ5)
+    attempt("sfv", sfv)
     attempt("shadow_rine", shadow_rine)
 
 
@@ -1010,6 +1011,17 @@ def civ5():
             "python3 procps-ng libnotify serrebios-steam-access", "/usr/bin/civ5-access\n/usr/share/applications/civ5-access.desktop")
 
 
+def sfv():
+    # The command downloads the mod from its newest release when run. It has no license, so the package cannot carry it.
+    steam_game("sfv-access", "sfv-access.py", "Street Fighter V Access", "Install and play Street Fighter V from Steam with speech")
+    script = root / "usr/libexec/serrebios-steam/sfv-linda.py"
+    script.parent.mkdir(parents=True, exist_ok=True)
+    script.write_text((Path(__file__).parent / "sfv-linda.py").read_text())
+    package("serrebios-sfv-access", "1", "Street Fighter V Access - Installs and plays the Steam game Street Fighter V with speech",
+            "python3 procps-ng libnotify serrebios-steam-access",
+            "/usr/bin/sfv-access\n/usr/libexec/serrebios-steam/sfv-linda.py\n/usr/share/applications/sfv-access.desktop")
+
+
 def shadow_rine():
     # The command downloads the game from its maker when run, through SerrebiOS's Audiogame Manager.
     steam_game("shadow-rine", "shadow-rine.sh", "Shadow Rine", "Install and play the audio game Shadow Rine in English")
@@ -1047,7 +1059,7 @@ def forza(fetch, wrapper, pins):
     (share / "release-url").write_text(f"https://github.com/volcmen/forza-motorsport-linux/releases/download/{one['tag_name']}\n")
     steam_game("forza-motorsport", "forza-motorsport.sh", "Forza Motorsport", "Install and play Forza Motorsport from Steam")
     package("serrebios-forza-motorsport", version, "Forza Motorsport setup - Plays the Steam game Forza Motorsport, app 2440510",
-            "serrebios-steam-access udisks2 unzip xdg-utils libnotify python3 git curl jq tar zstd file findutils procps-ng util-linux xdg-user-dirs systemd gtk3 gtk4 libadwaita SDL3 webkit2gtk4.1 "
+            "serrebios-steam-access udisks2 unzip zenity xdg-utils libnotify python3 git curl jq tar zstd file findutils procps-ng util-linux xdg-user-dirs systemd gtk3 gtk4 libadwaita SDL3 webkit2gtk4.1 "
             "openssl3-libs dbus-libs (gnome-keyring or kf6-kwallet)",
             "/usr/share/forza-motorsport-linux\n/usr/bin/forza-motorsport\n/usr/share/applications/forza-motorsport.desktop")
     shutil.rmtree(work)

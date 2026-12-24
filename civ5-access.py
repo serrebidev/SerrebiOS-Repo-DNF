@@ -6,7 +6,6 @@ download and the mod. Steam starts the game with: civ5-access run %command%. Tha
 The mod's own installer runs only on Windows and Mac. This does the same for its default choices, a blind player and
 Brave New World without other mods.
 """
-import hashlib
 import json
 import os
 import re
@@ -14,13 +13,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import urllib.request
 import zipfile
 from pathlib import Path
 
 sys.path.insert(0, "/usr/libexec/serrebios-steam")
 import steam_game  # noqa: E402
-from steam_game import Stop  # noqa: E402
+from steam_game import Stop, fetch  # noqa: E402
 
 APP = "8930"
 RELEASE = "https://github.com/rashadnaqeeb/Civ-V-Access/releases/latest/download/"
@@ -80,15 +78,6 @@ def running():
 
 def ours(path, mark):
     return mark is not None and path.exists() and mark in path.read_bytes()
-
-
-def fetch(url, path, digest=None):
-    with urllib.request.urlopen(url, timeout=15) as answer, open(path, "wb") as file:
-        shutil.copyfileobj(answer, file)
-    if digest:
-        with open(path, "rb") as file:
-            if hashlib.file_digest(file, "sha256").hexdigest() != digest:
-                raise Stop("A download is damaged. Open this again to repeat it.")
 
 
 def keep_originals(game):

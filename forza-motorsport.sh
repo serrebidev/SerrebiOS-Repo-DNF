@@ -87,11 +87,12 @@ first_start() {
 }
 
 # Windows' own copy, not the one that Wine brings.
+microsofts() { [[ $(file -b "$1") == PE32+*x86-64* ]] && ! grep -qa "Wine builtin DLL" "$1"; }
 microsoft_file() {
 	local one folders=("$HOME" "$(xdg-user-dir DOWNLOAD)" "$(xdg-user-dir DESKTOP)")
 	mapfile -t -O 3 folders < <(findmnt -rno TARGET -t ntfs,ntfs3,fuseblk,exfat,vfat | while IFS= read -r one; do printf '%b\n' "$one" "$one/Windows/System32"; done)
 	find "${folders[@]}" -maxdepth 1 -iname xgameruntime.dll -type f -print0 2>/dev/null | while IFS= read -r -d '' one; do
-		if [[ $(file -b "$one") == PE32+* ]] && ! grep -qa "Wine builtin DLL" "$one"; then
+		if microsofts "$one"; then
 			printf '%s\n' "$one"
 			break
 		fi
@@ -112,6 +113,11 @@ windows_disks() {
 	done
 }
 
+keep() {
+	mkdir -p "$data" && install -m600 "$1" "$file" || die "Could not copy $1."
+	say "Found the Microsoft file. You can delete your copy when the game runs."
+}
+
 # keep_file: copy Microsoft's file to the setup's folder, if it is somewhere now.
 keep_file() {
 	local found size
@@ -119,56 +125,88 @@ keep_file() {
 	[[ -n $found ]] || return 1
 	# It may still be copied.
 	size=$(stat -c %s "$found") && sleep 1 && [[ $(stat -c %s "$found") == "$size" ]] || return 1
-	mkdir -p "$data" && install -m600 "$found" "$file" || die "Could not copy $found."
-	say "Found the Microsoft file."
+	keep "$found"
 }
 
-# explain WAY: what the player has to do, step by step.
-explain() {
-	case $1 in
-	1)
-		say "" "With a Windows computer. The page of Gaming Services opens now, so that you know what to look for." \
-			"Step 1. On the Windows computer, open this page and install Gaming Services: $gaming_services" \
-			"Step 2. There, open the folder C:\\Windows\\System32 and copy the file xgameruntime.dll to a USB stick." \
-			"Step 3. Plug the USB stick into this computer. If nothing happens, open the stick in the file manager once."
-		xdg-open "$gaming_services" >/dev/null 2>&1
-		;;
-	2)
-		say "" "With Microsoft's developer kit. Its page opens now: $developer_kit" \
-			"The license of the kit allows using it only to develop and test Windows games. Read it under License Info on the page, and decide yourself." \
-			"Nobody has tried the kit's file with this game on SerrebiOS yet." \
-			"Step 1. On the page, choose Download package. It is about 140 MB. Save it in your Downloads folder and wait until it is complete." \
-			"Step 2. Open another terminal, and paste or type this line, then press Enter:" \
-			"unzip -j \"$downloads\"/microsoft.gdk.windows.*.nupkg '*/bin/x64/xgameruntime.dll' -d \"$downloads\"" \
-			"Step 3. Come back to this window."
-		xdg-open "$developer_kit" >/dev/null 2>&1
-		;;
-	*) say "Type 1 or 2, then press Enter." && return ;;
-	esac
-	say "You do nothing else with the file. The setup finds it, says so, and goes on by itself. You can delete your copy when the game runs." \
-		"Waiting for the file. To stop, close this window. The setup continues here when you open Forza Motorsport again."
+# window ARGUMENTS: show a window until it is answered, or until the file is there. That ends it with 9.
+window() {
+	local process status
+	zenity --title="Forza Motorsport" --width=700 "$@" >"$answer" 2>/dev/null &
+	process=$!
+	while kill -0 $process 2>/dev/null; do
+		if keep_file; then
+			kill $process 2>/dev/null
+			return 9
+		fi
+		sleep 1
+	done
+	wait $process
+	status=$?
+	return $status
+}
+
+# steps PAGE TEXT..: what the player has to do. The text can be read with the arrow keys, and copied.
+steps() {
+	local page=$1 status
+	shift
+	printf '%s\n' "$@" "" \
+		"Where the file goes: into your Downloads folder, $downloads. It can also stay on a USB stick. Its name must stay xgameruntime.dll." \
+		"You do nothing else with it. The setup copies it to the right place, says so, and goes on by itself." \
+		"Leave this window open until then. The button Open the web page opens $page" >"$answer.steps"
+	while :; do
+		window --text-info --height=500 --ok-label="Open the web page" --cancel-label="Back" --filename="$answer.steps"
+		status=$?
+		[[ $status == 0 ]] || return $status
+		xdg-open "$page" >/dev/null 2>&1
+	done
 }
 
 # get_file: the only thing that the player has to bring.
 get_file() {
-	local answer downloads
+	local answer downloads picked
+	local kit="Get it from Microsoft's web page" windows="Get it from a Windows computer" have="Choose the file"
 	keep_file || [[ -s $file ]] || windows_disks
 	[[ ! -s $file ]] || return 0
 	downloads=$(xdg-user-dir DOWNLOAD)
-	say "" "The game needs one file from Microsoft that this setup may not include: xgameruntime.dll. You have to get it yourself, once." \
-		"Type 1 if you have a Windows computer." \
-		"Type 2 to get it from Microsoft's developer kit, without Windows." \
-		"Then press Enter. You hear the steps, and the web page opens." \
-		"If you have the file already, put it into your Downloads folder."
-	until keep_file; do
-		answer=
-		read -rt 3 answer
-		# Above 128 is the time limit. 1 is a closed input, where read does not wait.
-		case $? in
-		0) explain "$answer" ;;
-		1) sleep 3 ;;
+	answer=$(mktemp) || die "Could not write to the temporary folder."
+	say "The game needs one more file. A window tells you how to get it."
+	until [[ -s $file ]]; do
+		# The last button comes first in the window.
+		window --question --switch --extra-button="Stop" --extra-button="$have" --extra-button="$windows" --extra-button="$kit" --text="The game needs one file from Microsoft that this setup may not include: xgameruntime.dll. You get it yourself, once, and decide where from. Each button explains the steps first. There, press Control+Home to read from the top.
+
+If you have the file already, put it into your Downloads folder, or press Choose the file."
+		picked=$(<"$answer")
+		case $picked in
+		"$kit")
+			steps "$developer_kit" "This page of Microsoft has the file in its developer kit for Windows games. You do not need Windows." \
+				"The license of the kit allows using it only to develop and test Windows games. It is under License Info on the page. Read it and decide yourself." \
+				"Nobody has tried the kit's file with this game on SerrebiOS yet." "" \
+				"Step 1. Press Open the web page below." \
+				"Step 2. On the page, choose Download package. It is about 140 MB. Save it in your Downloads folder, and wait until it is complete." \
+				"Step 3. The file is inside that package. To take it out, copy the next line, paste it into MATE Terminal and press Enter:" \
+				"unzip -j \"$downloads\"/microsoft.gdk.windows.*.nupkg '*/bin/x64/xgameruntime.dll' -d \"$downloads\""
+			;;
+		"$windows")
+			steps "$gaming_services" "Step 1. On the Windows computer, install Gaming Services from the Microsoft Store. Its page is $gaming_services" \
+				"Step 2. There, open the folder C:\\Windows\\System32 and copy the file xgameruntime.dll to a USB stick." \
+				"Step 3. Plug the stick into this computer. The setup finds the file on it, so you do not have to copy it to Downloads." \
+				"If nothing happens, open the stick in the file manager once."
+			;;
+		"$have")
+			window --file-selection --filename="$downloads/" || continue
+			picked=$(<"$answer")
+			if microsofts "$picked"; then
+				keep "$picked"
+			else
+				zenity --error --title="Forza Motorsport" --width=500 --text="This is not a file that the game can use. It must be the 64-bit xgameruntime.dll from Microsoft." 2>/dev/null
+			fi
+			;;
+		*)
+			[[ -s $file ]] || { rm -f "$answer" "$answer.steps"; die "The setup stopped, because the Microsoft file is missing. Open Forza Motorsport again when you have it."; }
+			;;
 		esac
 	done
+	rm -f "$answer" "$answer.steps"
 }
 
 finish() {

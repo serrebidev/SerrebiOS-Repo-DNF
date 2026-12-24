@@ -40,6 +40,7 @@ serrebios-fastroute        FastRoute audio routing, processing and recording
 serrebios-fenrir           Fenrir screen reader for the console and terminals
 serrebios-forza-motorsport Forza Motorsport setup for the Steam game, experimental
 serrebios-openevv          OpenEVV Eloquence voices for Speech Dispatcher and Wine
+serrebios-sfv-access       Street Fighter V from Steam with speech, installs the game and the Street Fighter V Access mod
 serrebios-shadow-rine      Shadow Rine, an audio game, installed in English with speech
 serrebios-steam-access     Steam accessibility, for Steam itself and its Windows games
 serrebios-umu-launcher     umu-launcher, runs Windows games with Proton, without Steam
