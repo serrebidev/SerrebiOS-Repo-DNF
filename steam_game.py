@@ -1,0 +1,314 @@
+"""Set up Steam and its games without Steam's windows: the overlay, the Proton version, the launch options, the download."""
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+STEAM = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share", "Steam")
+TOKEN = re.compile(r'\s*(?:"((?:\\.|[^"\\])*)"|([{}]))', re.S)
+
+
+class Stop(Exception):
+    """A problem the user can solve."""
+
+
+def parse(text):
+    """Steam's settings format as nested lists of [name, value]. Names can repeat, and escapes stay as they are."""
+    top, stack, name, at = [], [], None, 0
+    current = top
+    while text[at:].strip():
+        match = TOKEN.match(text, at)
+        if not match:
+            raise ValueError(f"cannot read Steam's settings at character {at}")
+        at = match.end()
+        if match[2] == "{" and name is not None:
+            inner = []
+            current.append([name, inner])
+            stack.append(current)
+            current, name = inner, None
+        elif match[2] == "}" and stack and name is None:
+            current = stack.pop()
+        elif match[2]:
+            raise ValueError("Steam's settings have a wrong bracket")
+        elif name is None:
+            name = match[1]
+        else:
+            current.append([name, match[1]])
+            name = None
+    if stack or name is not None:
+        raise ValueError("Steam's settings end too early")
+    return top
+
+
+def dump(pairs, depth=0):
+    tabs = "\t" * depth
+    return "".join(f'{tabs}"{name}"\n{tabs}{{\n{dump(value, depth + 1)}{tabs}}}\n' if isinstance(value, list)
+                   else f'{tabs}"{name}"\t\t"{value}"\n' for name, value in pairs)
+
+
+def section(pairs, *names):
+    """The section with this path, made if it is missing. Steam ignores case in names."""
+    for name in names:
+        found = next((value for one, value in pairs if one.lower() == name.lower() and isinstance(value, list)), None)
+        if found is None:
+            found = []
+            pairs.append([name, found])
+        pairs = found
+    return pairs
+
+
+def get(pairs, name):
+    return next((value for one, value in pairs if one.lower() == name.lower() and isinstance(value, str)), "")
+
+
+def put(pairs, name, value):
+    for one in pairs:
+        if one[0].lower() == name.lower():
+            one[1] = value
+            return
+    pairs.append([name, value])
+
+
+def change(path, edit):
+    """Apply edit to a settings file. Returns whether that changed anything; the old file stays as .serrebios-backup."""
+    text = path.read_text(encoding="utf-8", errors="surrogateescape")
+    pairs = parse(text)
+    before = dump(pairs)
+    edit(pairs)
+    after = dump(pairs)
+    if after == before:
+        return False
+    if not running():
+        shutil.copy2(path, path.with_name(path.name + ".serrebios-backup"))
+        part = path.with_name(path.name + ".part")
+        part.write_text(after, encoding="utf-8", errors="surrogateescape")
+        part.replace(path)
+    return True
+
+
+def running():
+    """Whether Steam runs. Not by its name alone, because serrebios-steam's own starter has the same name."""
+    return subprocess.run(["pgrep", "-u", str(os.getuid()), "-f", "^[^ ]*/(steamrt64|ubuntu12_32)/steam( |$)"],
+                          stdout=subprocess.DEVNULL).returncode == 0
+
+
+def account():
+    """The settings of the account that used Steam last."""
+    files = [path for path in STEAM.glob("userdata/*/config/localconfig.vdf") if path.parts[-3] != "0"]
+    return max(files, key=lambda path: path.stat().st_mtime, default=None)
+
+
+def start(*arguments):
+    subprocess.Popen(["steam", *arguments], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     start_new_session=True)
+
+
+def stop():
+    """Close Steam, because it writes its settings when it closes and would undo a change."""
+    if not running():
+        return
+    if subprocess.run(["pgrep", "-u", str(os.getuid()), "-f", "SteamLaunch AppId="], stdout=subprocess.DEVNULL).returncode == 0:
+        raise Stop("A game from Steam is running. Close it, then open this again.")
+    print("Closing Steam for a moment.", flush=True)
+    start("-shutdown")
+    for _ in range(60):
+        time.sleep(1)
+        if not running():
+            return
+    raise Stop("Steam does not close. Close it yourself, then open this again.")
+
+
+def sign_in():
+    if not os.access("/usr/bin/steam", os.X_OK):
+        print("Steam is not installed yet. To install it, your computer asks for your password.", flush=True)
+        if subprocess.run(["sudo", "dnf5", "--refresh", "install", "-y", "steam"]).returncode:
+            raise Stop("Steam was not installed. Open this again to repeat it.")
+    if account():
+        return
+    print("Steam opens. The first start takes a few minutes. Sign in there with the account that owns the game, then wait.", flush=True)
+    if not running():
+        start()
+    for _ in range(900):
+        time.sleep(2)
+        if account():
+            time.sleep(10)  # Steam still writes the new account's settings
+            return
+    raise Stop("Nobody has signed in to Steam. Open this again when you want to do that.")
+
+
+def defaults():
+    """Turn off the overlay in all games, once for each account. It takes Shift+Tab, and screen readers cannot read it."""
+    def edit(pairs):
+        put(section(pairs, "UserLocalConfigStore", "system"), "EnableGameOverlay", "0")
+
+    for path in STEAM.glob("userdata/*/config/localconfig.vdf"):
+        done = path.with_name("serrebios-defaults")
+        if not done.exists():
+            try:
+                change(path, edit)
+            except ValueError:
+                continue
+            done.touch()
+
+
+def options_with(command, old):
+    """Launch options that start the game through command, and keep what the user has there."""
+    if command in old:
+        return old
+    if "%command%" in old:
+        return old.replace("%command%", f"{command} %command%")
+    return f"{command} %command% {old}".strip()
+
+
+def configure(app, tool, command, keep=r"proton|ge-proton"):
+    """Set the Proton version, the launch options and no overlay for the game. A Proton the user chose stays."""
+    def edit_tool(pairs):
+        mapping = section(pairs, "InstallConfigStore", "Software", "Valve", "Steam", "CompatToolMapping", app)
+        if not re.match(keep, get(mapping, "name"), re.I):
+            put(mapping, "name", tool)
+            put(mapping, "config", "")
+            put(mapping, "priority", "250")
+
+    def edit_options(pairs):
+        game = section(pairs, "UserLocalConfigStore", "Software", "Valve", "Steam", "apps", app)
+        put(game, "LaunchOptions", options_with(command, get(game, "LaunchOptions")))
+        put(game, "OverlayAppEnable", "0")
+
+    def edit():
+        return [change(STEAM / "config/config.vdf", edit_tool), change(account(), edit_options)]
+
+    try:
+        # While Steam runs, this only tells whether something is missing.
+        if any(edit()) and running():
+            stop()
+            edit()
+    except ValueError as problem:
+        raise Stop(str(problem)) from None
+
+
+def libraries():
+    found = [STEAM]
+    try:
+        text = (STEAM / "steamapps/libraryfolders.vdf").read_text(errors="replace")
+        found += [Path(one.replace("\\\\", "\\")) for one in re.findall(r'"path"\s+"([^"]+)"', text)]
+    except OSError:
+        pass
+    return [one / "steamapps" for one in found]
+
+
+def manifest(app):
+    """The game's steamapps folder and Steam's record of the game, or None."""
+    for apps in libraries():
+        try:
+            return apps, section(parse((apps / f"appmanifest_{app}.acf").read_text(errors="replace")), "AppState")
+        except (OSError, ValueError):
+            continue
+    return None
+
+
+def request(app, folder):
+    """Have Steam download the game when it starts, without its question where to put it."""
+    if manifest(app):
+        return
+    stop()
+    apps = STEAM / "steamapps"
+    apps.mkdir(parents=True, exist_ok=True)
+    (apps / f"appmanifest_{app}.acf").write_text(dump([["AppState", [
+        ["appid", app], ["Universe", "1"], ["installdir", folder], ["StateFlags", "1026"]]]]))
+
+
+def blocks(path):
+    try:
+        return path.lstat().st_blocks * 512
+    except OSError:  # Steam has moved it to the game
+        return 0
+
+
+def wait(app, missing, rounds=24):
+    """Wait for the download. missing is what to say when Steam does not begin it."""
+    if not running():
+        start("-silent")
+    said = None
+    quiet = 0
+    while True:
+        found = manifest(app)
+        if found and get(found[1], "StateFlags") == "4":
+            return found[0]
+        total = int(get(found[1], "BytesToStage") or 0) if found else 0
+        # Steam updates its own count only now and then. The files already have their full size, so count their blocks.
+        done = sum(blocks(path) for path in (found[0] / "downloading" / app).rglob("*")) if total else 0
+        percent = min(done * 100 // total // 10 * 10, 100) if total else None
+        if percent is not None and percent != said:
+            print(f"Steam downloads the game, {total / 1e9:.0f} GB: {percent} percent.", flush=True)
+            said = percent
+        quiet = 0 if total else quiet + 1
+        if quiet == rounds:
+            print(missing, flush=True)
+        time.sleep(5)
+
+
+def active(app, more=""):
+    """Whether Steam runs something for the game. It starts all of it under a program called reaper."""
+    return subprocess.run(["pgrep", "-u", str(os.getuid()), "-f", f"SteamLaunch AppId={app} {more}"], stdout=subprocess.DEVNULL).returncode == 0
+
+
+def finish_install(app):
+    """Steam runs the game's install script after the download, and cannot start the game before that has ended."""
+    quiet = 0
+    for _ in range(150):
+        quiet = 0 if active(app, "Install=1") else quiet + 1
+        if quiet == 5:
+            return
+        time.sleep(2)
+    raise Stop("Steam does not finish the installation of the game. Restart the computer, then open this again.")
+
+
+def first_start(app):
+    """Start the game until Proton has made its Windows folder, then end it."""
+    apps, _ = manifest(app)
+    prefix = apps / f"compatdata/{app}"
+    ready = prefix / "pfx/drive_c/windows/system32/kernel32.dll"
+    if not ready.exists():
+        print("Steam starts the game once, to prepare it. It is closed again by itself.", flush=True)
+        start("-applaunch", app)
+        for _ in range(450):
+            time.sleep(2)
+            if ready.exists() and (prefix / "version").exists():
+                break
+        else:
+            raise Stop("Steam did not start the game. Look in Steam for a question, answer it, then open this again.")
+        time.sleep(20)  # Proton still finishes the folder
+    # The reaper that Steam starts every game under ends with everything in it.
+    subprocess.run(["pkill", "-u", str(os.getuid()), "-f", f"SteamLaunch AppId={app} "], check=False)
+    for _ in range(30):
+        if not active(app):
+            return
+        time.sleep(1)
+    raise Stop("The game does not close. Press Stop in Steam, then open this again.")
+
+
+def main(step, app="", tool="", command="", folder=""):
+    """The steps for programs that are shell scripts."""
+    if step == "defaults":
+        defaults()
+    elif step == "install":
+        sign_in()
+        request(app, folder)
+        wait(app, "Steam has not begun the download yet. If this stays so, check in Steam that your account owns the game.")
+        finish_install(app)
+    elif step == "stop":
+        stop()
+    elif step == "configure":
+        configure(app, tool, command, re.escape(tool) + "$")
+    elif step == "first-start":
+        first_start(app)
+
+
+if __name__ == "__main__":
+    try:
+        main(*sys.argv[1:])
+    except (Stop, OSError) as problem:
+        sys.exit(str(problem))

@@ -316,7 +316,7 @@ fi
 exit 0
 """
     package("serrebios-desktop", "1", "SerrebiOS desktop tools and cloud integration",
-            "util-linux-core systemd-udev python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign getlinda-linda serrebi-web-search serrebi-teamtalk serrebi-reloq-c serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv serrebi-caster >= 0.6.0 serrebi-scrcpy uxplay android-tools nodejs-npm uv curl tar",
+            "util-linux-core systemd-udev python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign getlinda-linda serrebi-web-search serrebi-teamtalk serrebi-reloq-c serrebios-steam-access serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv serrebi-caster >= 0.6.0 serrebi-scrcpy uxplay android-tools nodejs-npm uv curl tar",
             "\n".join(files), scriptlets)
 
 
@@ -875,6 +875,8 @@ def sourceapps():
     pins = json.loads(Path("sourceapps.json").read_text())
     for one in (fenrir, fastroute, whisper, fauxdacious, openevv, vantage, umu, forza):
         attempt(one.__name__, one, fetch, wrapper, pins)
+    attempt("steam", steam)
+    attempt("civ5", civ5)
 
 
 def fenrir(fetch, wrapper, pins):
@@ -970,6 +972,43 @@ def umu(fetch, wrapper, pins):
     shutil.rmtree(work)
 
 
+def steam_game(name, source, title, comment, then=";"):
+    """Put the command that sets up a game from Steam, and its menu entry, into the package."""
+    command = root / "usr/bin" / name
+    command.parent.mkdir(parents=True, exist_ok=True)
+    command.write_text((Path(__file__).parent / source).read_text())
+    command.chmod(0o755)
+    # The sleep: a screen reader reads new text only once the window has the focus.
+    entry = root / f"usr/share/applications/{name}.desktop"
+    entry.parent.mkdir(parents=True, exist_ok=True)
+    entry.write_text(f"""[Desktop Entry]
+Type=Application
+Name={title}
+Comment={comment}
+Exec=sh -c 'sleep 2; {name} {then} read -p "Press Enter to close this window." answer'
+Terminal=true
+Icon=applications-games
+Categories=Game;
+""")
+
+
+def steam():
+    # Not serrebios-steam: package() would make that provide "steam", and DNF could take it for Steam itself.
+    for path, source in (("usr/local/bin/steam", "steam.sh"), ("usr/libexec/serrebios-steam/steam_game.py", "steam_game.py")):
+        (root / path).parent.mkdir(parents=True)
+        (root / path).write_text((Path(__file__).parent / source).read_text())
+        (root / path).chmod(0o755)
+    package("serrebios-steam-access", "1", "Steam accessibility - Lets screen readers read Steam and its Windows games",
+            "python3 grep procps-ng", "/usr/local/bin/steam\n/usr/libexec/serrebios-steam")
+
+
+def civ5():
+    # The command downloads the mod from its newest release when run. The window stays only after an error.
+    steam_game("civ5-access", "civ5-access.py", "Civilization V Access", "Install and play Civilization V from Steam with speech", "||")
+    package("serrebios-civ5-access", "1", "Civilization V Access - Installs and plays the Steam game Civilization V with speech",
+            "python3 procps-ng libnotify serrebios-steam-access", "/usr/bin/civ5-access\n/usr/share/applications/civ5-access.desktop")
+
+
 def forza(fetch, wrapper, pins):
     url, sha, version = pins["forza"]
     work = fetch("forza", url, sha)
@@ -998,26 +1037,11 @@ def forza(fetch, wrapper, pins):
     bundle, = (name for name in assets if name.endswith(".tar.zst"))
     (share / "downloads").write_text(f"{archive['sha256']}  {archive['filename']}\n{assets[bundle]}  {bundle}\n")
     (share / "release-url").write_text(f"https://github.com/volcmen/forza-motorsport-linux/releases/download/{one['tag_name']}\n")
-    command = root / "usr/bin/forza-motorsport"
-    command.parent.mkdir(parents=True)
-    command.write_text((Path(__file__).parent / "forza-motorsport.sh").read_text())
-    command.chmod(0o755)
-    # The sleep: a screen reader reads new text only once the window has the focus.
-    entry = root / "usr/share/applications/forza-motorsport-setup.desktop"
-    entry.parent.mkdir(parents=True)
-    entry.write_text("""[Desktop Entry]
-Type=Application
-Name=Forza Motorsport Setup
-Comment=Set up Forza Motorsport from Steam
-Exec=sh -c 'sleep 2; forza-motorsport; echo; read -p "Press Enter to close this window." answer'
-Terminal=true
-Icon=applications-games
-Categories=Game;
-""")
+    steam_game("forza-motorsport", "forza-motorsport.sh", "Forza Motorsport Setup", "Set up Forza Motorsport from Steam")
     package("serrebios-forza-motorsport", version, "Forza Motorsport setup - Plays the Steam game Forza Motorsport, app 2440510",
-            "python3 git curl jq tar zstd file findutils procps-ng util-linux xclip xdg-user-dirs systemd gtk3 gtk4 libadwaita SDL3 webkit2gtk4.1 "
+            "serrebios-steam-access python3 git curl jq tar zstd file findutils procps-ng util-linux xdg-user-dirs systemd gtk3 gtk4 libadwaita SDL3 webkit2gtk4.1 "
             "openssl3-libs dbus-libs (gnome-keyring or kf6-kwallet)",
-            "/usr/share/forza-motorsport-linux\n/usr/bin/forza-motorsport\n/usr/share/applications/forza-motorsport-setup.desktop")
+            "/usr/share/forza-motorsport-linux\n/usr/bin/forza-motorsport\n/usr/share/applications/forza-motorsport.desktop")
     shutil.rmtree(work)
 
 

@@ -183,5 +183,122 @@ class Check(unittest.TestCase):
             self.assertEqual([p.name[:12] for p in Path("out/x86_64").iterdir()], ["mason-fastgh"])
 
 
+class Civ5(unittest.TestCase):
+    """The game's own files must survive the mod, in every order of setup, repair and removal."""
+
+    def setUp(self):
+        import steam_game
+        spec = importlib.util.spec_from_file_location("civ5_access", Path(__file__).parent / "civ5-access.py")
+        self.civ5 = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.civ5)
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.steam = Path(folder.name)
+        apps = self.steam / "steamapps"
+        self.apps = apps
+        self.game = apps / "common/Civ 5"
+        # Other case than the mod's archives use.
+        self.stock = {"lua51_Win32.dll": b"stock lua", "assets/dlc/Expansion2/CvGameCore_Expansion2.dll": b"stock engine",
+                      "assets/dlc/Expansion2/Civ5XP2_Opening_Movie_en_US.wmv": b"stock film", "CivilizationV.exe": b"game"}
+        self.put(self.stock)
+        self.documents = apps / "compatdata/8930/pfx/drive_c/users/steamuser/Documents/My Games/Sid Meier's Civilization 5"
+        (self.documents / "cache").mkdir(parents=True)
+        (self.documents / "cache/old.db").touch()
+        (apps / "appmanifest_8930.acf").write_text('"AppState"\n{\n"StateFlags"\t"4"\n"installdir"\t"Civ 5"\n}')
+        self.version = "1"
+        for patch in (mock.patch.object(steam_game, "STEAM", self.steam), mock.patch.object(self.civ5, "fetch", self.fetch), mock.patch.object(self.civ5, "running", lambda: False),
+                      contextlib.redirect_stdout(io.StringIO())):
+            patch.__enter__()
+            self.addCleanup(patch.__exit__, None, None, None)
+
+    def put(self, files):
+        for name, data in files.items():
+            (self.game / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.game / name).write_bytes(data)
+
+    def fetch(self, url, path, digest=None):
+        mod = {"core-blind": {"CivVAccess_2.Civ5Pkg": b"mod " + self.version.encode(), "UI\\FrontEnd\\Menu.lua": b"menu"}, "engine": {"CvGameCore_Expansion2.dll": b"CivVAccess"},
+               "runtime": {"lua51_Win32.dll": b"lua51_original.dll", "Tolk.dll": b"tolk"},
+               "cinematics": {"Civ5XP2_Opening_Movie_en_US.wmv": b"described", "Civ5XP2_Opening_Movie_de_DE.wma": b"described"}}
+        if digest is None:
+            Path(path).write_text(json.dumps({"manifestVersion": 2, "version": self.version, "artifacts": [
+                {"id": name, "file": name, "sha256": "x"} for name in mod]}))
+        else:
+            with zipfile.ZipFile(path, "w") as file:
+                for name, data in mod[url.rsplit("/", 1)[1]].items():
+                    info = zipfile.ZipInfo("x")
+                    info.filename = name  # ZipInfo itself would change the backslashes on Windows
+                    file.writestr(info, data)
+
+    def files(self):
+        return {path.relative_to(self.game).as_posix(): path.read_bytes() for path in self.game.rglob("*") if path.is_file()}
+
+    def test_install_repair_update_and_remove(self):
+        game, documents = self.civ5.folders(self.apps)
+        self.assertEqual((game, documents), (self.game, self.documents))
+        self.civ5.install(game, documents)
+        files = self.files()
+        self.assertNotIn("Assets", [path.name for path in self.game.iterdir()])
+        self.assertEqual(files["lua51_original.dll"], b"stock lua")
+        self.assertEqual(files["assets/dlc/DLC_CivVAccess/UI/FrontEnd/Menu.lua"], b"menu")
+        self.assertEqual(files["assets/dlc/Expansion2/CvGameCore_Expansion2.dll"], b"CivVAccess")
+        self.assertEqual(list((self.documents / "cache").iterdir()), [])
+        # Steam verified the files, and then a new version of the mod comes.
+        self.put(self.stock)
+        self.civ5.install(game, documents)
+        self.assertEqual(self.files(), files)
+        self.version = "2"
+        self.civ5.install(game, documents)
+        self.assertEqual(self.files()["assets/dlc/DLC_CivVAccess/CivVAccess_2.Civ5Pkg"], b"mod 2")
+        self.civ5.remove(game, documents)
+        self.assertEqual(self.files(), self.stock)
+
+    def test_refuses_what_it_cannot_undo(self):
+        for name, data in (("lua51_Win32.dll", b"lua51_original.dll"), ("assets/dlc/VPUI/file", b"")):
+            self.put({name: data})
+            before = self.files()
+            with self.assertRaises(self.civ5.Stop):
+                self.civ5.install(self.game, self.documents)
+            self.assertEqual(self.files(), before)
+            self.put(self.stock)
+
+    def test_native_game(self):
+        (self.game / "lua51_Win32.dll").unlink()
+        with self.assertRaisesRegex(self.civ5.Stop, "Windows version"):
+            self.civ5.check(self.game)
+
+
+class SteamSettings(unittest.TestCase):
+    def test_changes_only_the_game(self):
+        import steam_game as steam
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(steam, "STEAM", Path(folder)), \
+                mock.patch.object(steam, "running", lambda: False):
+            config, local = Path(folder, "config/config.vdf"), Path(folder, "userdata/5/config/localconfig.vdf")
+            for path, top in ((config, "InstallConfigStore"), (local, "UserLocalConfigStore")):
+                path.parent.mkdir(parents=True)
+                path.write_text(steam.dump([[top, [["a", r'say \"x\" C:\\'], ["software", [["Valve", [["Steam", [["b", ""]]]]]]], ["a", "2"]]]]))
+            before = steam.parse(local.read_text())
+            steam.configure("8930", "proton_experimental", "civ5-access run")
+            saved = config.read_text(), local.read_text()
+            self.assertIn('"name"\t\t"proton_experimental"', saved[0])
+            self.assertIn('"LaunchOptions"\t\t"civ5-access run %command%"', saved[1])
+            after = steam.parse(saved[1])
+            self.assertEqual([len(after[0][1]), after[0][1][0], after[0][1][2]], [3, before[0][1][0], before[0][1][2]])
+            steam.configure("8930", "proton_experimental", "civ5-access run")
+            self.assertEqual((config.read_text(), local.read_text()), saved)
+
+    def test_keeps_the_users_launch_options(self):
+        import steam_game as steam
+        self.assertEqual(steam.options_with("x run", "A=1 %command% -b"), "A=1 x run %command% -b")
+        self.assertEqual(steam.options_with("x run", "-b"), "x run %command% -b")
+
+    def test_refuses_damaged_settings(self):
+        import steam_game as steam
+        for text in ('"a" {', '"a" "b" }', '"a"', '"a" "b'):
+            with self.assertRaises(ValueError):
+                steam.parse(text)
+
+
+
 if __name__ == "__main__":
     unittest.main()
