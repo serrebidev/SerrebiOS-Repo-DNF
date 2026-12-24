@@ -43,5 +43,10 @@
     "https://github.com/Open-Wine-Components/umu-launcher.git",
     "fce2b8215a8c61b899b6a6bf69138f222085bf6f",
     "20261207"
+  ],
+  "forza": [
+    "https://github.com/volcmen/forza-motorsport-linux.git",
+    "713ecb4d63b506ad18ee852a43f30f754773fa47",
+    "20261223"
   ]
 }

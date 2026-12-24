@@ -851,7 +851,7 @@ def sona():
 def sourceapps():
     import json
 
-    # Fenrir, FastRoute, Whisper, Fauxdacious, OpenEVV, Vantage and umu publish no usable
+    # Fenrir, FastRoute, Whisper, Fauxdacious, OpenEVV, Vantage, umu and forza publish no usable
     # releases, so sourceapps.py pins commits and this builds them the way
     # SerrebiOS's source-app-update and fauxdacious-update did, into the
     # same /opt layouts. The image carries no compiler for them any more.
@@ -873,7 +873,7 @@ def sourceapps():
         path.chmod(0o755)
 
     pins = json.loads(Path("sourceapps.json").read_text())
-    for one in (fenrir, fastroute, whisper, fauxdacious, openevv, vantage, umu):
+    for one in (fenrir, fastroute, whisper, fauxdacious, openevv, vantage, umu, forza):
         attempt(one.__name__, one, fetch, wrapper, pins)
 
 
@@ -967,6 +967,57 @@ def umu(fetch, wrapper, pins):
     package("serrebios-umu-launcher", version, "umu-launcher - Runs Windows games with Proton, without Steam",
             f"python(abi) = {python} python3-xlib python3-pyzstd python3-urllib3 python3-cbor2 python3-xxhash python3-truststore file findutils procps-ng\n"
             "Obsoletes: umu-launcher", "\n".join(files))
+    shutil.rmtree(work)
+
+
+def forza(fetch, wrapper, pins):
+    url, sha, version = pins["forza"]
+    work = fetch("forza", url, sha)
+    share = root / "usr/share/forza-motorsport-linux"
+    share.mkdir(parents=True)
+    for name in (".gitignore", "LICENSE", "LICENSES", "README.md", "bin", "config", "forza_bootstrap", "manifests", "scripts"):
+        (shutil.copytree if (work / name).is_dir() else shutil.copy2)(work / name, share / name)
+    # It refuses every system but Arch and SteamOS. The programs it brings run on Fedora 45 with these packages.
+    setup = share / "forza_bootstrap/composed_setup.py"
+    code, count = re.subn(r'not in \{"arch", "steamos"\}', 'not in {"arch", "steamos", "fedora"}', setup.read_text())
+    assert count == 1, "the check for Arch and SteamOS has changed"
+    setup.write_text(code)
+    # The published release with the very Proton that this commit's manifest names. Without one, users could not install it.
+    archive = json.loads((work / "manifests/composed-v2.json").read_text())["archive"]
+    request = urllib.request.Request("https://api.github.com/repos/volcmen/forza-motorsport-linux/releases?per_page=30")
+    if os.environ.get("GH_TOKEN"):
+        request.add_header("Authorization", "Bearer " + os.environ["GH_TOKEN"])
+    with urllib.request.urlopen(request, timeout=60) as answer:
+        releases = json.load(answer)
+    for one in releases:
+        assets = {asset["name"]: (asset["digest"] or "").removeprefix("sha256:") for asset in one["assets"]}
+        if assets.get(archive["filename"]) == archive["sha256"]:
+            break
+    else:
+        raise ValueError(f"no release has the {archive['filename']} of this commit")
+    bundle, = (name for name in assets if name.endswith(".tar.zst"))
+    (share / "downloads").write_text(f"{archive['sha256']}  {archive['filename']}\n{assets[bundle]}  {bundle}\n")
+    (share / "release-url").write_text(f"https://github.com/volcmen/forza-motorsport-linux/releases/download/{one['tag_name']}\n")
+    command = root / "usr/bin/forza-motorsport"
+    command.parent.mkdir(parents=True)
+    command.write_text((Path(__file__).parent / "forza-motorsport.sh").read_text())
+    command.chmod(0o755)
+    # The sleep: a screen reader reads new text only once the window has the focus.
+    entry = root / "usr/share/applications/forza-motorsport-setup.desktop"
+    entry.parent.mkdir(parents=True)
+    entry.write_text("""[Desktop Entry]
+Type=Application
+Name=Forza Motorsport Setup
+Comment=Set up Forza Motorsport from Steam
+Exec=sh -c 'sleep 2; forza-motorsport; echo; read -p "Press Enter to close this window." answer'
+Terminal=true
+Icon=applications-games
+Categories=Game;
+""")
+    package("serrebios-forza-motorsport", version, "Forza Motorsport setup - Plays the Steam game Forza Motorsport, app 2440510",
+            "python3 git curl jq tar zstd file findutils procps-ng util-linux xclip xdg-user-dirs systemd gtk3 gtk4 libadwaita SDL3 webkit2gtk4.1 "
+            "openssl3-libs dbus-libs (gnome-keyring or kf6-kwallet)",
+            "/usr/share/forza-motorsport-linux\n/usr/bin/forza-motorsport\n/usr/share/applications/forza-motorsport-setup.desktop")
     shutil.rmtree(work)
 
 
