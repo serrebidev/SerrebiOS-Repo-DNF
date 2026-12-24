@@ -279,8 +279,11 @@ if [ -f /usr/share/selinux/packages/serrebios-brltty.cil ] && command -v semodul
     semodule -n -i /usr/share/selinux/packages/serrebios-brltty.cil || true
 fi
 if [ -f /etc/nix/nix.conf ]; then
-    grep -qx 'keep-outputs = true' /etc/nix/nix.conf || echo 'keep-outputs = true' >>/etc/nix/nix.conf || true
-    grep -qx 'keep-derivations = true' /etc/nix/nix.conf || echo 'keep-derivations = true' >>/etc/nix/nix.conf || true
+    # Linda is no longer built here, so what that needed can go. Once: someone may set these again.
+    if [ ! -e /var/lib/serrebios/linda-package ]; then
+        sed -i '/^keep-outputs = true$/d; /^keep-derivations = true$/d' /etc/nix/nix.conf &&
+        mkdir -p /var/lib/serrebios && touch /var/lib/serrebios/linda-package
+    fi
 fi
 command -v dconf >/dev/null && dconf update || true
 %posttrans
@@ -313,7 +316,7 @@ fi
 exit 0
 """
     package("serrebios-desktop", "1", "SerrebiOS desktop tools and cloud integration",
-            "util-linux-core systemd-udev python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign serrebi-web-search serrebi-teamtalk serrebi-reloq-c serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv serrebi-caster >= 0.6.0 serrebi-scrcpy uxplay android-tools nodejs-npm uv curl tar",
+            "util-linux-core systemd-udev python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign getlinda-linda serrebi-web-search serrebi-teamtalk serrebi-reloq-c serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv serrebi-caster >= 0.6.0 serrebi-scrcpy uxplay android-tools nodejs-npm uv curl tar",
             "\n".join(files), scriptlets)
 
 
