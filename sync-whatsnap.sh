@@ -24,9 +24,9 @@ merge() {
     esac
 }
 merge linux-port "the Linux pull request"
-# Once a day is enough for upstream: each release restarts whatSnap for everyone.
+# At most once an hour for upstream: each release restarts whatSnap for everyone.
 last=$(gh api "$fork/commits/$branch" --jq .commit.committer.date)
-if [ $(($(date +%s) - $(date -d "$last" +%s))) -gt 72000 ]; then
+if [ $(($(date +%s) - $(date -d "$last" +%s))) -gt 3600 ]; then
     merge "$(gh api repos/aryanchoudharypro/whatSnap/commits/master --jq .sha)" "upstream's master"
 fi
 run=$(gh run list --repo serrebidev/whatSnap --workflow linux.yml --branch "$branch" --status completed --limit 1 \
