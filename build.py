@@ -678,6 +678,24 @@ def helpers():
     dest.chmod(0o755)
     package("serrebi-hearthstone-stage", "1", "Hearthstone Battle.net prefix staging helper",
             "wine winetricks curl", "/usr/local/bin/serrebi-hearthstone-stage")
+    # Google Drive through Fedora's rclone. The client file holds the
+    # SerrebiOS desktop OAuth client, which is meant to be distributed; no
+    # user's token is ever packaged, each user authorizes their own Drive
+    # when they run the setup command. The mount streams files on demand.
+    dest = root / "usr/local/bin/serrebi-rclone-gdrive-setup"
+    dest.parent.mkdir(parents=True)
+    shutil.copyfile("rclone-gdrive-setup.sh", dest)
+    dest.chmod(0o755)
+    share = root / "usr/share/serrebi-rclone-gdrive"
+    share.mkdir(parents=True)
+    shutil.copyfile("rclone-gdrive-client.conf", share / "client.conf")
+    unit = root / "usr/lib/systemd/user/serrebi-rclone-gdrive.service"
+    unit.parent.mkdir(parents=True)
+    shutil.copyfile("serrebi-rclone-gdrive.service", unit)
+    package("serrebi-rclone-gdrive", "1", "Google Drive through rclone, files on demand",
+            "rclone fuse3",
+            "/usr/local/bin/serrebi-rclone-gdrive-setup\n/usr/share/serrebi-rclone-gdrive\n"
+            "/usr/lib/systemd/user/serrebi-rclone-gdrive.service")
     # Metapackage: no payload, its Requires are the package.
     root.mkdir(parents=True, exist_ok=True)
     package("serrebi-hearthstone-deps", "1", "Hearthstone dependencies",

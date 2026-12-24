@@ -28,6 +28,7 @@ serrebi-installthecli      InstallTheCli AI command line tool installer
 serrebi-iptv-classic       Accessible IPTV Client Classic, requires RPM Fusion Free
 serrebi-orca-remote        Orca Remote, import /usr/share/serrebi-orca-remote/remote.orca-ext in Orca
 serrebi-plexible           Plexible Plex client
+serrebi-rclone-gdrive      Google Drive through rclone, files on demand, run serrebi-rclone-gdrive-setup
 serrebi-reloq-c            ReLoq C speech synthesizer for Speech Dispatcher and Linda
 serrebi-scrcpy             scrcpy, shows and controls an Android phone
 serrebi-serrebitorrent     SerrebiTorrent BitTorrent client
