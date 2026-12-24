@@ -42,7 +42,6 @@ UNITED_SETUP = """#!/bin/bash
 set -euo pipefail
 
 MC_VERSION=@MINECRAFT@
-FABRIC_INSTALLER=1.1.2
 SHARE=/usr/share/serrebi-united-minecraft
 MC_DIR="${MINECRAFT_DIR:-$HOME/.minecraft}"
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/serrebi-united-minecraft"
@@ -63,6 +62,8 @@ case "${1:-}" in
         if [ ! -f "$MC_DIR/launcher_profiles.json" ]; then
             printf '{"profiles":{},"version":3}\\n' > "$MC_DIR/launcher_profiles.json"
         fi
+        FABRIC_INSTALLER=$(curl -fsSL --retry 3 https://meta.fabricmc.net/v2/versions/installer |
+            python3 -c 'import json, sys; print(next(v["version"] for v in json.load(sys.stdin) if v["stable"]))')
         installer="$CACHE/fabric-installer-$FABRIC_INSTALLER.jar"
         fetch "https://maven.fabricmc.net/net/fabricmc/fabric-installer/$FABRIC_INSTALLER/fabric-installer-$FABRIC_INSTALLER.jar" "$installer"
         java -jar "$installer" client -dir "$MC_DIR" -mcversion "$MC_VERSION"
