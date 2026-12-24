@@ -5,6 +5,7 @@ Linda is a Nix program of about 440 parts. Nix's public cache has nearly all of 
 others, and serrebios-linda-install fetches the rest. Does nothing while the published package is from the same commit.
 """
 import json
+import shutil
 import subprocess
 import sys
 import time
@@ -13,10 +14,13 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+# The workflow keeps this folder for the next build.
+PARTS = Path("linda-parts").resolve()
+
 
 def nix(script, output):
     subprocess.run(["docker", "run", "--rm", "--privileged", "-v", "linda-nix:/nix", "-v", f"{output}:/out",
-                    "nixos/nix:latest", "sh", "-euc", script], check=True)
+                    "-v", f"{PARTS}:/parts:ro", "nixos/nix:latest", "sh", "-euc", script], check=True)
 
 
 def in_cache(path):
@@ -46,10 +50,19 @@ def main(output):
         print("Linda has not changed")
         return
     output.mkdir(parents=True, exist_ok=True)
+    PARTS.mkdir(exist_ok=True)
+    last = PARTS / "last.closure"
+    if (PARTS / "linda.closure.zst").exists():
+        # Nix uses a part again only if nothing it is made from has changed. Without these it builds every part.
+        subprocess.run(["zstd", "-q", "-d", "-f", str(PARTS / "linda.closure.zst"), "-o", str(last)])
     # Linda's tests expect the user that Nix's sandbox gives them; the sandbox needs --privileged.
     nix(f"""printf 'experimental-features = nix-command flakes\\nsandbox = true\\nmax-jobs = auto\\n' >>/etc/nix/nix.conf
+if [ -e /parts/last.closure ]; then
+    nix-store --realise $(cat /parts/needs) >/dev/null && nix-store --import </parts/last.closure >/dev/null || echo "Building every part"
+fi
 nix build --no-link --print-out-paths {url.replace("https://github.com/", "github:")}/{sha} >/out/path
 for part in $(nix-store -qR $(cat /out/path)); do echo $part $(nix-store -q --references $part); done >/out/references""", output)
+    last.unlink(missing_ok=True)
     references = {}
     for line in (output / "references").read_text().splitlines():
         part, *others = line.split()
@@ -62,6 +75,8 @@ for part in $(nix-store -qR $(cat /out/path)); do echo $part $(nix-store -q --re
     (output / "own").write_text("".join(path + "\n" for path in own))
     nix("nix-store --export $(cat /out/own) >/out/linda.closure", output)
     subprocess.run(["zstd", "-q", "-19", "-T0", "--rm", "-f", str(output / "linda.closure")], check=True)
+    for name in ("needs", "linda.closure.zst"):
+        shutil.copyfile(output / name, PARTS / name)
     (output / "key").write_text(sha + "\n")
     print(f"{len(own)} of {len(references)} parts are Linda's own,",
           (output / "linda.closure.zst").stat().st_size >> 20, "MiB compressed")

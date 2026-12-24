@@ -19,6 +19,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      # The parts of the last build. Nix uses one only if nothing it is made from has changed.
+      - uses: actions/cache@v6
+        with:
+          path: linda-parts
+          key: linda-${{ github.run_id }}
+          restore-keys: linda-
       - name: Build Linda
         env:
           GH_TOKEN: ${{ github.token }}
