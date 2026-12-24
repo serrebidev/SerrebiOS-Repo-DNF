@@ -1,4 +1,5 @@
 """Set up Steam and its games without Steam's windows: the overlay, the Proton version, the launch options, the download."""
+import json
 import os
 import re
 import shutil
@@ -89,10 +90,24 @@ def change(path, edit):
     return True
 
 
+PROCESS = "^[^ ]*/(steamrt64|ubuntu12_32)/steam( |$)"
+
+
 def running():
     """Whether Steam runs. Not by its name alone, because serrebios-steam's own starter has the same name."""
-    return subprocess.run(["pgrep", "-u", str(os.getuid()), "-f", "^[^ ]*/(steamrt64|ubuntu12_32)/steam( |$)"],
+    return subprocess.run(["pgrep", "-u", str(os.getuid()), "-f", PROCESS],
                           stdout=subprocess.DEVNULL).returncode == 0
+
+
+def without_linda():
+    """Whether Linda runs, but Steam was started without her. Its Windows games would be silent then."""
+    try:
+        bridge = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"), "linda/wine-bridge.json")
+        os.kill(json.loads(bridge.read_text())["pid"], 0)
+        steam = subprocess.run(["pgrep", "-o", "-u", str(os.getuid()), "-f", PROCESS], capture_output=True, text=True).stdout.split()
+        return bool(steam) and b"PROTON_REMOTE_DEBUG_CMD=" not in Path(f"/proc/{steam[0]}/environ").read_bytes()
+    except (OSError, ValueError, KeyError):
+        return False
 
 
 def account():
@@ -126,6 +141,8 @@ def sign_in():
         print("Steam is not installed yet. To install it, your computer asks for your password.", flush=True)
         if subprocess.run(["sudo", "dnf5", "--refresh", "install", "-y", "steam"]).returncode:
             raise Stop("Steam was not installed. Open this again to repeat it.")
+    if without_linda():
+        stop()
     if account():
         return
     print("Steam opens. The first start takes a few minutes. Sign in there with the account that owns the game, then wait.", flush=True)
@@ -144,6 +161,10 @@ def defaults():
     def edit(pairs):
         put(section(pairs, "UserLocalConfigStore", "system"), "EnableGameOverlay", "0")
 
+    # Steam's own setting to start with the computer uses Fedora's command, without the screen reader.
+    login = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config", "autostart/steam.desktop")
+    if login.is_file() and "Exec=/usr/bin/steam" in login.read_text():
+        login.write_text(login.read_text().replace("Exec=/usr/bin/steam", "Exec=/usr/local/bin/steam"))
     for path in STEAM.glob("userdata/*/config/localconfig.vdf"):
         done = path.with_name("serrebios-defaults")
         if not done.exists():
@@ -209,12 +230,16 @@ def manifest(app):
     return None
 
 
-def request(app, folder):
-    """Have Steam download the game when it starts, without its question where to put it."""
+def request(app, folder, gigabytes):
+    """Have Steam download the game when it starts, without its question where to put it: the first of its folders with room."""
     if manifest(app):
         return
+    free = {apps: shutil.disk_usage(apps.parent).free / 1e9 for apps in libraries() if apps.parent.is_dir()}
+    apps = next((one for one in free if free[one] >= gigabytes), None)
+    if not apps:
+        raise Stop(f"The game needs {gigabytes} GB of free space, and there are {max(free.values()):.0f} GB. "
+                   "Make room, or add a folder on another disk in Steam's settings under Storage. Then open this again.")
     stop()
-    apps = STEAM / "steamapps"
     apps.mkdir(parents=True, exist_ok=True)
     (apps / f"appmanifest_{app}.acf").write_text(dump([["AppState", [
         ["appid", app], ["Universe", "1"], ["installdir", folder], ["StateFlags", "1026"]]]]))
@@ -290,13 +315,13 @@ def first_start(app):
     raise Stop("The game does not close. Press Stop in Steam, then open this again.")
 
 
-def main(step, app="", tool="", command="", folder=""):
+def main(step, app="", tool="", command="", folder="", gigabytes="0"):
     """The steps for programs that are shell scripts."""
     if step == "defaults":
         defaults()
     elif step == "install":
         sign_in()
-        request(app, folder)
+        request(app, folder, int(gigabytes))
         wait(app, "Steam has not begun the download yet. If this stays so, check in Steam that your account owns the game.")
         finish_install(app)
     elif step == "stop":

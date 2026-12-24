@@ -12,7 +12,7 @@ gaming_services=https://apps.microsoft.com/detail/9mwpm2cqnlhn
 developer_kit=https://www.nuget.org/packages/Microsoft.GDK.Windows
 xodus=$HOME/.local/libexec/xodus-forza/xodus-cli
 # steam STEP: do a step in Steam, see the end of steam_game.py.
-steam() { python3 /usr/libexec/serrebios-steam/steam_game.py "$1" 2440510 GE-Proton11-3-FM "forza-motorsport run" "Forza Motorsport"; }
+steam() { python3 /usr/libexec/serrebios-steam/steam_game.py "$1" 2440510 GE-Proton11-3-FM "forza-motorsport run" "Forza Motorsport" 180; }
 
 say() { printf '%s\n' "$@"; }
 die() {
@@ -184,6 +184,8 @@ finish() {
 
 login() {
 	[[ -x $xodus ]] || die "Forza Motorsport is not set up yet."
+	# After hours of downloading, the player may be in another window.
+	notify-send -a "Forza Motorsport" "Forza Motorsport needs you" "Sign in to Xbox in the setup window." 2>/dev/null
 	say "First your computer asks for your password, to read its hardware number. Xbox registers the computer with it." \
 		"Then a window opens for signing in with your Microsoft account."
 	"$xodus" login
@@ -206,7 +208,7 @@ setup() {
 	state=$(phase)
 	if [[ $state == NOT_STARTED || $state == ROLLED_BACK ]]; then
 		say "This installs Forza Motorsport from your Steam account and starts it. Linux support is an experimental project by volunteers, and not every computer can run the game." \
-			"You need the game in Steam and a Microsoft account. The game is about 145 GB, and the setup needs 45 GB more."
+			"You need the game in Steam and a Microsoft account. The game is about 145 GB, and the setup needs 45 GB more. The download can take hours. The computer stays awake meanwhile."
 		ask "Continue?" || exit 0
 	fi
 	# Before the download of the game, which is very large. The steps that are done have used the file already.

@@ -199,7 +199,7 @@ def setup():
         raise Stop("This needs an installed system, not the live session.")
     steam_game.sign_in()
     steam_game.configure(APP, "proton_experimental", "civ5-access run")
-    steam_game.request(APP, "Sid Meier's Civilization V")
+    steam_game.request(APP, "Sid Meier's Civilization V", 20)
     apps = steam_game.wait(APP, "Steam has not begun the download yet. If this stays so, check in Steam that your account owns Civilization V.")
     game, documents = folders(apps)
     check(game)

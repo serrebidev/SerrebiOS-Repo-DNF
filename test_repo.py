@@ -269,6 +269,34 @@ class Civ5(unittest.TestCase):
 
 
 class SteamSettings(unittest.TestCase):
+    def test_download_goes_where_there_is_room(self):
+        import steam_game as steam
+        with tempfile.TemporaryDirectory() as folder:
+            small, large = Path(folder, "small"), Path(folder, "large")
+            for one in (small, large):
+                one.mkdir()
+            free = {small: 5e9, large: 200e9}
+            with mock.patch.object(steam, "STEAM", small), mock.patch.object(steam, "stop"), \
+                    mock.patch.object(steam, "libraries", lambda: [small / "steamapps", large / "steamapps"]), \
+                    mock.patch.object(steam.shutil, "disk_usage", lambda path: mock.Mock(free=free[path])):
+                with self.assertRaisesRegex(steam.Stop, "needs 300 GB.* 200 GB"):
+                    steam.request("8930", "Game", 300)
+                self.assertFalse(list(Path(folder).glob("*/steamapps")))
+                steam.request("8930", "Game", 100)
+                self.assertTrue((large / "steamapps/appmanifest_8930.acf").exists())
+                self.assertFalse((small / "steamapps").exists())
+
+    def test_start_at_login_uses_our_command(self):
+        import steam_game as steam
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(steam, "STEAM", Path(folder)), \
+                mock.patch.dict(steam.os.environ, {"XDG_CONFIG_HOME": folder}):
+            entry = Path(folder, "autostart/steam.desktop")
+            entry.parent.mkdir()
+            entry.write_text("Exec=/usr/bin/steam -silent %U\n")
+            steam.defaults()
+            steam.defaults()
+            self.assertEqual(entry.read_text(), "Exec=/usr/local/bin/steam -silent %U\n")
+
     def test_changes_only_the_game(self):
         import steam_game as steam
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(steam, "STEAM", Path(folder)), \
