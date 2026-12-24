@@ -208,6 +208,10 @@ def configure(app, tool, command, keep=r"proton|ge-proton"):
         game = section(pairs, "UserLocalConfigStore", "Software", "Valve", "Steam", "apps", app)
         put(game, "LaunchOptions", options_with(command, get(game, "LaunchOptions")))
         put(game, "OverlayAppEnable", "0")
+        # Controllers work in Forza Motorsport only without Steam Input, says forza-motorsport-linux. A choice of the user stays.
+        own = section(pairs, "UserLocalConfigStore", "apps", app) if app == "2440510" else None
+        if own is not None and not get(own, "UseSteamControllerConfig"):
+            put(own, "UseSteamControllerConfig", "0")
 
     def edit():
         return [change(STEAM / "config/config.vdf", edit_tool), change(account(), edit_options)]

@@ -353,6 +353,14 @@ class SteamSettings(unittest.TestCase):
             self.assertEqual([len(after[0][1]), after[0][1][0], after[0][1][2]], [3, before[0][1][0], before[0][1][2]])
             steam.configure("8930", "proton_experimental", "civ5-access run")
             self.assertEqual((config.read_text(), local.read_text()), saved)
+            self.assertNotIn("UseSteamControllerConfig", saved[1])
+            forza = "2440510", "GE-Proton11-3-FM", "forza-motorsport run"
+            steam.configure(*forza)
+            own = steam.section(steam.parse(local.read_text()), "UserLocalConfigStore", "apps", "2440510")
+            self.assertEqual(own, [["UseSteamControllerConfig", "0"]])
+            local.write_text(local.read_text().replace('"UseSteamControllerConfig"\t\t"0"', '"UseSteamControllerConfig"\t\t"2"'))
+            steam.configure(*forza)
+            self.assertIn('"UseSteamControllerConfig"\t\t"2"', local.read_text())
 
     def test_keeps_the_users_launch_options(self):
         import steam_game as steam
