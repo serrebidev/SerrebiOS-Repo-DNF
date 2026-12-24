@@ -316,7 +316,7 @@ fi
 exit 0
 """
     package("serrebios-desktop", "1", "SerrebiOS desktop tools and cloud integration",
-            "util-linux-core systemd-udev python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign getlinda-linda serrebi-web-search serrebi-teamtalk serrebi-reloq-c serrebios-steam-access serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv serrebi-caster >= 0.6.0 serrebi-scrcpy uxplay android-tools nodejs-npm uv curl tar",
+            "util-linux-core systemd-udev python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign getlinda-linda serrebi-web-search serrebi-teamtalk serrebi-reloq-c serrebios-steam-access serrebios-ocrdesktop serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv serrebi-caster >= 0.6.0 serrebi-scrcpy uxplay android-tools nodejs-npm uv curl tar",
             "\n".join(files), scriptlets)
 
 
@@ -851,7 +851,7 @@ def sona():
 def sourceapps():
     import json
 
-    # Fenrir, FastRoute, Whisper, Fauxdacious, OpenEVV, Vantage, umu and forza publish no usable
+    # Fenrir, FastRoute, Whisper, Fauxdacious, OpenEVV, Vantage, umu, forza and OCRdesktop publish no usable
     # releases, so sourceapps.py pins commits and this builds them the way
     # SerrebiOS's source-app-update and fauxdacious-update did, into the
     # same /opt layouts. The image carries no compiler for them any more.
@@ -873,7 +873,7 @@ def sourceapps():
         path.chmod(0o755)
 
     pins = json.loads(Path("sourceapps.json").read_text())
-    for one in (fenrir, fastroute, whisper, fauxdacious, openevv, vantage, umu, forza):
+    for one in (fenrir, fastroute, whisper, fauxdacious, openevv, vantage, umu, forza, ocrdesktop):
         attempt(one.__name__, one, fetch, wrapper, pins)
     attempt("steam", steam)
     attempt("civ5", civ5)
@@ -971,6 +971,30 @@ def umu(fetch, wrapper, pins):
     package("serrebios-umu-launcher", version, "umu-launcher - Runs Windows games with Proton, without Steam",
             f"python(abi) = {python} python3-xlib python3-pyzstd python3-urllib3 python3-cbor2 python3-xxhash python3-truststore file findutils procps-ng\n"
             "Obsoletes: umu-launcher", "\n".join(files))
+    shutil.rmtree(work)
+
+
+def ocrdesktop(fetch, wrapper, pins):
+    url, sha, version = pins["ocrdesktop"]
+    work = fetch("ocrdesktop", url, sha)
+    command = root / "usr/bin/ocrdesktop"
+    command.parent.mkdir(parents=True)
+    # Fedora's Python, so that one from pip or uv cannot take its place.
+    command.write_text((work / "src/ocrdesktop/main.py").read_text().replace("#!/usr/bin/env python3", "#!/usr/bin/python3", 1))
+    command.chmod(0o755)
+    entry = root / "usr/share/applications/ocrdesktop.desktop"
+    entry.parent.mkdir(parents=True)
+    entry.write_text("""[Desktop Entry]
+Type=Application
+Name=OCRdesktop
+Comment=Read the text in the picture of a window
+Exec=ocrdesktop
+Icon=scanner
+Categories=Utility;Accessibility;
+""")
+    package("serrebios-ocrdesktop", version, "OCRdesktop - Reads the text in the picture of a window",
+            "python3 python3-gobject python3-pyatspi python3-pillow python3-pytesseract tesseract tesseract-langpack-eng gtk3 libwnck3",
+            "/usr/bin/ocrdesktop\n/usr/share/applications/ocrdesktop.desktop")
     shutil.rmtree(work)
 
 

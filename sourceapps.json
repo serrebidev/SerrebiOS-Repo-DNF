@@ -48,5 +48,10 @@
     "https://github.com/volcmen/forza-motorsport-linux.git",
     "713ecb4d63b506ad18ee852a43f30f754773fa47",
     "20261223"
+  ],
+  "ocrdesktop": [
+    "https://github.com/chrys87/ocrdesktop.git",
+    "a36c602a9d533e3e503f9ce9e004168c6dbd0392",
+    "20260319"
   ]
 }
