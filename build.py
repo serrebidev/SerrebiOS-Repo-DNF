@@ -852,7 +852,7 @@ def sourceapps():
     import json
 
     # Fenrir, FastRoute, Whisper, Fauxdacious, OpenEVV, Vantage, umu, forza and OCRdesktop publish no usable
-    # releases, so sourceapps.py pins commits and this builds them the way
+    # releases, and AntiMicroX's has bugs that our pull request fixes, so sourceapps.py pins commits and this builds them the way
     # SerrebiOS's source-app-update and fauxdacious-update did, into the
     # same /opt layouts. The image carries no compiler for them any more.
     def fetch(app, url, sha):
@@ -873,7 +873,7 @@ def sourceapps():
         path.chmod(0o755)
 
     pins = json.loads(Path("sourceapps.json").read_text())
-    for one in (fenrir, fastroute, whisper, fauxdacious, openevv, vantage, umu, forza, ocrdesktop):
+    for one in (fenrir, fastroute, whisper, fauxdacious, openevv, vantage, umu, forza, ocrdesktop, antimicrox):
         attempt(one.__name__, one, fetch, wrapper, pins)
     attempt("steam", steam)
     attempt("civ5", civ5)
@@ -995,6 +995,22 @@ Categories=Utility;Accessibility;
     package("serrebios-ocrdesktop", version, "OCRdesktop - Reads the text in the picture of a window",
             "python3 python3-gobject python3-pyatspi python3-pillow python3-pytesseract tesseract tesseract-langpack-eng gtk3 libwnck3",
             "/usr/bin/ocrdesktop\n/usr/share/applications/ocrdesktop.desktop")
+    shutil.rmtree(work)
+
+
+def antimicrox(fetch, wrapper, pins):
+    url, sha, version, *_ = pins["antimicrox"]
+    work = fetch("antimicrox", url, sha)
+    subprocess.run(["cmake", "-G", "Ninja", "-B", "build", "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_INSTALL_PREFIX=/usr"], cwd=work, check=True)
+    subprocess.run(["cmake", "--build", "build"], cwd=work, check=True, env=dated(version))
+    subprocess.run(["cmake", "--install", "build"], cwd=work, check=True, env={**os.environ, "DESTDIR": str(root)})
+    subprocess.run(["strip", "-s", "-R", ".note.gnu.build-id", str(root / "usr/bin/antimicrox")], check=True)
+    files = sorted("/" + str(path.relative_to(root)) for path in root.rglob("*") if not path.is_dir())
+    qt = subprocess.check_output(["rpm", "-q", "--qf", "%{version}", "qt6-qtbase"], text=True).rsplit(".", 1)[0]  # 6.12, whose functions it uses
+    # Obsoletes: Fedora's package has the same files.
+    package("serrebios-antimicrox", version, "AntiMicroX - Plays keyboard games with a gamepad",
+            f"qt6-qtbase-gui >= {qt} libSDL2-2.0.so.0()(64bit) libglvnd-glx libglvnd-opengl libX11 libXi libXtst hicolor-icon-theme\n"
+            "Obsoletes: antimicrox", "\n".join(files))
     shutil.rmtree(work)
 
 

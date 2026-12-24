@@ -53,5 +53,11 @@
     "https://github.com/chrys87/ocrdesktop.git",
     "a36c602a9d533e3e503f9ce9e004168c6dbd0392",
     "20260319"
+  ],
+  "antimicrox": [
+    "https://github.com/AntiMicroX/antimicrox.git",
+    "710327b06b4c5f59418c347b922a18b017e2a032",
+    "20261224",
+    1440
   ]
 }
