@@ -879,6 +879,7 @@ def sourceapps():
     attempt("civ5", civ5)
     attempt("sfv", sfv)
     attempt("shadow_rine", shadow_rine)
+    attempt("mtg_arena", mtg_arena)
 
 
 def fenrir(fetch, wrapper, pins):
@@ -1073,6 +1074,13 @@ def shadow_rine():
     steam_game("shadow-rine", "shadow-rine.sh", "Shadow Rine", "Install and play the audio game Shadow Rine in English")
     package("serrebios-shadow-rine", "1", "Shadow Rine - Installs and plays the audio game in English",
             f"serrebios-umu-launcher serrebios-steam-access {STEAM_FILES} procps-ng", "/usr/bin/shadow-rine\n/usr/share/applications/shadow-rine.desktop")
+
+
+def mtg_arena():
+    # The command downloads the game from Wizards of the Coast and the mod from its releases when run.
+    steam_game("mtg-arena", "mtg-arena.sh", "Magic: The Gathering Arena", "Install and play the card game MTG Arena with speech, using Accessible Arena")
+    package("serrebios-mtg-arena", "1", "Magic: The Gathering Arena - Installs and plays the card game with speech",
+            f"wine curl python3 tar gzip procps-ng util-linux-core serrebios-steam-access {STEAM_FILES}", "/usr/bin/mtg-arena\n/usr/share/applications/mtg-arena.desktop")
 
 
 def forza(fetch, wrapper, pins):

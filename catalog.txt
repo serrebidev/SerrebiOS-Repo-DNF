@@ -44,6 +44,7 @@ serrebios-ocrdesktop       OCRdesktop, reads the text in the picture of a window
 serrebios-openevv          OpenEVV Eloquence voices for Speech Dispatcher and Wine
 serrebios-sfv-access       Street Fighter V from Steam with speech, installs the game and the Street Fighter V Access mod
 serrebios-shadow-rine      Shadow Rine, an audio game, installed in English with speech
+serrebios-mtg-arena        Magic: The Gathering Arena with speech, installs the free game and the Accessible Arena mod
 serrebios-steam-access     Steam accessibility, for Steam itself and its Windows games
 serrebios-umu-launcher     umu-launcher, runs Windows games with Proton, without Steam
 serrebios-vantage          Lenovo Vantage battery, USB charging, fan and Fn key settings for Lenovo laptops
