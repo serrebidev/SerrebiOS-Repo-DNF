@@ -5,13 +5,14 @@ RUN printf 'minrate=300k\ntimeout=15\n' >>/etc/dnf/dnf.conf
 # then the sourceapps compilers: Go for Fenrir, CMake/Ninja for FastRoute
 # and Whisper, autotools and the Fauxdacious plugin headers (the old
 # packages-fauxdacious-build.txt list from SerrebiOS), Fenrir's native
-# libraries, FastRoute's PipeWire/FFmpeg/curl/X11/GTK headers, and the
-# Speech Dispatcher headers for OpenEVV. The SerrebiOS image itself
+# libraries, FastRoute's PipeWire/FFmpeg/curl/X11/GTK headers, the
+# Speech Dispatcher headers for OpenEVV, and Rust and Python's build tools for umu. The SerrebiOS image itself
 # carries none of this.
 RUN dnf -y install rpm-build rpm-sign createrepo_c gnupg2 diffutils binutils minisign python3 cpio git curl jq \
     dnf5-plugins nasm patchelf gcc gcc-c++ make golang cmake ninja-build meson autoconf automake libtool gettext-devel desktop-file-utils pkgconf-pkg-config \
     libevdev-devel libvterm-devel alsa-lib-devel libX11-devel \
     pipewire-devel libcurl-devel libavformat-free-devel libavcodec-free-devel libswresample-free-devel libavutil-free-devel gtk3-devel \
+    cargo scdoc python3-devel python3-build python3-installer python3-hatchling python3-hatch-vcs \
     speech-dispatcher-devel libsndfile-devel pulseaudio-libs-devel \
     'pkgconfig(sdl2)' 'pkgconfig(dbus-glib-1)' 'pkgconfig(gtk+-3.0)' 'pkgconfig(gdk-x11-3.0)' \
     'pkgconfig(gdk-pixbuf-2.0)' 'pkgconfig(glib-2.0)' 'pkgconfig(json-glib-1.0)' \

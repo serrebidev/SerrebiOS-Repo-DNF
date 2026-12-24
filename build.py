@@ -833,7 +833,7 @@ def sona():
 def sourceapps():
     import json
 
-    # Fenrir, FastRoute, Whisper, Fauxdacious, OpenEVV and Vantage publish no usable
+    # Fenrir, FastRoute, Whisper, Fauxdacious, OpenEVV, Vantage and umu publish no usable
     # releases, so sourceapps.py pins commits and this builds them the way
     # SerrebiOS's source-app-update and fauxdacious-update did, into the
     # same /opt layouts. The image carries no compiler for them any more.
@@ -855,7 +855,7 @@ def sourceapps():
         path.chmod(0o755)
 
     pins = json.loads(Path("sourceapps.json").read_text())
-    for one in (fenrir, fastroute, whisper, fauxdacious, openevv, vantage):
+    for one in (fenrir, fastroute, whisper, fauxdacious, openevv, vantage, umu):
         attempt(one.__name__, one, fetch, wrapper, pins)
 
 
@@ -923,6 +923,32 @@ def vantage(fetch, wrapper, pins):
     files = sorted("/" + str(path.relative_to(root)) for path in root.rglob("*") if path.is_file())
     package("serrebios-vantage", version, "Lenovo Vantage - Battery, USB charging, fan and Fn key settings for Lenovo laptops",
             "python3 python3-gobject gobject-introspection gtk4 libadwaita libglvnd-gles polkit NetworkManager", "\n".join(files))
+    shutil.rmtree(work)
+
+
+def umu(fetch, wrapper, pins):
+    url, sha, version = pins["umu"]
+    work = fetch("umu", url, sha)
+    site = Path(subprocess.check_output(["/usr/bin/python3", "-c", "import sysconfig; print(sysconfig.get_path('purelib', 'rpm_prefix'))"], text=True).strip())
+    subprocess.run(["./configure.sh", "--prefix=/usr", "--use-system-pyzstd", "--use-system-urllib"], cwd=work, check=True)
+    subprocess.run(["make", "all", "install", f"DESTDIR={root}", f"PYTHONDIR={site}"], cwd=work, check=True, env=dated(version))
+    delta = next((root / str(site)[1:] / "umu").glob("umu_delta*.so"))
+    # The build ID and the file times in the bytecode would make every build look like an update.
+    subprocess.run(["strip", "-s", "-R", ".note.gnu.build-id", str(delta)], check=True)
+    for cache in list(root.rglob("__pycache__")):
+        shutil.rmtree(cache)
+    subprocess.run(["/usr/bin/python3", "-m", "compileall", "-q", "--invalidation-mode", "unchecked-hash", "-s", str(root), "-p", "/", str(root)], check=True)
+    # umu-run.sh starts games so that they speak through Linda.
+    (root / "usr/libexec").mkdir(exist_ok=True)
+    (root / "usr/bin/umu-run").rename(root / "usr/libexec/umu-run")
+    (root / "usr/bin/umu-run").write_text((Path(__file__).parent / "umu-run.sh").read_text())
+    (root / "usr/bin/umu-run").chmod(0o755)
+    files = sorted("/" + str(path.relative_to(root)) for path in root.rglob("*") if not path.is_dir())
+    python = f"{sys.version_info.major}.{sys.version_info.minor}"
+    # Obsoletes: umu's own Fedora package has the same files, and some people have installed it by hand.
+    package("serrebios-umu-launcher", version, "umu-launcher - Runs Windows games with Proton, without Steam",
+            f"python(abi) = {python} python3-xlib python3-pyzstd python3-urllib3 python3-cbor2 python3-xxhash python3-truststore file findutils procps-ng\n"
+            "Obsoletes: umu-launcher", "\n".join(files))
     shutil.rmtree(work)
 
 
