@@ -9,8 +9,39 @@ on:
         required: true
 permissions:
   contents: read
+  actions: read
 jobs:
+  # On its own computer: a Linda that does not build must not hold back the others, and she fills the disk.
+  linda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # The parts of the last build. Nix uses one only if nothing it is made from has changed.
+      - uses: actions/cache@v6
+        with:
+          path: linda-parts
+          key: linda-${{ github.run_id }}
+          restore-keys: linda-
+      - name: Build Linda
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 sourceapps.py linda.json
+          python3 linda.py "$RUNNER_TEMP/linda"
+          if [ -e "$RUNNER_TEMP/linda/key" ]; then cp linda.json "$RUNNER_TEMP/linda/"; fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linda
+          path: ${{ runner.temp }}/linda/
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 7
   build:
+    needs: linda
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -39,6 +70,15 @@ jobs:
           python3 sona.py
           python3 sourceapps.py
           git -C "$SOURCE" ls-files overlay | sed 's/^overlay//' | LC_ALL=C sort >desktop-files
+      - name: Get the new Linda
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ needs.linda.result }}" != success ]; then
+            echo "getlinda-linda: BROKEN does not build" >>"$WORK/out/failed"
+          elif gh run download ${{ github.run_id }} --repo ${{ github.repository }} --name linda --dir "$WORK/github/linda"; then
+            cp "$WORK/github/linda/linda.json" .
+          fi
       - name: Check AGNow
         id: agnow
         continue-on-error: true
@@ -56,7 +96,7 @@ jobs:
         run: |
           timeout 600 docker build --progress=plain -t serrebi-dnf:45 . || docker build --progress=plain -t serrebi-dnf:45 .
           # Each group has its own container, so they can run at the same time.
-          for group in "apps" "github" "desktop webapps teamtalk helpers" "sona" "sourceapps"; do
+          for group in "apps" "github" "desktop webapps teamtalk helpers" "sona" "sourceapps" $([ ! -e "$WORK/github/linda/key" ] || echo linda); do
             {
               log="$WORK/build-${group%% *}.log"
               if ! bash build.sh $group >"$log" 2>&1; then
@@ -91,7 +131,7 @@ jobs:
             cp "$WORK/out/failed" "$WORK/result/"
             echo "failed=true" >>"$GITHUB_OUTPUT"
           fi
-          cp github.json agnow.json teamtalk.json sona.json sourceapps.json desktop-files "$WORK/out/published.json" "$WORK/result/"
+          cp github.json agnow.json teamtalk.json sona.json sourceapps.json linda.json desktop-files "$WORK/out/published.json" "$WORK/result/"
           find "$WORK/out/x86_64" -name '*.rpm' -exec cp -t "$WORK/result" {} +
           if ! git diff --quiet agnow.json; then cp "$WORK"/github/agnow-linux-*.tar.gz "$WORK/result/"; fi
           if ! git diff --quiet teamtalk.json; then cp "$WORK"/github/teamtalk-*.tgz "$WORK/result/"; fi

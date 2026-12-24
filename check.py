@@ -23,6 +23,12 @@ start() {
         file=$(readlink -f "$file")
         ldd "$file" 2>/dev/null | grep 'not found' | sed "s#^[[:space:]]*#$file needs #"
     done
+    if [ "$name" = getlinda-linda ]; then
+        # The whole installation, with the parts from Nix's cache. Without a screen Linda can only show her help.
+        /usr/libexec/serrebios-linda-install >$log 2>&1 && runuser -u tester -- env HOME=/home/tester linda --help >>$log 2>&1 ||
+            echo "Linda does not install: $(tail -n 5 $log | tr '\n' ' ')"
+        return 0
+    fi
     [ "$name" != serrebios-desktop ] || return 0  # its menu entries open programs people may not have installed
     for file in $(rpm -ql "$name" | grep '/applications/.*[.]desktop$'); do
         command=$(sed -n 's/^Exec=//p' "$file" | head -n 1 | sed 's/ %[a-zA-Z]//g')

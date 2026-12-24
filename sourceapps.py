@@ -5,6 +5,7 @@ These programs publish no usable releases, so each pin is a commit:
 YYYYMMDD. build.py's "sourceapps" target builds the RPMs from these
 commits, and the rising RPM release number makes even a same-date
 commit an upgrade. Prints CHANGED when any pin moved, SAME otherwise.
+linda.json has the same form: python3 sourceapps.py linda.json
 """
 import http.client
 import json
@@ -14,7 +15,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-pins_path = Path(__file__).with_name("sourceapps.json")
+pins_path = Path(__file__).with_name(sys.argv[1] if len(sys.argv) > 1 else "sourceapps.json")
 pins = json.loads(pins_path.read_text())
 changed = []
 
