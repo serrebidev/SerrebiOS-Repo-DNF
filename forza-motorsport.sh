@@ -1,11 +1,15 @@
 #!/usr/bin/bash
 # forza-motorsport: set up and start Forza Motorsport from Steam, with github.com/volcmen/forza-motorsport-linux.
-# Without arguments it does the next step of the setup. Steam starts the game with: forza-motorsport run %command%
+# Without arguments it does what is left of the setup and starts the game. Steam starts the game with: forza-motorsport run %command%
 set -uo pipefail
 package=/usr/share/forza-motorsport-linux
 data=${XDG_DATA_HOME:-$HOME/.local/share}/serrebios/forza-motorsport
 # The setup accepts only files that belong to the user, and must stay the same until it is removed.
 tools=$data/tools
+# Microsoft's file, kept for repeating a step.
+file=$data/xgameruntime.dll
+gaming_services=https://apps.microsoft.com/detail/9mwpm2cqnlhn
+developer_kit=https://www.nuget.org/packages/Microsoft.GDK.Windows
 xodus=$HOME/.local/libexec/xodus-forza/xodus-cli
 # steam STEP: do a step in Steam, see the end of steam_game.py.
 steam() { python3 /usr/libexec/serrebios-steam/steam_game.py "$1" 2440510 GE-Proton11-3-FM "forza-motorsport run" "Forza Motorsport"; }
@@ -23,7 +27,7 @@ composed() { "$tools/scripts/forza-composed" "$@"; }
 
 run() {
 	local line launcher
-	[[ $# -gt 0 ]] || die "Steam starts the game with this. Open Forza Motorsport Setup instead."
+	[[ $# -gt 0 ]] || die "Steam starts the game with this. Open Forza Motorsport instead."
 	# Until the setup is finished, the first start only lets Steam make its Windows folder.
 	if [[ $(phase) == READY_TO_ATTEMPT ]]; then
 		line=$("$tools/scripts/print-steam-options") || die "The setup of Forza Motorsport is damaged."
@@ -66,10 +70,6 @@ prepare() {
 	if [[ $(phase) != PREPARING ]]; then
 		rm -rf "$tools" && mkdir -p "$data" && cp -R "$package" "$tools" && commit || die "Could not write to $data."
 	fi
-	say "This sets up Forza Motorsport, app 2440510, for Steam. It is an experimental project by volunteers, and not every computer can run the game." \
-		"You need the game from Steam, a Microsoft account, and the file xgameruntime.dll from a Windows computer of your own." \
-		"This step downloads about 550 MB. It needs 12 GB of free space while it works, and 30 GB where the game is for the next step."
-	ask "Continue?" || exit 0
 	steam stop || exit
 	mkdir -p "$data/download"
 	while read -r sum name; do download "$name" "$sum"; done <"$package/downloads"
@@ -88,27 +88,90 @@ first_start() {
 
 # Windows' own copy, not the one that Wine brings.
 microsoft_file() {
-	local folders=("$HOME" "$(xdg-user-dir DOWNLOAD)" "$(xdg-user-dir DESKTOP)") file
-	mapfile -t -O 3 folders < <(findmnt -rno TARGET -t ntfs,ntfs3,fuseblk,exfat,vfat | while IFS= read -r file; do printf '%b\n' "$file" "$file/Windows/System32"; done)
-	find "${folders[@]}" -maxdepth 1 -iname xgameruntime.dll -type f -print0 2>/dev/null | while IFS= read -r -d '' file; do
-		if [[ $(file -b "$file") == PE32+* ]] && ! grep -qa "Wine builtin DLL" "$file"; then
-			printf '%s\n' "$file"
+	local one folders=("$HOME" "$(xdg-user-dir DOWNLOAD)" "$(xdg-user-dir DESKTOP)")
+	mapfile -t -O 3 folders < <(findmnt -rno TARGET -t ntfs,ntfs3,fuseblk,exfat,vfat | while IFS= read -r one; do printf '%b\n' "$one" "$one/Windows/System32"; done)
+	find "${folders[@]}" -maxdepth 1 -iname xgameruntime.dll -type f -print0 2>/dev/null | while IFS= read -r -d '' one; do
+		if [[ $(file -b "$one") == PE32+* ]] && ! grep -qa "Wine builtin DLL" "$one"; then
+			printf '%s\n' "$one"
 			break
 		fi
 	done
 }
 
-missing=("The file xgameruntime.dll is missing. Copy it from C:\\Windows\\System32 on a Windows computer of your own to your Downloads folder, then open this again."
-	"Windows has it after the Gaming Services app from the Microsoft Store is installed. Do not download it from a DLL website.")
+# windows_disks: a Windows on this computer has the file too. Its disk is opened for reading only.
+windows_disks() {
+	local disk disks
+	mapfile -t disks < <(lsblk -rnpo PATH,FSTYPE,MOUNTPOINT | awk '$2 == "ntfs" && $3 == "" {print $1}')
+	[[ ${#disks[@]} -gt 0 ]] || return 0
+	say "This computer has a Windows disk. The setup looks for the file there. Your computer may ask for your password."
+	for disk in "${disks[@]}"; do
+		udisksctl mount -b "$disk" -o ro >/dev/null 2>&1 || continue
+		keep_file
+		udisksctl unmount -b "$disk" >/dev/null 2>&1
+		[[ ! -s $file ]] || return 0
+	done
+}
+
+# keep_file: copy Microsoft's file to the setup's folder, if it is somewhere now.
+keep_file() {
+	local found size
+	found=$(microsoft_file)
+	[[ -n $found ]] || return 1
+	# It may still be copied.
+	size=$(stat -c %s "$found") && sleep 1 && [[ $(stat -c %s "$found") == "$size" ]] || return 1
+	mkdir -p "$data" && install -m600 "$found" "$file" || die "Could not copy $found."
+	say "Found the Microsoft file."
+}
+
+# explain WAY: what the player has to do, step by step.
+explain() {
+	case $1 in
+	1)
+		say "" "With a Windows computer. The page of Gaming Services opens now, so that you know what to look for." \
+			"Step 1. On the Windows computer, open this page and install Gaming Services: $gaming_services" \
+			"Step 2. There, open the folder C:\\Windows\\System32 and copy the file xgameruntime.dll to a USB stick." \
+			"Step 3. Plug the USB stick into this computer. If nothing happens, open the stick in the file manager once."
+		xdg-open "$gaming_services" >/dev/null 2>&1
+		;;
+	2)
+		say "" "With Microsoft's developer kit. Its page opens now: $developer_kit" \
+			"The license of the kit allows using it only to develop and test Windows games. Read it under License Info on the page, and decide yourself." \
+			"Nobody has tried the kit's file with this game on SerrebiOS yet." \
+			"Step 1. On the page, choose Download package. It is about 140 MB. Save it in your Downloads folder and wait until it is complete." \
+			"Step 2. Open another terminal, and paste or type this line, then press Enter:" \
+			"unzip -j \"$downloads\"/microsoft.gdk.windows.*.nupkg '*/bin/x64/xgameruntime.dll' -d \"$downloads\"" \
+			"Step 3. Come back to this window."
+		xdg-open "$developer_kit" >/dev/null 2>&1
+		;;
+	*) say "Type 1 or 2, then press Enter." && return ;;
+	esac
+	say "You do nothing else with the file. The setup finds it, says so, and goes on by itself. You can delete your copy when the game runs." \
+		"Waiting for the file. To stop, close this window. The setup continues here when you open Forza Motorsport again."
+}
+
+# get_file: the only thing that the player has to bring.
+get_file() {
+	local answer downloads
+	keep_file || [[ -s $file ]] || windows_disks
+	[[ ! -s $file ]] || return 0
+	downloads=$(xdg-user-dir DOWNLOAD)
+	say "" "The game needs one file from Microsoft that this setup may not include: xgameruntime.dll. You have to get it yourself, once." \
+		"Type 1 if you have a Windows computer." \
+		"Type 2 to get it from Microsoft's developer kit, without Windows." \
+		"Then press Enter. You hear the steps, and the web page opens." \
+		"If you have the file already, put it into your Downloads folder."
+	until keep_file; do
+		answer=
+		read -rt 3 answer
+		# Above 128 is the time limit. 1 is a closed input, where read does not wait.
+		case $? in
+		0) explain "$answer" ;;
+		1) sleep 3 ;;
+		esac
+	done
+}
 
 finish() {
-	local file=$data/xgameruntime.dll found
-	if [[ $(phase) == AWAITING_STEAM_PREFIX ]] || [[ ! -s $file ]]; then
-		found=$(microsoft_file)
-		[[ -n $found ]] || die "${missing[@]}"
-		say "Found $found."
-		install -m600 "$found" "$file" || die "Could not copy $found."
-	fi
 	# The setup looks for the password store, but does not start it.
 	busctl --user --timeout=20 call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus StartServiceByName su org.freedesktop.secrets 0 >/dev/null 2>&1
 	say "Checking and installing. This takes a few minutes."
@@ -130,16 +193,26 @@ signed_in() { grep -q '^PASS Xodus user sign-in' < <("$HOME/.local/bin/forza-doc
 
 ready() {
 	if ! signed_in; then
-		say "" "The game stops at its first picture until you have signed in to Xbox."
-		! ask "Sign in now?" || login
-		signed_in || say "You are not signed in yet. Open Forza Motorsport Setup again to sign in."
+		login
+		signed_in || die "You are not signed in to Xbox, and the game stops at its first picture without that. Open Forza Motorsport again to sign in."
 	fi
 	steam configure || exit
-	say "" "Forza Motorsport is ready. Start your screen reader first, then the game from Steam. If the first start stops while it loads your profile, start it again."
+	say "Forza Motorsport starts. If it stops while it loads your profile, open it again."
+	steam play
 }
 
 setup() {
-	case $(phase) in
+	local state
+	state=$(phase)
+	if [[ $state == NOT_STARTED || $state == ROLLED_BACK ]]; then
+		say "This installs Forza Motorsport from your Steam account and starts it. Linux support is an experimental project by volunteers, and not every computer can run the game." \
+			"You need the game in Steam and a Microsoft account. The game is about 145 GB, and the setup needs 45 GB more."
+		ask "Continue?" || exit 0
+	fi
+	# Before the download of the game, which is very large. The steps that are done have used the file already.
+	[[ $state == READY_TO_ATTEMPT || $state == INSTALLING_FINISH ]] || get_file
+	steam install || exit
+	case $state in
 	NOT_STARTED | ROLLED_BACK | PREPARING) prepare && first_start && finish && ready ;;
 	AWAITING_STEAM_PREFIX) first_start && finish && ready ;;
 	INSTALLING_FINISH) finish && ready ;;
@@ -155,9 +228,6 @@ case $command in
 run) run "$@" ;;
 setup)
 	if grep -qw rd.live.image /proc/cmdline; then die "This needs an installed system, not the live session."; fi
-	# Before the download of the game, which is very large.
-	[[ -s $data/xgameruntime.dll || -n $(microsoft_file) ]] || die "${missing[@]}"
-	steam install || exit
 	setup
 	;;
 login) login ;;

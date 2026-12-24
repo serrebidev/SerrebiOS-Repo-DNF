@@ -305,6 +305,8 @@ def main(step, app="", tool="", command="", folder=""):
         configure(app, tool, command, re.escape(tool) + "$")
     elif step == "first-start":
         first_start(app)
+    elif step == "play":
+        start("-applaunch", app)
 
 
 if __name__ == "__main__":

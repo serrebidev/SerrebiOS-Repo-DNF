@@ -1037,9 +1037,9 @@ def forza(fetch, wrapper, pins):
     bundle, = (name for name in assets if name.endswith(".tar.zst"))
     (share / "downloads").write_text(f"{archive['sha256']}  {archive['filename']}\n{assets[bundle]}  {bundle}\n")
     (share / "release-url").write_text(f"https://github.com/volcmen/forza-motorsport-linux/releases/download/{one['tag_name']}\n")
-    steam_game("forza-motorsport", "forza-motorsport.sh", "Forza Motorsport Setup", "Set up Forza Motorsport from Steam")
+    steam_game("forza-motorsport", "forza-motorsport.sh", "Forza Motorsport", "Install and play Forza Motorsport from Steam", "||")
     package("serrebios-forza-motorsport", version, "Forza Motorsport setup - Plays the Steam game Forza Motorsport, app 2440510",
-            "serrebios-steam-access python3 git curl jq tar zstd file findutils procps-ng util-linux xdg-user-dirs systemd gtk3 gtk4 libadwaita SDL3 webkit2gtk4.1 "
+            "serrebios-steam-access udisks2 unzip xdg-utils python3 git curl jq tar zstd file findutils procps-ng util-linux xdg-user-dirs systemd gtk3 gtk4 libadwaita SDL3 webkit2gtk4.1 "
             "openssl3-libs dbus-libs (gnome-keyring or kf6-kwallet)",
             "/usr/share/forza-motorsport-linux\n/usr/bin/forza-motorsport\n/usr/share/applications/forza-motorsport.desktop")
     shutil.rmtree(work)
