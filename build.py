@@ -255,7 +255,7 @@ systemd-run --user --scope --quiet --slice=session.slice -p CPUWeight=800 \
         entry.write_text(entry.read_text().replace("/usr/local/bin/linda", launcher))
     commands = {"ubuntu-install": "ubuntu", "arch-install": "archlinux", "aur-install": "archlinux",
                 "apt": "debian", "apt-get": "debian", "apt-cache": "debian", "apt-mark": "debian"}
-    tools = "claude codex muse muse-cli musecli claudio rtk freebuff firecrawl-mcp brave-mcp brave-devtools brave-devtools-mcp minecraft-launcher tty-clock"
+    tools = "claude codex muse muse-cli musecli claudio rtk freebuff firecrawl-mcp brave-mcp brave-devtools brave-devtools-mcp minecraft-launcher pcloud tty-clock"
     commands.update(dict.fromkeys(tools.split(), "serrebios-tool"))
     for command, program in commands.items():
         path = f"/usr/local/bin/{command}"

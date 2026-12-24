@@ -133,6 +133,7 @@
 /usr/local/bin/ubuntu
 /usr/local/bin/zoom-update
 /usr/local/lib/systemd/user/xdg-desktop-portal.service
+/usr/local/share/applications/appimagekit-pcloud.desktop
 /usr/local/share/applications/arch-enable.desktop
 /usr/local/share/applications/arch-terminal.desktop
 /usr/local/share/applications/audiogame-manager.desktop
