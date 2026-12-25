@@ -70,5 +70,15 @@
     "https://github.com/ashu-choudhury/NvGram.git",
     "cba18e6343aa5cadd8fba44f868a615197385ee9",
     "20261222"
+  ],
+  "portkeydrop": [
+    "https://github.com/Nick6489/PortkeyDrop.git",
+    "673448c47dbb7a083ce3f749c6563f575d3a6689",
+    "20261223"
+  ],
+  "ttradiobot": [
+    "https://github.com/Nick6489/TTRadioBot.git",
+    "50e91866045eaae93cf60e8effb39e88b1ddc8c0",
+    "20261117"
   ]
 }

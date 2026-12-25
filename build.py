@@ -899,7 +899,7 @@ def sourceapps():
         path.chmod(0o755)
 
     pins = json.loads(Path("sourceapps.json").read_text())
-    for one in (fenrir, fastroute, whisper, fauxdacious, openevv, vantage, umu, forza, ocrdesktop, antimicrox, osara, nvgram):
+    for one in (fenrir, fastroute, whisper, fauxdacious, openevv, vantage, umu, forza, ocrdesktop, antimicrox, osara, nvgram, portkeydrop, ttradiobot):
         attempt(one.__name__, one, fetch, wrapper, pins)
     attempt("steam", steam)
     attempt("civ5", civ5)
@@ -1063,6 +1063,77 @@ sys.exit(main())
     package("ashu-nvgram", version, "NVGram - Accessible Telegram client by ashu-choudhury",
             f"python(abi) = {python} python3-wxpython4 python3-gobject gtk3 glib2 portaudio speexdsp gstreamer1 gstreamer1-plugins-base "
             "gstreamer1-plugins-good /usr/bin/ffmpeg xdg-utils hicolor-icon-theme", "\n".join(files))
+    shutil.rmtree(work)
+
+
+def cargo(work, version, program):
+    """Build a Rust program with the versions that upstream has tested, and return it."""
+    (work / "rust-toolchain.toml").unlink(missing_ok=True)  # It asks for rustup's Rust, and Fedora's is as new.
+    subprocess.run(["cargo", "build", "-q", "--release", "--locked", "--bin", program], cwd=work, check=True, env=dated(version))
+    built = work / "target/release" / program
+    subprocess.run(["strip", "-s", "-R", ".note.gnu.build-id", str(built)], check=True)
+    return built
+
+
+def portkeydrop(fetch, wrapper, pins):
+    url, sha, version = pins["portkeydrop"]
+    work = fetch("portkeydrop", url, sha)
+    command = root / "usr/bin/portkeydrop"
+    command.parent.mkdir(parents=True)
+    shutil.copy2(cargo(work, version, "portkeydrop"), command)
+    icon = root / "usr/share/icons/hicolor/256x256/apps/portkeydrop.png"
+    icon.parent.mkdir(parents=True)
+    shutil.copyfile(work / "installer/appimage/portkeydrop.png", icon)
+    menu = root / "usr/share/applications/portkeydrop.desktop"
+    menu.parent.mkdir(parents=True)
+    menu.write_text((work / "installer/appimage/portkeydrop.desktop").read_text().replace("Exec=PortkeyDrop", "Exec=portkeydrop"))
+    package("nick-portkeydrop", version, "PortkeyDrop - Accessible SFTP, FTP and WebDAV file transfer by nick6489",
+            "gtk3 glib2 glibmm2.68 alsa-lib dbus-libs openssl-libs libstdc++ libSM libjpeg-turbo libtiff libpng expat libxkbcommon libwayland-client "
+            "speech-dispatcher-libs hicolor-icon-theme",
+            "\n".join("/" + str(path.relative_to(root)) for path in (command, icon, menu)))
+    shutil.rmtree(work)
+
+
+def ttradiobot(fetch, wrapper, pins):
+    url, sha, version = pins["ttradiobot"]
+    work = fetch("ttradiobot", url, sha)
+    share = root / "usr/share/ttradiobot"
+    share.mkdir(parents=True)
+    program = root / "usr/libexec/ttradiobot"
+    program.parent.mkdir(parents=True)
+    shutil.copy2(cargo(work, version, "ttradiobot"), program)
+    shutil.copyfile(work / "systemd/alsa.conf", share / "alsa.conf")
+    example = (work / "config.example.toml").read_text()
+    library = "/home/YOU/.local/lib/teamtalk/libTeamTalk5.so"
+    assert library in example
+    (share / "config.example.toml").write_text(example.replace(library, "/opt/teamtalk/client/libTeamTalk5.so"))
+    command = root / "usr/bin/ttradiobot"
+    command.parent.mkdir(parents=True)
+    command.write_text("""#!/bin/sh
+# Start the bot, or prepare its settings the first time.
+config=${1:-$HOME/.config/ttradiobot/config.toml}
+if [ ! -e "$config" ]; then
+	mkdir -p -m 700 "$(dirname "$config")" "$HOME/.local/state/ttradiobot"
+	(umask 077; sed "s#/home/YOU#$HOME#" /usr/share/ttradiobot/config.example.toml >"$config")
+	echo "Write your TeamTalk server, account and channel in $config."
+	echo "Then start the bot now and at every login with: systemctl --user enable --now ttradiobot"
+	exit 1
+fi
+export ALSA_CONFIG_PATH=/usr/share/ttradiobot/alsa.conf
+exec /usr/libexec/ttradiobot "$config"
+""")
+    command.chmod(0o755)
+    unit = root / "usr/lib/systemd/user/ttradiobot.service"
+    unit.parent.mkdir(parents=True)
+    line = "ExecStart=%h/.local/bin/ttradiobot %h/.config/ttradiobot/config.toml"
+    text = (work / "systemd/ttradiobot.service").read_text()
+    assert line in text
+    # Without settings it would only fail and start again.
+    condition = "[Unit]\nConditionPathExists=%h/.config/ttradiobot/config.toml"
+    unit.write_text(text.replace(line, "ExecStart=/usr/bin/ttradiobot").replace("[Unit]", condition, 1))
+    package("nick-ttradiobot", version, "TTRadioBot - Plays internet radio in a TeamTalk channel, by nick6489",
+            "glibc libgcc ca-certificates serrebi-teamtalk",
+            "/usr/share/ttradiobot\n/usr/libexec/ttradiobot\n/usr/bin/ttradiobot\n/usr/lib/systemd/user/ttradiobot.service")
     shutil.rmtree(work)
 
 
