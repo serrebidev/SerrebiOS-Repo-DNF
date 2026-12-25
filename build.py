@@ -852,7 +852,7 @@ def sourceapps():
     import json
 
     # Fenrir, FastRoute, Whisper, Fauxdacious, OpenEVV, Vantage, umu, forza and OCRdesktop publish no usable
-    # releases, and AntiMicroX's has bugs that our pull request fixes, so sourceapps.py pins commits and this builds them the way
+    # releases, neither does OSARA for Linux, and AntiMicroX's has bugs that our pull request fixes, so sourceapps.py pins commits and this builds them the way
     # SerrebiOS's source-app-update and fauxdacious-update did, into the
     # same /opt layouts. The image carries no compiler for them any more.
     def fetch(app, url, sha):
@@ -873,7 +873,7 @@ def sourceapps():
         path.chmod(0o755)
 
     pins = json.loads(Path("sourceapps.json").read_text())
-    for one in (fenrir, fastroute, whisper, fauxdacious, openevv, vantage, umu, forza, ocrdesktop, antimicrox):
+    for one in (fenrir, fastroute, whisper, fauxdacious, openevv, vantage, umu, forza, ocrdesktop, antimicrox, osara):
         attempt(one.__name__, one, fetch, wrapper, pins)
     attempt("steam", steam)
     attempt("civ5", civ5)
@@ -1012,6 +1012,37 @@ def antimicrox(fetch, wrapper, pins):
     package("serrebios-antimicrox", version, "AntiMicroX - Plays keyboard games with a gamepad",
             f"qt6-qtbase-gui >= {qt} libSDL2-2.0.so.0()(64bit) libglvnd-glx libglvnd-opengl libX11 libXi libXtst hicolor-icon-theme\n"
             "Obsoletes: antimicrox", "\n".join(files))
+    shutil.rmtree(work)
+
+
+def osara(fetch, wrapper, pins):
+    url, sha, version, *_ = pins["osara"]
+    work = fetch("osara", url, sha)
+    subprocess.run(["./setup.sh", "--no-deps"], cwd=work, check=True)  # the libraries that OSARA has as submodules
+    subprocess.run(["scons", f"version={version}-{sha[:8]}"], cwd=work / "osara", check=True, env=dated(version))
+    share = root / "usr/share/osara"
+    share.mkdir(parents=True)
+    plugin = root / "usr/lib64/osara/reaper_osara.so"
+    plugin.parent.mkdir(parents=True)
+    subprocess.run(["strip", "-s", "-R", ".note.gnu.build-id", "-o", str(plugin), str(work / "osara/build/reaper_osara.so")], check=True)
+    shutil.copyfile(work / "osara/config/linux/reaper-kb.ini", share / "reaper-kb.ini")
+    shutil.copyfile(work / "osara/copying.txt", share / "copying.txt")
+    shutil.copytree(work / "osara/locale", share / "locale", ignore=lambda _, names: [name for name in names if not name.endswith(".po")])
+    # REAPER looks for extensions and keys only in the user's folder. systemd puts them there at every login. The keys go
+    # there only as long as the user has none of their own.
+    links = root / "usr/share/user-tmpfiles.d/osara.conf"
+    links.parent.mkdir(parents=True)
+    links.write_text("""d %h/.config 0700
+d %h/.config/REAPER 0755
+d %h/.config/REAPER/UserPlugins 0755
+d %h/.config/REAPER/osara 0755
+L %h/.config/REAPER/UserPlugins/reaper_osara.so - - - - /usr/lib64/osara/reaper_osara.so
+L %h/.config/REAPER/osara/locale - - - - /usr/share/osara/locale
+C %h/.config/REAPER/reaper-kb.ini 0644 - - - /usr/share/osara/reaper-kb.ini
+""")
+    package("serrebios-osara", version, "OSARA - Makes the audio editor REAPER speak through the screen reader",
+            "at-spi2-atk atk glib2 speech-dispatcher-libs libstdc++ systemd",
+            "/usr/lib64/osara\n/usr/share/osara\n/usr/share/user-tmpfiles.d/osara.conf")
     shutil.rmtree(work)
 
 

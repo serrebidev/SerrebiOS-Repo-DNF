@@ -59,5 +59,11 @@
     "710327b06b4c5f59418c347b922a18b017e2a032",
     "20261224",
     1440
+  ],
+  "osara": [
+    "https://github.com/churst90/osara-linux.git",
+    "ba2181cef5875d60db17ac1029aa12f4c59ce9f2",
+    "20261225",
+    4
   ]
 }
