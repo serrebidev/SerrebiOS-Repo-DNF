@@ -15,6 +15,7 @@ prefix=$(readlink -m "${WINEPREFIX:-$HOME/Games/umu/${GAMEID:-umu-default}}")
 # Wine's start.exe waits for Linda's helpers, and they wait for every program to end. So Proton never ends
 # after a game, and the next start waits for it forever. When only Wine's own programs are left in this
 # Wine folder, end that start.exe. Before that Linda would start her helpers again, and lose keys meanwhile.
+# mscorsvw.exe is .NET's service, which idles for minutes after each .NET installer.
 # shortcut: a workaround, remove it when github.com/getlinda/linda/issues/233 is fixed.
 here() {
 	[[ $(tr '\0' '\n' <"/proc/$1/environ" | sed -n 's/^WINEPREFIX=//p')/ == "$prefix"/* ]]
@@ -25,7 +26,7 @@ end_start() {
 	for process in $(pgrep -u $UID -f '[.]exe'); do
 		read -r name <"/proc/$process/comm"
 		case $name in
-		start.exe | linda_* | wineserver | services.exe | winedevice.exe | plugplay.exe | explorer.exe | svchost.exe | rpcss.exe | tabtip.exe | conhost.exe | xalia.exe | umu.exe | steam.exe) ;;
+		start.exe | linda_* | wineserver | services.exe | winedevice.exe | plugplay.exe | explorer.exe | svchost.exe | rpcss.exe | tabtip.exe | conhost.exe | mscorsvw.exe | xalia.exe | umu.exe | steam.exe) ;;
 		*) [[ $(readlink "/proc/$process/exe") != */wine* ]] || ! here "$process" || return ;;
 		esac
 	done
