@@ -899,7 +899,7 @@ def sourceapps():
         path.chmod(0o755)
 
     pins = json.loads(Path("sourceapps.json").read_text())
-    for one in (fenrir, fastroute, whisper, fauxdacious, openevv, vantage, umu, forza, ocrdesktop, antimicrox, osara):
+    for one in (fenrir, fastroute, whisper, fauxdacious, openevv, vantage, umu, forza, ocrdesktop, antimicrox, osara, nvgram):
         attempt(one.__name__, one, fetch, wrapper, pins)
     attempt("steam", steam)
     attempt("civ5", civ5)
@@ -1022,6 +1022,47 @@ Categories=Utility;Accessibility;
     package("serrebios-ocrdesktop", version, "OCRdesktop - Reads the text in the picture of a window",
             "python3 python3-gobject python3-pyatspi python3-pillow python3-pytesseract tesseract tesseract-langpack-eng gtk3 libwnck3",
             "/usr/bin/ocrdesktop\n/usr/share/applications/ocrdesktop.desktop")
+    shutil.rmtree(work)
+
+
+def nvgram(fetch, wrapper, pins):
+    url, sha, version = pins["nvgram"]
+    work = fetch("nvgram", url, sha)
+    dest = root / "opt/nvgram"
+    # The newest releases of its Python parts. wxPython is Fedora's.
+    subprocess.run(["/usr/bin/python3", "-m", "pip", "install", "-q", "--no-compile", "--no-cache-dir", "--target", str(dest), str(work)], check=True)
+    shutil.rmtree(dest / "bin", ignore_errors=True)
+    # Upstream's own builds bring these. Without them it asks people to register a program with Telegram first.
+    manifest = (work / "packaging/flatpak/in.ashuchoudhury.nvgram.yml").read_text()
+    api = {name: re.search(rf"--env={name}=(\w+)", manifest)[1] for name in ("NVGRAM_API_ID", "NVGRAM_API_HASH")}
+    start = dest / "nvgram-start"
+    start.write_text(f"""#!/usr/bin/python3
+import os
+import sys
+
+for name, value in {api}.items():
+    os.environ.setdefault(name, value)
+from nvgram import main
+
+sys.exit(main())
+""")
+    start.chmod(0o755)
+    # The file times in the bytecode would make every build look like an update.
+    subprocess.run(["/usr/bin/python3", "-m", "compileall", "-q", "--invalidation-mode", "unchecked-hash", "-s", str(root), "-p", "/", str(dest)], check=True)
+    command = root / "usr/bin/nvgram"
+    command.parent.mkdir(parents=True)
+    command.symlink_to("/opt/nvgram/nvgram-start")
+    app = "in.ashuchoudhury.nvgram"
+    files = ["/opt/nvgram", "/usr/bin/nvgram"]
+    for name, folder in ((f"{app}.desktop", "applications"), (f"{app}.svg", "icons/hicolor/scalable/apps")):
+        target = root / "usr/share" / folder / name
+        target.parent.mkdir(parents=True)
+        shutil.copyfile(work / "packaging/flatpak" / name, target)
+        files.append("/" + str(target.relative_to(root)))
+    python = f"{sys.version_info.major}.{sys.version_info.minor}"
+    package("ashu-nvgram", version, "NVGram - Accessible Telegram client by ashu-choudhury",
+            f"python(abi) = {python} python3-wxpython4 python3-gobject gtk3 glib2 portaudio speexdsp gstreamer1 gstreamer1-plugins-base "
+            "gstreamer1-plugins-good /usr/bin/ffmpeg xdg-utils hicolor-icon-theme", "\n".join(files))
     shutil.rmtree(work)
 
 

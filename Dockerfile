@@ -15,7 +15,7 @@ RUN dnf -y install rpm-build rpm-sign createrepo_c gnupg2 diffutils binutils min
     pipewire-devel libcurl-devel libavformat-free-devel libavcodec-free-devel libswresample-free-devel libavutil-free-devel gtk3-devel \
     clang python3-scons php-cli atk-devel at-spi2-atk-devel glib2-devel \
     extra-cmake-modules qt6-qttools-devel libXi-devel libXtst-devel itstool \
-    cargo scdoc python3-devel python3-build python3-installer python3-hatchling python3-hatch-vcs \
+    cargo scdoc python3-devel python3-pip python3-build python3-installer python3-hatchling python3-hatch-vcs \
     speech-dispatcher-devel libsndfile-devel pulseaudio-libs-devel \
     'pkgconfig(sdl2)' 'pkgconfig(dbus-glib-1)' 'pkgconfig(gtk+-3.0)' 'pkgconfig(gdk-x11-3.0)' \
     'pkgconfig(gdk-pixbuf-2.0)' 'pkgconfig(glib-2.0)' 'pkgconfig(json-glib-1.0)' \

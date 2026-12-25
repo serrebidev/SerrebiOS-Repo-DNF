@@ -2,7 +2,7 @@ SerrebiOS apps for Fedora 45, x86_64
 
 On SerrebiOS, open App Store, Browse, Serrebi apps and press Alt+L.
 To list packages in a terminal, run
-dnf5 repoquery --repo=serrebios 'serrebi*' 'mason-*' 'onj-*' 'trypsynth-*' 'orinks-*' 'brynify-*' 'getlinda-*' 'chase-*'
+dnf5 repoquery --repo=serrebios 'serrebi*' 'mason-*' 'onj-*' 'trypsynth-*' 'orinks-*' 'brynify-*' 'getlinda-*' 'chase-*' 'ashu-*'
 
 To install one app, substitute its package name in this example.
 sudo dnf5 install serrebi-blindback
@@ -75,6 +75,7 @@ brynify-agnow              AGNow client by Brynify for audio games that run on a
 brynify-mewpark            MewPark online amusement park to play by ear, by Brynify, needs a free account
 getlinda-linda             Linda screen reader by getlinda, from its newest source
 getlinda-linda-keyd        Linda key capture helper for Wayland by getlinda
+ashu-nvgram                NVGram accessible Telegram client by ashu-choudhury, from its newest source
 chase-sona-media-center    Sona Media Center by chasecichorz
 chase-sona-mud             Sona MUD client by chasecichorz
 chase-postroom             Postroom email client by chasecichorz
