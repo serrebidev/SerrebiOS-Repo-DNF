@@ -35,9 +35,9 @@
     "sha256:957675ff2471a32b64edc7785b714983ed96db51a55754776c4a666b661e15b0"
   ],
   "orca-remote": [
-    "v0.9.16",
+    "v0.10.2",
     "remote.orca-ext",
-    "sha256:de0881557ba58e3348fa0de68189d8ac10ca4b2d237ac141ea7b31a874bfde29"
+    "sha256:83fbfe63696bfcbbe4b83f1135556f1685a18883494dfa8934c28d2cc67f83c9"
   ],
   "Plexible": [
     "v1.42.2",
