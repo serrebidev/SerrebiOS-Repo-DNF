@@ -189,4 +189,5 @@
 /usr/share/glib-2.0/schemas/91_serrebios.gschema.override
 /usr/share/glib-2.0/schemas/99-serrebios-evolution.gschema.override
 /usr/share/selinux/packages/serrebios-brltty.cil
+/usr/share/selinux/packages/serrebios-updates.cil
 /usr/share/serrebios/tor-browser-developers.asc
