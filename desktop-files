@@ -110,6 +110,7 @@
 /usr/local/bin/serrebios-drivers
 /usr/local/bin/serrebios-enable-arch
 /usr/local/bin/serrebios-first-use
+/usr/local/bin/serrebios-games-linda
 /usr/local/bin/serrebios-greeter-speech
 /usr/local/bin/serrebios-install-image-apps
 /usr/local/bin/serrebios-install-speech
