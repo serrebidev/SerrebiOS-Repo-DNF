@@ -1,0 +1,51 @@
+diff -ruN a/libwnck/tasklist.c b/libwnck/tasklist.c
+--- a/libwnck/tasklist.c	2026-12-24 19:48:21.960122400 -0700
++++ b/libwnck/tasklist.c	2026-12-24 19:48:21.993233900 -0700
+@@ -4085,6 +4085,31 @@
+   return needs_attention != FALSE;
+ }
+ 
++/* The label shows a minimized window as [title] and one that needs attention in bold. Say both in words,
++ * and leave out the tooltip, which repeats the title. */
++static void
++wnck_task_update_accessible (WnckTask *task)
++{
++  AtkObject *accessible = gtk_widget_get_accessible (task->button);
++  char *text = wnck_task_get_text (task, FALSE, FALSE);
++  char *name;
++
++  if (text == NULL)
++    return;
++
++  name = g_strconcat (text,
++                      task->type == WNCK_TASK_WINDOW && wnck_window_is_minimized (task->window) ? ", " : "",
++                      task->type == WNCK_TASK_WINDOW && wnck_window_is_minimized (task->window) ? _("minimized") : "",
++                      wnck_task_get_needs_attention (task) ? ", " : "",
++                      wnck_task_get_needs_attention (task) ? _("needs attention") : "",
++                      NULL);
++  atk_object_set_name (accessible, name);
++  atk_object_set_description (accessible, "");
++  atk_object_set_role (accessible, ATK_ROLE_PUSH_BUTTON);
++  g_free (name);
++  g_free (text);
++}
++
+ static void
+ wnck_task_update_visible_state (WnckTask *task)
+ {
+@@ -4118,6 +4143,7 @@
+    * to do */
+   gtk_widget_set_tooltip_text (task->button, text);
+   g_free (text);
++  wnck_task_update_accessible (task);
+ 
+   gtk_widget_queue_resize (GTK_WIDGET (task->tasklist));
+ }
+@@ -4608,6 +4634,7 @@
+   text = wnck_task_get_text (task, FALSE, FALSE);
+   gtk_widget_set_tooltip_text (task->button, text);
+   g_free (text);
++  wnck_task_update_accessible (task);
+ 
+   /* Set up signals */
+   if (task->type != WNCK_TASK_STARTUP_SEQUENCE)

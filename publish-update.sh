@@ -23,7 +23,7 @@ python3 bundled.py $state/updater $state/bundled.json
 bash report-problems.sh || echo "problem report failed" >&2
 overlay=$(gh api repos/serrebidev/SerrebiOS/git/trees/main --jq '.tree[] | select(.path == "overlay") | .sha')
 [ -n "$overlay" ]
-attempt="$(date +%F) $overlay $(cat github.json agnow.json mewpark.json teamtalk.json sona.json sourceapps.json linda.json $state/bundled.json ./*.py hearthstone-stage.sh umu-run.sh forza-motorsport.sh steam.sh game-window.sh shadow-rine.sh mtg-arena.sh build.sh evolution.sh vantage-patches/* Dockerfile Dockerfile.check | sha256sum | cut -d' ' -f1)"
+attempt="$(date +%F) $overlay $(cat github.json agnow.json mewpark.json teamtalk.json sona.json sourceapps.json linda.json $state/bundled.json ./*.py hearthstone-stage.sh umu-run.sh forza-motorsport.sh steam.sh game-window.sh shadow-rine.sh mtg-arena.sh build.sh evolution.sh panel.sh panel-patches/* vantage-patches/* Dockerfile Dockerfile.check | sha256sum | cut -d' ' -f1)"
 git checkout -q github.json teamtalk.json sona.json sourceapps.json linda.json
 [ "$attempt" != "$(cat $state/last-attempt 2>/dev/null)" ] || exit 0
 echo "$attempt" >$state/last-attempt
@@ -113,6 +113,7 @@ if [ -f $state/new/published.json ]; then
             [ "$(gh api repos/$repo/commits/main --jq .sha)" = "$(git rev-parse HEAD)" ]
     fi
 fi
+python3 added.py >$state/added.txt && install -m 644 $state/added.txt $web/repodata/added.txt
 # A run fails for a broken package, which is named, or for AGNow, MewPark and TeamTalk, whose sites refuse the check now and then.
 if [ -f $state/new/published.json ]; then
     cat $state/new/failed >$state/broken 2>/dev/null || : >$state/broken

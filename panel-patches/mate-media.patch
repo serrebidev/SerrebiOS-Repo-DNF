@@ -1,0 +1,74 @@
+diff -ruN a/mate-volume-control/gvc-stream-applet-icon.c b/mate-volume-control/gvc-stream-applet-icon.c
+--- a/mate-volume-control/gvc-stream-applet-icon.c	2026-12-24 19:48:22.135524100 -0700
++++ b/mate-volume-control/gvc-stream-applet-icon.c	2026-12-24 19:48:22.164440800 -0700
+@@ -300,6 +300,37 @@
+         return gvc_channel_bar_scroll (GVC_CHANNEL_BAR (icon->priv->bar), event->direction);
+ }
+ 
++/* Up and Down change the volume, Space mutes, Enter opens Sound Preferences. */
++static gboolean
++on_applet_icon_key_press (GtkWidget           *applet_icon,
++                          GdkEventKey         *event,
++                          GvcStreamAppletIcon *icon)
++{
++        if (icon->priv->control == NULL ||
++            (event->state & gtk_accelerator_get_default_mod_mask ()) != 0)
++                return FALSE;
++
++        switch (event->keyval) {
++        case GDK_KEY_Up:
++        case GDK_KEY_KP_Up:
++                gvc_channel_bar_scroll (GVC_CHANNEL_BAR (icon->priv->bar), GDK_SCROLL_UP);
++                return TRUE;
++        case GDK_KEY_Down:
++        case GDK_KEY_KP_Down:
++                gvc_channel_bar_scroll (GVC_CHANNEL_BAR (icon->priv->bar), GDK_SCROLL_DOWN);
++                return TRUE;
++        case GDK_KEY_space:
++                gvc_stream_applet_icon_set_mute (icon, !gvc_stream_applet_icon_get_mute (icon));
++                return TRUE;
++        case GDK_KEY_Return:
++        case GDK_KEY_KP_Enter:
++                gvc_stream_applet_icon_volume_control (icon);
++                return TRUE;
++        default:
++                return FALSE;
++        }
++}
++
+ static void
+ gvc_icon_release_grab (GvcStreamAppletIcon *icon, GdkEventButton *event)
+ {
+@@ -496,6 +527,18 @@
+         gtk_widget_set_tooltip_markup (GTK_WIDGET (icon), markup);
+ 
+         g_free (markup);
++
++        AtkObject *accessible = gtk_widget_get_accessible (GTK_WIDGET (icon));
++        if (muted)
++                markup = g_strdup_printf ("%s: %s %u%%", icon->priv->display_name, _("Muted at"), volume_percent);
++        else if (flags & MATE_MIXER_STREAM_CONTROL_VOLUME_READABLE)
++                markup = g_strdup_printf ("%s: %u%%", icon->priv->display_name, volume_percent);
++        else
++                markup = g_strdup (icon->priv->display_name);
++        atk_object_set_name (accessible, markup);
++        atk_object_set_description (accessible, description ? description : "");
++
++        g_free (markup);
+ }
+ 
+ void
+@@ -763,6 +806,13 @@
+         icon->priv->image = GTK_IMAGE (gtk_image_new ());
+         gtk_container_add (GTK_CONTAINER (icon), GTK_WIDGET (icon->priv->image));
+ 
++        gtk_widget_set_can_focus (GTK_WIDGET (icon), TRUE);
++        atk_object_set_role (gtk_widget_get_accessible (GTK_WIDGET (icon)), ATK_ROLE_PUSH_BUTTON);
++        g_signal_connect (GTK_WIDGET (icon),
++                          "key-press-event",
++                          G_CALLBACK (on_applet_icon_key_press),
++                          icon);
++
+         g_signal_connect (GTK_WIDGET (icon),
+                           "button-press-event",
+                           G_CALLBACK (on_applet_icon_button_press),

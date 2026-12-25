@@ -98,11 +98,12 @@ def main(output):
             if verdict.startswith("ALREADY"):  # no worse than what users have, so do not hold it back
                 continue
             broken.append(name)
-    # Only now: the checks above install packages that need each other. Evolution's only work as one set.
-    evolution = any(name.startswith("evolution") for name in broken)
+    # Only now: the checks above install packages that need each other. Evolution's and the panel's only work as one set.
+    sets = ("evolution", "mate-panel")
+    held = tuple(one for one in sets if any(name.startswith(one) for name in broken))
     for rpm in rpms:
         name = rpm.name.rsplit("-", 2)[0]
-        if name in broken or evolution and name.startswith("evolution"):
+        if name in broken or name.startswith(held):
             rpm.unlink()
             after.pop(name, None)
             if name in before:

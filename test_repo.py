@@ -163,16 +163,23 @@ class Coverage(unittest.TestCase):
             self.assertFalse(coverage.is_linux(name), name)
 
 
+class Added(unittest.TestCase):
+    def test_an_update_does_not_make_an_old_package_new(self):
+        import added
+        log = '@2026-12-19\n@@ -0,0 +1,2 @@\n+{\n+  "a": "1 x",\n@2026-12-22\n+  "b": "1 x",\n@2026-12-24\n-  "a": "1 x",\n+  "a": "2 y",\n'
+        self.assertEqual(added.added(log), [("b", "2026-12-22"), ("a", "2026-12-19")])
+
+
 class Check(unittest.TestCase):
     def test_linda_packages_only_what_the_nix_cache_does_not_have(self):
         references = {"glibc": [], "espeak": ["glibc"], "python": ["glibc"], "linda": ["espeak", "python"]}
         cached = {"glibc": True, "espeak": False, "python": True, "linda": False}
         self.assertEqual(linda.split(references, cached), (["espeak", "linda"], ["glibc", "python"]))
 
-    def test_evolution_is_held_back_as_one_set(self):
-        names = ["evolution", "evolution-data-server", "evolution-ews", "mason-fastgh"]
+    def test_evolution_and_the_panel_are_held_back_as_sets(self):
+        names = ["evolution", "evolution-data-server", "evolution-ews", "mason-fastgh", "mate-panel", "mate-panel-libs"]
         with tempfile.TemporaryDirectory() as folder, contextlib.chdir(folder), contextlib.redirect_stdout(io.StringIO()), \
-                mock.patch.object(check, "check", lambda rpm: (n := rpm.name.rsplit("-", 2)[0], rpm, "BROKEN x" if n == "evolution-ews" else "OK")):
+                mock.patch.object(check, "check", lambda rpm: (n := rpm.name.rsplit("-", 2)[0], rpm, "BROKEN x" if n in ("evolution-ews", "mate-panel-libs") else "OK")):
             Path("out/x86_64").mkdir(parents=True)
             for name in names:
                 Path(f"out/x86_64/{name}-2-20270101.1.fc45.x86_64.rpm").touch()

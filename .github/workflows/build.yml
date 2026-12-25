@@ -121,6 +121,13 @@ jobs:
             fi
             echo "evolution finished after $SECONDS seconds"
           } &
+          {
+            if ! bash panel.sh "$WORK/out" >"$WORK/build-panel.log" 2>&1; then
+              tail -n 60 "$WORK/build-panel.log"
+              echo "panel: BROKEN the build stopped" >>"$WORK/out/failed"
+            fi
+            echo "panel finished after $SECONDS seconds"
+          } &
           wait
           docker run --rm -v "$PWD:/repo:ro" -v "$WORK/out:/output" serrebi-dnf:45 python3 /repo/changed.py /output
       - name: Install, upgrade and start the changed packages on a clean Fedora

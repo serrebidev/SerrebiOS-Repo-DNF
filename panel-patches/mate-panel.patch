@@ -1,0 +1,154 @@
+diff -ruN a/applets/clock/clock.c b/applets/clock/clock.c
+--- a/applets/clock/clock.c	2026-12-24 19:48:21.706777600 -0700
++++ b/applets/clock/clock.c	2026-12-24 19:48:21.740335800 -0700
+@@ -628,7 +628,9 @@
+         else
+                 gtk_label_set_text (GTK_LABEL (cd->clockw), utf8);
+ 
+-        set_atk_name_description (cd->applet, text, NULL);
++        /* The button takes the keyboard, so it has to say the time. */
++        set_atk_name_description (cd->panel_button, text, "");
++        atk_object_set_role (gtk_widget_get_accessible (cd->panel_button), ATK_ROLE_PUSH_BUTTON);
+ 
+         g_free (utf8);
+         g_free (text);
+@@ -1552,8 +1554,7 @@
+ 
+         /* Done! */
+ 
+-        set_atk_name_description (GTK_WIDGET (cd->applet), NULL,
+-                                  _("Computer Clock"));
++        set_atk_name_description (GTK_WIDGET (cd->applet), "", NULL);
+ 
+         gtk_container_add (GTK_CONTAINER (cd->applet), cd->panel_button);
+         gtk_container_set_border_width (GTK_CONTAINER (cd->applet), 0);
+diff -ruN a/applets/notification_area/main.c b/applets/notification_area/main.c
+--- a/applets/notification_area/main.c	2026-12-24 19:48:21.707894000 -0700
++++ b/applets/notification_area/main.c	2026-12-24 19:48:21.738701300 -0700
+@@ -479,7 +479,7 @@
+   gtk_widget_show (GTK_WIDGET (applet->priv->grid));
+ 
+   atko = gtk_widget_get_accessible (GTK_WIDGET (applet));
+-  atk_object_set_name (atko, _("Panel Notification Area"));
++  atk_object_set_accessible_id (atko, "notification-area");
+ 
+   mate_panel_applet_set_flags (MATE_PANEL_APPLET (applet),
+                           MATE_PANEL_APPLET_HAS_HANDLE|MATE_PANEL_APPLET_EXPAND_MINOR);
+diff -ruN a/applets/wncklet/showdesktop.c b/applets/wncklet/showdesktop.c
+--- a/applets/wncklet/showdesktop.c	2026-12-24 19:48:21.684156300 -0700
++++ b/applets/wncklet/showdesktop.c	2026-12-24 19:48:21.760861600 -0700
+@@ -447,7 +447,9 @@
+ 					g_object_unref (provider);
+ 
+ 	atk_obj = gtk_widget_get_accessible(sdd->button);
+-	atk_object_set_name (atk_obj, _("Show Desktop Button"));
++	atk_object_set_name (atk_obj, _("Show Desktop"));
++	atk_object_set_description (atk_obj, "");
++	atk_object_set_role (atk_obj, ATK_ROLE_PUSH_BUTTON);
+ 	g_signal_connect (sdd->button, "button-press-event",
+ 	                  G_CALLBACK(do_not_eat_button_press),
+ 	                  NULL);
+diff -ruN a/applets/wncklet/window-list.c b/applets/wncklet/window-list.c
+--- a/applets/wncklet/window-list.c	2026-12-24 19:48:21.693592400 -0700
++++ b/applets/wncklet/window-list.c	2026-12-24 19:48:21.749873200 -0700
+@@ -924,6 +924,12 @@
+ 		tasklist->tasklist = gtk_label_new ("[Tasklist not supported on this platform]");
+ 	}
+ 
++	/* The panel's own name says what this is. SerrebiOS's keys find it by its ID. */
++	AtkObject *accessible = gtk_widget_get_accessible (tasklist->tasklist);
++	atk_object_set_accessible_id (accessible, "window-list");
++	atk_object_set_name (accessible, "");
++	atk_object_set_description (accessible, "");
++
+ 	tasklist_apply_orientation(tasklist);
+ 
+ 	g_signal_connect (tasklist->tasklist, "destroy",
+diff -ruN a/applets/wncklet/workspace-switcher.c b/applets/wncklet/workspace-switcher.c
+--- a/applets/wncklet/workspace-switcher.c	2026-12-24 19:48:21.701981800 -0700
++++ b/applets/wncklet/workspace-switcher.c	2026-12-24 19:48:21.747775000 -0700
+@@ -394,6 +394,33 @@
+ 	pager_update(pager);
+ }
+ 
++#ifdef HAVE_X11
++static void update_accessible_name(WnckScreen* screen, gpointer unused, PagerData* pager)
++{
++	WnckWorkspace* workspace = wnck_screen_get_active_workspace(screen);
++	AtkObject* accessible;
++	char* name;
++	char* usual;
++	int number, count;
++
++	if (!workspace || !pager->pager)
++		return;
++
++	accessible = gtk_widget_get_accessible(pager->pager);
++	number = wnck_workspace_get_number(workspace) + 1;
++	count = wnck_screen_get_workspace_count(screen);
++	usual = g_strdup_printf(_("Workspace %d"), number);
++	if (g_strcmp0(usual, wnck_workspace_get_name(workspace)) == 0)
++		name = g_strdup_printf(_("Workspace %d of %d"), number, count);
++	else
++		name = g_strdup_printf(_("%s, %d of %d"), wnck_workspace_get_name(workspace), number, count);
++	g_free(usual);
++	atk_object_set_role(accessible, ATK_ROLE_LABEL);
++	atk_object_set_name(accessible, name);
++	g_free(name);
++}
++#endif /* HAVE_X11 */
++
+ static void applet_realized(MatePanelApplet* applet, PagerData* pager)
+ {
+ #ifdef HAVE_X11
+@@ -401,6 +428,10 @@
+ 	{
+ 		pager->screen = wncklet_get_screen(GTK_WIDGET(applet));
+ 		wncklet_connect_while_alive(pager->screen, "window_manager_changed", G_CALLBACK(window_manager_changed), pager, pager->applet);
++		wncklet_connect_while_alive(pager->screen, "active-workspace-changed", G_CALLBACK(update_accessible_name), pager, pager->applet);
++		wncklet_connect_while_alive(pager->screen, "workspace-created", G_CALLBACK(update_accessible_name), pager, pager->applet);
++		wncklet_connect_while_alive(pager->screen, "workspace-destroyed", G_CALLBACK(update_accessible_name), pager, pager->applet);
++		update_accessible_name(pager->screen, NULL, pager);
+ 	}
+ #endif /* HAVE_X11 */
+ 
+diff -ruN a/mate-panel/panel-menu-bar.c b/mate-panel/panel-menu-bar.c
+--- a/mate-panel/panel-menu-bar.c	2026-12-24 19:48:21.673020400 -0700
++++ b/mate-panel/panel-menu-bar.c	2026-12-24 19:48:21.769534800 -0700
+@@ -38,6 +38,7 @@
+ #include <libpanel-util/panel-launch.h>
+ #include <libpanel-util/panel-show.h>
+ 
++#include "panel-a11y.h"
+ #include "panel-util.h"
+ #include "panel-background.h"
+ #include "panel-action-button.h"
+@@ -367,6 +368,7 @@
+ 	g_signal_connect_after(menubar, "draw", G_CALLBACK(panel_menu_bar_on_draw), menubar);
+ 
+ 	gtk_widget_set_can_focus(GTK_WIDGET(menubar), TRUE);
++	panel_a11y_set_atk_name_desc(GTK_WIDGET(menubar), _("Main Menu"), NULL);
+ 
+ 	panel_widget_set_applet_expandable(panel, GTK_WIDGET(menubar), FALSE, TRUE);
+ 	panel_menu_bar_update_visibility(menubar->priv->settings, NULL, menubar);
+diff -ruN a/mate-panel/panel-toplevel.c b/mate-panel/panel-toplevel.c
+--- a/mate-panel/panel-toplevel.c	2026-12-24 19:48:21.674070900 -0700
++++ b/mate-panel/panel-toplevel.c	2026-12-24 19:48:21.764569400 -0700
+@@ -1678,7 +1678,7 @@
+ 		GTK_WIDGET (toplevel),
+ 		toplevel->priv->name ? toplevel->priv->name :
+ 				       toplevel->priv->description,
+-		toplevel->priv->description);
++		toplevel->priv->name ? "" : toplevel->priv->description);
+ }
+ 
+ static void panel_toplevel_update_attached_position(PanelToplevel* toplevel, gboolean hidden, int* x, int* y, int* w, int* h)
+@@ -4823,7 +4823,7 @@
+ 
+ 	panel_a11y_set_atk_name_desc (
+ 		GTK_WIDGET (toplevel),
+-		title, toplevel->priv->description);
++		title, toplevel->priv->name ? "" : toplevel->priv->description);
+ }
+ 
+ void
