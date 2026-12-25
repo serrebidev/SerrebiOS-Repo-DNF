@@ -340,17 +340,30 @@ def finish_install(app):
     raise Stop("Steam does not finish the installation of the game. Restart the computer, then open this again.")
 
 
-def first_start(app):
-    """Start the game until Proton has made its Windows folder, then end it."""
+# What the setup of Forza Motorsport wants from its own Proton in the game's Windows folder.
+FROM_PROTON = ("windows.gaming.input.dll", "drivers/mountmgr.sys", "xgameruntime.dll")
+
+
+def foreign(prefix, tool):
+    """The files of FROM_PROTON that are missing in the Windows folder, or come from another Proton."""
+    system, wine = prefix / "pfx/drive_c/windows/system32", STEAM / "compatibilitytools.d" / tool / "files/lib/wine/x86_64-windows"
+    return [system / name for name in FROM_PROTON if (system / name).is_symlink() or not (system / name).is_file()
+            or (system / name).read_bytes() != (wine / Path(name).name).read_bytes()]
+
+
+def first_start(app, tool):
+    """Start the game until this Proton has made its Windows folder, or taken over that of another Proton, then end it."""
     apps, _ = manifest(app)
     prefix = apps / f"compatdata/{app}"
-    ready = prefix / "pfx/drive_c/windows/system32/kernel32.dll"
-    if not ready.exists():
+    if wrong := foreign(prefix, tool):
+        # Proton copies its files again when its record is missing, but keeps a file that somebody replaced.
+        for one in (*wrong, prefix / "config_info"):
+            one.unlink(missing_ok=True)
         print("Steam starts the game once, to prepare it. It is closed again by itself.", flush=True)
         start("-applaunch", app)
         for _ in range(450):
             time.sleep(2)
-            if ready.exists() and (prefix / "version").exists():
+            if (prefix / "config_info").exists() and not foreign(prefix, tool):
                 break
         else:
             raise Stop("Steam did not start the game. Look in Steam for a question, answer it, then open this again.")
@@ -378,7 +391,7 @@ def main(step, app="", tool="", command="", folder="", gigabytes="0"):
     elif step == "configure":
         configure(app, tool, command, re.escape(tool) + "$")
     elif step == "first-start":
-        first_start(app)
+        first_start(app, tool)
     elif step == "play":
         start("-applaunch", app)
 

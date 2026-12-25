@@ -339,6 +339,32 @@ class SteamSettings(unittest.TestCase):
             steam.defaults()
             self.assertEqual(tool(), "proton_9")  # The user's choice stays.
 
+    def test_first_start_takes_over_the_folder_of_another_proton(self):
+        import steam_game as steam
+        with tempfile.TemporaryDirectory() as folder:
+            home, prefix = Path(folder), Path(folder, "steamapps/compatdata/5")
+            wine, system = home / "compatibilitytools.d/FM/files/lib/wine/x86_64-windows", prefix / "pfx/drive_c/windows/system32"
+            wine.mkdir(parents=True)
+            (system / "drivers").mkdir(parents=True)
+            for name in steam.FROM_PROTON:
+                (wine / Path(name).name).write_text("FM " + name)
+            (system / "kernel32.dll").touch()
+            (system / "xgameruntime.dll").write_text("replaced by hand")
+            (prefix / "config_info").write_text("other")
+
+            def proton(*_):
+                self.assertFalse((prefix / "config_info").exists() or (system / "xgameruntime.dll").exists())
+                for name in steam.FROM_PROTON:
+                    (system / name).write_text("FM " + name)
+                (prefix / "config_info").touch()
+            with mock.patch.object(steam, "STEAM", home), mock.patch.object(steam, "manifest", lambda _: (home / "steamapps", [])), \
+                    mock.patch.object(steam, "start", side_effect=proton) as start, mock.patch.object(steam.time, "sleep"), \
+                    mock.patch.object(steam, "active", lambda _: False), mock.patch.object(steam.subprocess, "run"), mock.patch("builtins.print"), \
+                    mock.patch.object(steam.os, "getuid", lambda: 1000, create=True):
+                steam.first_start("5", "FM")
+                steam.first_start("5", "FM")
+            start.assert_called_once()  # The second time everything is there.
+
     def test_download_goes_where_there_is_room(self):
         import steam_game as steam
         with tempfile.TemporaryDirectory() as folder:
