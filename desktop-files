@@ -62,6 +62,7 @@
 /etc/xdg/autostart/orca-autostart.desktop
 /etc/xdg/autostart/serrebios-key-announce.desktop
 /etc/xdg/autostart/serrebios-launcher.desktop
+/etc/xdg/autostart/serrebios-panel-keys.desktop
 /etc/xdg/autostart/serrebios-session-guard.desktop
 /etc/xdg/autostart/sona-bt-pair.desktop
 /etc/xdg/mate-mimeapps.list
@@ -118,6 +119,7 @@
 /usr/local/bin/serrebios-launcher
 /usr/local/bin/serrebios-linda-speech-sync
 /usr/local/bin/serrebios-notepad
+/usr/local/bin/serrebios-panel-keys
 /usr/local/bin/serrebios-programs-update
 /usr/local/bin/serrebios-rclone
 /usr/local/bin/serrebios-remove-apps
@@ -165,6 +167,7 @@
 /usr/local/share/applications/serrebios-muse.desktop
 /usr/local/share/applications/serrebios-remove-apps.desktop
 /usr/local/share/applications/serrebios-store.desktop
+/usr/local/share/applications/serrebios-super.desktop
 /usr/local/share/applications/serrebios-updates.desktop
 /usr/local/share/applications/serrebios-wifi.desktop
 /usr/local/share/applications/sona-bt-pair.desktop
