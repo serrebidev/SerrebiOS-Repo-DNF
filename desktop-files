@@ -54,6 +54,7 @@
 /etc/systemd/system/zoom-update.service
 /etc/systemd/system/zoom-update.timer
 /etc/udev/rules.d/61-serrebios-broadcom-wifi.rules
+/etc/udev/rules.d/70-serrebios-kraken.rules
 /etc/udev/rules.d/91-serrebios-cpu-power.rules
 /etc/wireplumber/wireplumber.conf.d/50-serrebios-hdmi-last.conf
 /etc/wireplumber/wireplumber.conf.d/51-serrebios-volume.conf
@@ -84,6 +85,7 @@
 /usr/lib/systemd/user-preset/80-serrebios.preset
 /usr/lib/systemd/user/serrebios-distrobox-update.service
 /usr/lib/systemd/user/serrebios-distrobox-update.timer
+/usr/lib/systemd/user/serrebios-equalizer.service
 /usr/lib/systemd/user/serrebios-linda-speech-sync.path
 /usr/lib/systemd/user/serrebios-linda-speech-sync.service
 /usr/lib/systemd/user/serrebios-programs-update.service
@@ -110,6 +112,7 @@
 /usr/local/bin/serrebios-dns
 /usr/local/bin/serrebios-drivers
 /usr/local/bin/serrebios-enable-arch
+/usr/local/bin/serrebios-equalizer
 /usr/local/bin/serrebios-first-use
 /usr/local/bin/serrebios-games-linda
 /usr/local/bin/serrebios-greeter-speech
@@ -163,6 +166,7 @@
 /usr/local/share/applications/serrebios-codex.desktop
 /usr/local/share/applications/serrebios-dns.desktop
 /usr/local/share/applications/serrebios-drivers.desktop
+/usr/local/share/applications/serrebios-equalizer.desktop
 /usr/local/share/applications/serrebios-muse-cli.desktop
 /usr/local/share/applications/serrebios-muse.desktop
 /usr/local/share/applications/serrebios-remove-apps.desktop
@@ -181,6 +185,7 @@
 /usr/local/share/serrebios/debian-export
 /usr/local/share/serrebios/debian-setup
 /usr/local/share/serrebios/image-apps
+/usr/local/share/serrebios/kemar.wav
 /usr/local/share/serrebios/ubuntu-export
 /usr/local/share/serrebios/ubuntu-setup
 /usr/share/anaconda/interactive-defaults.ks

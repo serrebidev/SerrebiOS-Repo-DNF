@@ -7,7 +7,7 @@ RUN printf 'minrate=300k\ntimeout=15\n' >>/etc/dnf/dnf.conf
 # packages-fauxdacious-build.txt list from SerrebiOS), Fenrir's native
 # libraries, FastRoute's PipeWire/FFmpeg/curl/X11/GTK headers, the
 # Speech Dispatcher headers for OpenEVV, and Rust and Python's build tools for umu, and Qt's tools
-# and the X11 input headers for AntiMicroX, and Clang, SCons, PHP and the ATK headers for OSARA, and D-Bus, OpenSSL, glibmm, session management and picture formats for PortkeyDrop. The SerrebiOS image itself
+# and the X11 input headers for AntiMicroX, and Clang, SCons, PHP and the ATK headers for OSARA, and D-Bus, OpenSSL, glibmm, hidapi for HeadsetControl, session management and picture formats for PortkeyDrop. The SerrebiOS image itself
 # carries none of this.
 RUN dnf -y install rpm-build rpm-sign createrepo_c gnupg2 diffutils binutils minisign python3 cpio git curl jq \
     dnf5-plugins nasm patchelf gcc gcc-c++ make golang cmake ninja-build meson autoconf automake libtool gettext-devel desktop-file-utils pkgconf-pkg-config \
@@ -15,7 +15,7 @@ RUN dnf -y install rpm-build rpm-sign createrepo_c gnupg2 diffutils binutils min
     pipewire-devel libcurl-devel libavformat-free-devel libavcodec-free-devel libswresample-free-devel libavutil-free-devel gtk3-devel \
     clang python3-scons php-cli atk-devel at-spi2-atk-devel glib2-devel \
     extra-cmake-modules qt6-qttools-devel libXi-devel libXtst-devel itstool \
-    cargo dbus-devel openssl-devel glibmm2.68-devel libSM-devel libjpeg-turbo-devel libtiff-devel expat-devel scdoc python3-devel python3-pip python3-build python3-installer python3-hatchling python3-hatch-vcs \
+    cargo dbus-devel openssl-devel glibmm2.68-devel libSM-devel libjpeg-turbo-devel libtiff-devel expat-devel scdoc hidapi-devel python3-devel python3-pip python3-build python3-installer python3-hatchling python3-hatch-vcs \
     speech-dispatcher-devel libsndfile-devel pulseaudio-libs-devel \
     'pkgconfig(sdl2)' 'pkgconfig(dbus-glib-1)' 'pkgconfig(gtk+-3.0)' 'pkgconfig(gdk-x11-3.0)' \
     'pkgconfig(gdk-pixbuf-2.0)' 'pkgconfig(glib-2.0)' 'pkgconfig(json-glib-1.0)' \

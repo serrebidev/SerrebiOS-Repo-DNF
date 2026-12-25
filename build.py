@@ -316,7 +316,7 @@ fi
 exit 0
 """
     package("serrebios-desktop", "1", "SerrebiOS desktop tools and cloud integration",
-            "util-linux-core systemd-udev python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign getlinda-linda serrebi-web-search serrebi-teamtalk serrebi-reloq-c serrebios-steam-access serrebios-umu-launcher serrebios-ocrdesktop serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv serrebi-caster >= 0.6.0 serrebi-scrcpy uxplay android-tools nodejs-npm uv curl tar",
+            "util-linux-core systemd-udev python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign getlinda-linda serrebi-web-search serrebi-teamtalk serrebi-reloq-c serrebios-steam-access serrebios-umu-launcher serrebios-ocrdesktop serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv serrebios-headsetcontrol python3-numpy pipewire-utils pulseaudio-utils serrebi-caster >= 0.6.0 serrebi-scrcpy uxplay android-tools nodejs-npm uv curl tar",
             "\n".join(files), scriptlets)
 
 
@@ -878,7 +878,7 @@ def sourceapps():
     import json
 
     # Fenrir, FastRoute, Whisper, Fauxdacious, OpenEVV, Vantage, umu, forza and OCRdesktop publish no usable
-    # releases, neither does OSARA for Linux, and AntiMicroX's has bugs that our pull request fixes, so sourceapps.py pins commits and this builds them the way
+    # releases, neither does OSARA for Linux, HeadsetControl learns headsets between releases, and AntiMicroX's has bugs that our pull request fixes, so sourceapps.py pins commits and this builds them the way
     # SerrebiOS's source-app-update and fauxdacious-update did, into the
     # same /opt layouts. The image carries no compiler for them any more.
     def fetch(app, url, sha):
@@ -899,7 +899,7 @@ def sourceapps():
         path.chmod(0o755)
 
     pins = json.loads(Path("sourceapps.json").read_text())
-    for one in (fenrir, fastroute, whisper, fauxdacious, openevv, vantage, umu, forza, ocrdesktop, antimicrox, osara, nvgram, portkeydrop, ttradiobot):
+    for one in (fenrir, fastroute, whisper, fauxdacious, openevv, vantage, umu, forza, ocrdesktop, antimicrox, osara, nvgram, portkeydrop, ttradiobot, headsetcontrol):
         attempt(one.__name__, one, fetch, wrapper, pins)
     attempt("steam", steam)
     attempt("civ5", civ5)
@@ -1150,6 +1150,27 @@ def antimicrox(fetch, wrapper, pins):
     package("serrebios-antimicrox", version, "AntiMicroX - Plays keyboard games with a gamepad",
             f"qt6-qtbase-gui >= {qt} libSDL2-2.0.so.0()(64bit) libglvnd-glx libglvnd-opengl libX11 libXi libXtst hicolor-icon-theme\n"
             "Obsoletes: antimicrox", "\n".join(files))
+    shutil.rmtree(work)
+
+
+def headsetcontrol(fetch, wrapper, pins):
+    url, sha, version = pins["headsetcontrol"]
+    work = fetch("headsetcontrol", url, sha)
+    subprocess.run(["cmake", "-G", "Ninja", "-B", "build", "-DCMAKE_BUILD_TYPE=Release"], cwd=work, check=True)
+    subprocess.run(["cmake", "--build", "build", "--target", "headsetcontrol"], cwd=work, check=True, env=dated(version))
+    command = root / "usr/bin/headsetcontrol"
+    command.parent.mkdir(parents=True)
+    shutil.copy2(next(path for path in (work / "build").rglob("headsetcontrol") if path.is_file()), command)
+    subprocess.run(["strip", "-s", "-R", ".note.gnu.build-id", str(command)], check=True)
+    # Lets the person at the computer reach the headsets without root.
+    rules = root / "usr/lib/udev/rules.d/70-headsets.rules"
+    rules.parent.mkdir(parents=True)
+    text = subprocess.check_output([str(command), "-u"], text=True)
+    assert 'TAG+="uaccess"' in text
+    rules.write_text(text[text.index("ACTION"):])
+    # Obsoletes: Fedora's package has the same files.
+    package("serrebios-headsetcontrol", version, "HeadsetControl - Settings of gaming headsets",
+            "hidapi glibc libstdc++\nObsoletes: headsetcontrol", "/usr/bin/headsetcontrol\n/usr/lib/udev/rules.d/70-headsets.rules")
     shutil.rmtree(work)
 
 
