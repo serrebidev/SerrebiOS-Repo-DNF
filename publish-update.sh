@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs on serrebiradio.com every 10 minutes (serrebios-dnf.timer), where the signing key lives.
 # GitHub builds the packages when an upstream app, build.py or the SerrebiOS overlay changed, and once a day for the
-# apps without a pin and AGNow. This signs the packages that changed and publishes them.
+# apps without a pin, AGNow and MewPark. This signs the packages that changed and publishes them.
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 repo=serrebidev/SerrebiOS-Repo-DNF
@@ -23,7 +23,7 @@ python3 bundled.py $state/updater $state/bundled.json
 bash report-problems.sh || echo "problem report failed" >&2
 overlay=$(gh api repos/serrebidev/SerrebiOS/git/trees/main --jq '.tree[] | select(.path == "overlay") | .sha')
 [ -n "$overlay" ]
-attempt="$(date +%F) $overlay $(cat github.json agnow.json teamtalk.json sona.json sourceapps.json linda.json $state/bundled.json ./*.py hearthstone-stage.sh umu-run.sh forza-motorsport.sh steam.sh game-window.sh shadow-rine.sh mtg-arena.sh build.sh evolution.sh vantage-patches/* Dockerfile Dockerfile.check | sha256sum | cut -d' ' -f1)"
+attempt="$(date +%F) $overlay $(cat github.json agnow.json mewpark.json teamtalk.json sona.json sourceapps.json linda.json $state/bundled.json ./*.py hearthstone-stage.sh umu-run.sh forza-motorsport.sh steam.sh game-window.sh shadow-rine.sh mtg-arena.sh build.sh evolution.sh vantage-patches/* Dockerfile Dockerfile.check | sha256sum | cut -d' ' -f1)"
 git checkout -q github.json teamtalk.json sona.json sourceapps.json linda.json
 [ "$attempt" != "$(cat $state/last-attempt 2>/dev/null)" ] || exit 0
 echo "$attempt" >$state/last-attempt
@@ -100,10 +100,10 @@ else
 fi
 
 if [ -f $state/new/published.json ]; then
-    cp $state/new/{github.json,agnow.json,teamtalk.json,sona.json,sourceapps.json,linda.json,desktop-files,published.json} .
-    # These two name the release that keeps their archive, and without packages there was none.
-    [ ${#rpms[@]} -gt 0 ] || git checkout -q agnow.json teamtalk.json
-    git add github.json agnow.json teamtalk.json sona.json sourceapps.json linda.json desktop-files published.json
+    cp $state/new/{github.json,agnow.json,mewpark.json,teamtalk.json,sona.json,sourceapps.json,linda.json,desktop-files,published.json} .
+    # These three name the release that keeps their archive, and without packages there was none.
+    [ ${#rpms[@]} -gt 0 ] || git checkout -q agnow.json mewpark.json teamtalk.json
+    git add github.json agnow.json mewpark.json teamtalk.json sona.json sourceapps.json linda.json desktop-files published.json
     if ! git diff --cached --quiet; then
         git commit -q -m "Auto-update $release"
         git pull -q --rebase origin main
@@ -113,7 +113,7 @@ if [ -f $state/new/published.json ]; then
             [ "$(gh api repos/$repo/commits/main --jq .sha)" = "$(git rev-parse HEAD)" ]
     fi
 fi
-# A run fails for a broken package, which is named, or for AGNow and TeamTalk, whose sites refuse the check now and then.
+# A run fails for a broken package, which is named, or for AGNow, MewPark and TeamTalk, whose sites refuse the check now and then.
 if [ -f $state/new/published.json ]; then
     cat $state/new/failed >$state/broken 2>/dev/null || : >$state/broken
     sed -i '/^Build packages/d' $state/sent 2>/dev/null || true

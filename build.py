@@ -374,6 +374,32 @@ def webapps():
             f"/opt/agnow\n/usr/bin/agnow\n/usr/share/applications/{menu.name}")
 
 
+def mewpark():
+    import tarfile
+
+    # Its download needs an account too, so each version is also kept with our release.
+    pin = json.loads(Path("mewpark.json").read_text())
+    version = pin["version"]
+    archive = Path("/github") / f"mewpark-linux-{version}.tar.gz"
+    download(f"https://github.com/serrebidev/SerrebiOS-Repo-DNF/releases/download/{pin['release']}/{archive.name}",
+             archive, pin["sha256"])
+    dest = root / "opt/mewpark"
+    dest.mkdir(parents=True)
+    with tarfile.open(archive) as tar:
+        tar.extractall(dest, filter="data")
+    (dest / "Mewpark").chmod(0o755)
+    link = root / "usr/bin/mewpark"
+    link.parent.mkdir(parents=True)
+    link.symlink_to("../../opt/mewpark/Mewpark")
+    menu = root / "usr/share/applications/brynify-mewpark.desktop"
+    menu.parent.mkdir(parents=True)
+    menu.write_text("[Desktop Entry]\nType=Application\nName=MewPark\nComment=Visit an amusement park and water park online, by ear\n"
+                    "Exec=/opt/mewpark/Mewpark\nCategories=Game;\n")
+    package("brynify-mewpark", version, "MewPark - Online amusement park and water park to play by ear",
+            "glibc libstdc++ glibmm2.68 libcurl pipewire-libs pulseaudio-libs speech-dispatcher speech-dispatcher-libs",
+            f"/opt/mewpark\n/usr/bin/mewpark\n/usr/share/applications/{menu.name}")
+
+
 def teamtalk():
     import json
 
@@ -1350,7 +1376,7 @@ exit 0
 """)
 
 
-for step in (desktop, webapps, teamtalk, helpers, linda):
+for step in (desktop, webapps, mewpark, teamtalk, helpers, linda):
     if step.__name__ in sys.argv:
         attempt(step.__name__, step)
 if failed:

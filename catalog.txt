@@ -72,6 +72,7 @@ orinks-saltwake            Saltwake audio watersports game by orinks
 orinks-waning              Waning audio game by orinks-games
 orinks-wickets             Wickets games by ear by orinks-games
 brynify-agnow              AGNow client by Brynify for audio games that run on a server, needs a free account
+brynify-mewpark            MewPark online amusement park to play by ear, by Brynify, needs a free account
 getlinda-linda             Linda screen reader by getlinda, from its newest source
 getlinda-linda-keyd        Linda key capture helper for Wayland by getlinda
 chase-sona-media-center    Sona Media Center by chasecichorz
