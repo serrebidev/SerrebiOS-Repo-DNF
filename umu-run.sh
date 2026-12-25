@@ -50,6 +50,9 @@ export WINEPREFIX=${WINEPREFIX:-$HOME/Games/umu/$GAMEID}
 # Linda can only prepare a Wine folder that exists.
 [[ -z $pid || -e $WINEPREFIX/drive_c/windows/system32/start.exe ]] || "$umu" ""
 
+# SerrebiOS switches this game from its Windows voice to Linda. Do it before the first start too.
+[[ -z $pid || $game != *"A Hero's Call.exe" ]] || serrebios-games-linda 2>/dev/null
+
 # Audiogame Manager replaces the file that games speak to NVDA through with one for its own speech
 # program. Linda has her own, and needs that one. Without her, put Audiogame Manager's back.
 cache=${XDG_CACHE_HOME:-$HOME/.cache}/audiogame-manager
