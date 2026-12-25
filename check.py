@@ -58,8 +58,10 @@ if ! dnf5 -y install "$new" >/tmp/new.log 2>&1; then
 fi
 [ "$(rpm -q "$name")" = "$new" ] || { echo "BROKEN $new was not chosen, $(rpm -q "$name") is installed"; exit; }
 # A file name shared with a Fedora package matters when it is new. The older ones have been fine.
+# A package that Obsoletes the Fedora one replaces it, so the two are never installed together.
 files=$(rpm -ql "$name" | sort | comm -23 - /tmp/old.files | while read -r f; do [ -d "$f" ] || printf '%s,' "$f"; done)
-[ -z "$files" ] || owners=$(dnf5 -q --repo=fedora --repo=updates --setopt=optional_metadata_types=filelists repoquery --qf '%{name}\n' --file="$files" 2>/dev/null | sort -u | tr '\n' ' ')
+[ -z "$files" ] || owners=$(dnf5 -q --repo=fedora --repo=updates --setopt=optional_metadata_types=filelists repoquery --qf '%{name}\n' --file="$files" 2>/dev/null | sort -u |
+    grep -vxFf <(rpm -q --obsoletes "$name" | cut -d ' ' -f 1) | tr '\n' ' ')
 [ -z "${owners:-}" ] || { echo "BROKEN contains files that belong to Fedora packages: $owners"; exit; }
 now=$(start)
 if [ -z "$now" ]; then echo OK
