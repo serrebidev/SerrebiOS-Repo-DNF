@@ -62,13 +62,12 @@
   ],
   "osara": [
     "https://github.com/churst90/osara-linux.git",
-    "ba2181cef5875d60db17ac1029aa12f4c59ce9f2",
-    "20261225",
-    4
+    "afe38433a8b147f13bdf83b29bbc82fcc6cb0f0d",
+    "20261225"
   ],
   "nvgram": [
     "https://github.com/ashu-choudhury/NvGram.git",
-    "f5dad3a00b5e643b817540d2818e31bcf39653c8",
+    "fc650971b01f4729442e04089e405a6ef3e95f8d",
     "20261225"
   ],
   "portkeydrop": [
