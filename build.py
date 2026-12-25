@@ -276,7 +276,7 @@ if [ -f /etc/brltty.conf ] && ! grep -q 'Auth=keyfile:/etc/brlapi.key' /etc/brlt
     echo 'api-parameters Auth=keyfile:/etc/brlapi.key+user:1000+user:lightdm+polkit' >>/etc/brltty.conf || true
 fi
 if [ -f /usr/share/selinux/packages/serrebios-brltty.cil ] && command -v semodule >/dev/null; then
-    semodule -n -i /usr/share/selinux/packages/serrebios-brltty.cil || true
+    semodule -n -i /usr/share/selinux/packages/serrebios-brltty.cil /usr/share/selinux/packages/serrebios-updates.cil || true
 fi
 if [ -f /etc/nix/nix.conf ]; then
     # Linda is no longer built here, so what that needed can go. Once: someone may set these again.
