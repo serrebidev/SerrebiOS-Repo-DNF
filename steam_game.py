@@ -167,16 +167,50 @@ def sign_in():
     raise Stop("Nobody has signed in to Steam. Open this again when you want to do that.")
 
 
+# Games whose Linux version is silent, while their Windows version speaks through the screen reader.
+WINDOWS_SPEAKS = ("245170",)  # Skullgirls 2nd Encore, with Tolk
+
+
 def defaults():
-    """Turn off the overlay in all games, once for each account. It takes Shift+Tab, and screen readers cannot read it."""
+    """Turn off the overlay in all games, once for each account. It takes Shift+Tab, and screen readers cannot read it.
+
+    Choose the Windows version of the games in WINDOWS_SPEAKS, also once, and take out a launch option that stops games.
+    """
     def edit(pairs):
         put(section(pairs, "UserLocalConfigStore", "system"), "EnableGameOverlay", "0")
+
+    def edit_options(pairs):
+        for _, game in section(pairs, "UserLocalConfigStore", "Software", "Valve", "Steam", "apps"):
+            old = get(game, "LaunchOptions") if isinstance(game, list) else ""
+            # People recommend it, but inside Steam it always fails, and serrebios-steam has connected Linda already.
+            new = re.sub(r"(?<!\S)(\S*/)?linda --wine-exec\s+", "", old).strip()
+            if new != old.strip():
+                put(game, "LaunchOptions", "" if new == "%command%" else new)
+
+    def edit_tools(pairs):
+        tools = section(pairs, "InstallConfigStore", "Software", "Valve", "Steam", "CompatToolMapping")
+        for app in WINDOWS_SPEAKS:
+            if not get(section(tools, app), "name"):
+                tools[:] = [one for one in tools if one[0] != app]
+                tools.append([app, [["name", "proton_experimental"], ["config", ""], ["priority", "250"]]])
 
     # Steam's own setting to start with the computer uses Fedora's command, without the screen reader.
     login = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config", "autostart/steam.desktop")
     if login.is_file() and "Exec=/usr/bin/steam" in login.read_text():
         login.write_text(login.read_text().replace("Exec=/usr/bin/steam", "Exec=/usr/local/bin/steam"))
+    config = STEAM / "config/config.vdf"
+    done = config.with_name("serrebios-windows-speaks")
+    try:
+        if config.exists() and (not done.exists() or done.read_text().split() != list(WINDOWS_SPEAKS)):
+            change(config, edit_tools)
+            done.write_text(" ".join(WINDOWS_SPEAKS))
+    except ValueError:
+        pass
     for path in STEAM.glob("userdata/*/config/localconfig.vdf"):
+        try:
+            change(path, edit_options)
+        except ValueError:
+            continue
         done = path.with_name("serrebios-defaults")
         if not done.exists():
             try:

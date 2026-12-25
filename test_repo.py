@@ -315,6 +315,30 @@ class StreetFighter(unittest.TestCase):
 
 
 class SteamSettings(unittest.TestCase):
+    def test_defaults_let_games_speak(self):
+        import steam_game as steam
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(steam, "STEAM", Path(folder)), \
+                mock.patch.object(steam, "running", lambda: False), mock.patch.dict("os.environ", XDG_CONFIG_HOME=folder):
+            config = Path(folder, "config/config.vdf")
+            account = Path(folder, "userdata/7/config/localconfig.vdf")
+            for path, text in ((config, '"InstallConfigStore"\n{\n}\n'), (account, """"UserLocalConfigStore" { "Software" { "Valve" { "Steam" { "apps" {
+                    "245170" { "LaunchOptions" "linda --wine-exec %command%" }
+                    "8930" { "LaunchOptions" "A=1 /usr/local/bin/linda --wine-exec %command% -x" }
+                    "20" { "LaunchOptions" "mangohud %command%" } "30" { "LastPlayed" "5" } } } } } }""")):
+                path.parent.mkdir(parents=True)
+                path.write_text(text)
+            steam.defaults()
+            games = steam.section(steam.parse(account.read_text()), "UserLocalConfigStore", "Software", "Valve", "Steam", "apps")
+            self.assertEqual([steam.get(game, "LaunchOptions") for _, game in games], ["", "A=1 %command% -x", "mangohud %command%", ""])
+
+            def tool():
+                return steam.get(steam.section(steam.parse(config.read_text()), "InstallConfigStore", "Software", "Valve", "Steam",
+                                               "CompatToolMapping", "245170"), "name")
+            self.assertEqual(tool(), "proton_experimental")
+            config.write_text(config.read_text().replace("proton_experimental", "proton_9"))
+            steam.defaults()
+            self.assertEqual(tool(), "proton_9")  # The user's choice stays.
+
     def test_download_goes_where_there_is_room(self):
         import steam_game as steam
         with tempfile.TemporaryDirectory() as folder:
