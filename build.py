@@ -1935,7 +1935,7 @@ def media_servers():
                                  ("emby", "Emby Server", "Your films, series, music and live TV on every device")):
         unit = f"serrebios-{name}"
         files = {
-            f"usr/bin/{name}": script,
+            f"usr/bin/{unit}": script,
             f"usr/lib/systemd/system/{unit}.service": f"""[Unit]
 Description=Install or update {title}
 Wants=network-online.target
@@ -1943,7 +1943,7 @@ After=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/{name} update
+ExecStart=/usr/bin/{unit} update
 """,
             f"usr/lib/systemd/system/{unit}.timer": f"""[Unit]
 Description=Update {title} every day
@@ -1957,12 +1957,12 @@ Persistent=true
 WantedBy=timers.target
 """,
             f"usr/share/applications/{unit}.desktop":
-                f"[Desktop Entry]\nType=Application\nName={title}\nComment={comment}\nExec=/usr/bin/{name}\nCategories=AudioVideo;\n",
+                f"[Desktop Entry]\nType=Application\nName={title}\nComment={comment}\nExec=/usr/bin/{unit}\nCategories=AudioVideo;\n",
         }
         for path, text in files.items():
             (root / path).parent.mkdir(parents=True, exist_ok=True)
             (root / path).write_text(text)
-        (root / f"usr/bin/{name}").chmod(0o755)
+        (root / f"usr/bin/{unit}").chmod(0o755)
         # The server cannot be installed inside this installation, so the service waits until DNF is free.
         package(unit, "1", f"{title} - Installs it from its maker and keeps it updated", "curl python3 xdg-utils libnotify systemd rpm dnf5",
                 "\n".join("/" + path for path in files), f"""
