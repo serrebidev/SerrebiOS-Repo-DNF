@@ -922,34 +922,38 @@ def sona():
             path for path in files if not path.startswith(tuple(f"{folder}/" for folder in own))]
         package(app, version, f"{summary} by chasecichorz", requires, "\n".join(f'"{path}"' for path in files))
 
-    PYTHON = "python3 python3-gobject gtk3"
+    # Each program requires what all of its features use. gobject-introspection has the xlib description GTK 3 loads,
+    # and spd-say says nothing without speech-dispatcher itself.
+    PYTHON = "python3 python3-gobject gtk3 gobject-introspection"
+    SPEECH = "speech-dispatcher speech-dispatcher-utils"
     # Programs that only need their files put in place: what they are, what they need, and where each file goes.
     PLAIN = {
-        "alt-f4-closer": ("Alt+F4 Closer - Lets Alt+F4 close the window in front", f"{PYTHON} python3-xlib gobject-introspection", {
+        "alt-f4-closer": ("Alt+F4 Closer - Lets Alt+F4 close the window in front", f"{PYTHON} {SPEECH} python3-xlib", {
             "alt-f4-closer.py": "usr/bin/alt-f4-closer", "alt-f4-closer.desktop": "usr/share/applications/alt-f4-closer.desktop"}),
         "audiovault-desktop": ("AudioVault Desktop - Accessible AudioVault catalog", f"{PYTHON} python3-beautifulsoup4", {
             "app.py": "usr/share/audiovault-desktop/app.py", "catalog.py": "usr/share/audiovault-desktop/catalog.py",
             "audiovault-desktop.desktop": "usr/share/applications/audiovault-desktop.desktop"}),
         "codex-access": ("Codex Access - Speech and an accessible window for OpenAI Codex",
-                         f"{PYTHON} python3-websockets speech-dispatcher-utils", {
+                         f"{PYTHON} {SPEECH} python3-websockets", {
             **{f"{name}.py": f"usr/share/codex-access/{name}.py" for name in ("access", "dialogs", "overlay")},
             "skills/sona-codex-access/SKILL.md": "etc/codex/skills/sona-codex-access/SKILL.md"}),
-        "sona-chat": ("Sona Chat - Accessible Mumble voice chat", f"{PYTHON} chase-sona-chat-engine openssl xdg-utils speech-dispatcher-utils", {
+        "sona-chat": ("Sona Chat - Accessible Mumble voice chat", f"{PYTHON} {SPEECH} chase-sona-chat-engine openssl xdg-utils", {
             "sona-barnard": "usr/bin/sona-barnard", "sona-barnard.desktop": "usr/share/applications/sona-barnard.desktop"}),
         "sona-jukebox": ("Sona Jukebox - A shared listening room for the computers at home",
-                         f"{PYTHON} python3-mutagen mpv speech-dispatcher-utils", {
+                         f"{PYTHON} {SPEECH} python3-mutagen mpv", {
             "sona-jukebox": "usr/bin/sona-jukebox", "sona-jukebox.desktop": "usr/share/applications/sona-jukebox.desktop"}),
         "sona-magnifier": ("Sona Magnifier - Screen magnifier with color filters and reading aloud",
-                           f"{PYTHON} python3-cairo python3-xlib python3-numpy python3-speechd at-spi2-core", {
+                           f"{PYTHON} {SPEECH} python3-cairo python3-xlib python3-numpy python3-speechd at-spi2-core", {
             "sona_magnifier": "usr/share/sona-magnifier/sona_magnifier",
             "data/sona-magnifier.desktop": "usr/share/applications/sona-magnifier.desktop"}),
         "sona-sonobus": ("SonoBus window - Play music and talk together with little delay",
-                         f"{PYTHON} chase-sonobus xdg-utils speech-dispatcher-utils", {
+                         f"{PYTHON} {SPEECH} chase-sonobus xdg-utils", {
             "sona-sonobus": "usr/bin/sona-sonobus", "sona-sonobus.desktop": "usr/share/applications/sona-sonobus.desktop"}),
         "sona-telegram": ("Sona Telegram - Accessible Telegram client",
-                          f"{PYTHON} adwaita-icon-theme gstreamer1-plugins-base gstreamer1-plugins-good hicolor-icon-theme "
-                          "shared-mime-info speech-dispatcher-utils xdg-utils\nRequires: tdlib >= 1.8.70\n"
-                          "Recommends: gstreamer1-plugin-libav libcanberra-gtk3 sound-theme-freedesktop xdg-user-dirs", {
+                          # Its calls need the bad plugins and libnice's.
+                          f"{PYTHON} {SPEECH} adwaita-icon-theme gstreamer1-plugins-base gstreamer1-plugins-good "
+                          "gstreamer1-plugins-bad-free libnice-gstreamer1 gstreamer1-plugin-libav hicolor-icon-theme shared-mime-info "
+                          "libcanberra-gtk3 sound-theme-freedesktop xdg-user-dirs xdg-utils\nRequires: tdlib >= 1.8.70", {
             "sona_telegram": "usr/share/sona-telegram/sona_telegram", "packaging/sona-telegram": "usr/bin/sona-telegram",
             "data/sona-telegram.desktop": "usr/share/applications/sona-telegram.desktop",
             "data/sona-telegram-autostart.desktop": "etc/xdg/autostart/sona-telegram.desktop",
@@ -958,16 +962,17 @@ def sona():
         "sona-virtual-machines": ("Sona Virtual Machines - QEMU and KVM virtual machines by keyboard and screen reader",
                                   f"{PYTHON} python3-libvirt libvirt-client libvirt-daemon-driver-qemu libvirt-daemon-driver-storage-core "
                                   "libvirt-daemon-driver-network libvirt-daemon-driver-nodedev libvirt-daemon-driver-secret "
-                                  "qemu-kvm qemu-img edk2-ovmf swtpm swtpm-tools virtiofsd passt xorriso hwdata spice-gtk3 gtk-vnc2 vte291 "
+                                  "qemu-kvm qemu-system-aarch64 qemu-system-arm qemu-system-ppc qemu-system-riscv qemu-system-s390x "
+                                  "qemu-img edk2-ovmf edk2-aarch64 edk2-riscv64 swtpm swtpm-tools virtiofsd passt xorriso hwdata spice-gtk3 gtk-vnc2 vte291 "
                                   "gstreamer1-plugins-base gstreamer1-plugins-good", {
             "sonavm": "usr/share/sona-virtual-machines/sonavm",
             "sona-virtual-machines.desktop": "usr/share/applications/sona-virtual-machines.desktop"}),
         "talking-maps": ("Talking Maps - Maps, weather, places nearby and directions",
-                         f"{PYTHON} python3-cairo tzdata speech-dispatcher-utils", {
+                         f"{PYTHON} {SPEECH} python3-cairo tzdata", {
             "talking-maps": "usr/bin/talking-maps",
             "talking-maps.desktop": "usr/share/applications/io.github.jhdrummer3.TalkingMaps.desktop"}),
         "virtual-cables": ("Virtual Cables - Virtual audio cables for PipeWire",
-                           f"{PYTHON} pipewire-utils pulseaudio-utils pavucontrol /usr/bin/ffmpeg", {
+                           f"{PYTHON} {SPEECH} pipewire-utils pulseaudio-utils pavucontrol /usr/bin/ffmpeg", {
             "virtual-cables": "usr/bin/virtual-cables", "virtual-cables.desktop": "usr/share/applications/virtual-cables.desktop",
             **{f"virtual-cable{kind}@.service": f"usr/lib/systemd/user/virtual-cable{kind}@.service"
                for kind in ("", "-feed", "-listen", "-stream")}}),
@@ -1026,7 +1031,7 @@ exec /usr/bin/python3 -B /usr/share/codex-access/access.py "$@"
                        cwd=work, check=True)
         put(work / "README.txt", "usr/share/station/README.txt")
         terminal_entry("sona-station", "Station", "Radio broadcasting, made for screen readers", "AudioVideo;Audio;")
-        return "Station - Radio broadcasting from the terminal", "glibc /usr/bin/ffmpeg pulseaudio-utils speech-dispatcher-utils"
+        return "Station - Radio broadcasting from the terminal", f"{SPEECH} glibc /usr/bin/ffmpeg pulseaudio-utils"
 
     def sonobus(work, version):
         subprocess.run(["cmake", "-G", "Ninja", "-B", "build", "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_CXX_STANDARD=17",
@@ -1055,7 +1060,7 @@ exec /usr/bin/python3 -B /usr/share/codex-access/access.py "$@"
         put(work / "DATA-LICENSES.txt", "usr/share/licenses/fun-with-language/DATA-LICENSES.txt")
         command("fun-with-language", 'PYTHONPATH=/usr/share/fun-with-language exec /usr/bin/python3 -B -m fun_with_language "$@"\n')
         return ("Fun with Language - Talking dictionary, thesaurus and word games",
-                f"{PYTHON} python3-cairo python3-enchant python3-pyphen python3-speechd hunspell-en-US pipewire-utils hicolor-icon-theme")
+                f"{PYTHON} {SPEECH} python3-cairo python3-enchant python3-pyphen python3-speechd hunspell-en-US pipewire-utils hicolor-icon-theme")
 
     def space_battles(work, version):
         subprocess.run(["bash", "tools/get-steam-audio.sh"], cwd=work, check=True)
@@ -1102,9 +1107,9 @@ exec /usr/bin/python3 -B /usr/share/sona-studio/{name} "$@"
         for path in source.values():
             shutil.rmtree(path)
         return ("Sona Studio - Make music and edit sound by ear and with the keyboard",
-                f"{PYTHON} serrebios-surge-xt glibc libstdc++ libatomic alsa-lib freetype fontconfig libX11 libXext libXinerama libXrandr "
-                "libXcursor pipewire-jack-audio-connection-kit-libs /usr/bin/ffmpeg pulseaudio-utils 7zip aubio speech-dispatcher-utils\n"
-                "Recommends: zynaddsubfx-lv2")
+                f"{PYTHON} {SPEECH} serrebios-surge-xt glibc libstdc++ libatomic alsa-lib freetype fontconfig libX11 libXext libXinerama libXrandr "
+                "libXcursor pipewire-jack-audio-connection-kit-libs /usr/bin/ffmpeg pulseaudio-utils 7zip-standalone-all aubio "
+                "xdg-user-dirs xdg-utils zynaddsubfx-lv2")
 
     def surge():
         # The synthesizer that plays Sona Studio's loops. Fedora does not package it.
@@ -1175,7 +1180,7 @@ exec /usr/bin/python3 -B /usr/share/sona-studio/{name} "$@"
             wrapper(root / "usr/local/bin/sona-sound", "exec /usr/bin/python3 /opt/sona-tools/lib/sona-sound")
             (dest / ".revision").write_text(sha + "\n")
             package("chase-sona-tools", version, "Sona sound tools and dictation worker by chasecichorz",
-                    "python3", "/opt/sona-tools\n/usr/local/bin/sona-sound")
+                    f"{PYTHON} {SPEECH} alsa-utils pipewire-utils pulseaudio-utils libnotify sound-theme-freedesktop", "/opt/sona-tools\n/usr/local/bin/sona-sound")
         elif app == "sona-media-center":
             gtk3(work / "sona-media-center")
             dest = root / "opt/sona-media-center"
@@ -1199,7 +1204,9 @@ exec /usr/bin/python3 -B /usr/share/sona-studio/{name} "$@"
             (dest / ".revision").write_text(sha + "\n")
             package("chase-sona-media-center", version,
                     "Sona Media Center - Radio, podcasts, music, audiobooks and CDs by chasecichorz",
-                    "python3 python3-gobject gtk3 mpv pianobar cdparanoia yt-dlp python3-discid python3-mutagen python3-websockets",
+                    f"{PYTHON} {SPEECH} mpv vlc vlc-plugins-extra pianobar cdparanoia yt-dlp python3-discid python3-mutagen python3-websockets "
+                    # Apple Music plays in Firefox, and Spotify's own app on a hidden display.
+                    "firefox xorg-x11-server-Xvfb xdotool /usr/bin/ffmpeg pipewire-utils pulseaudio-utils util-linux xdg-utils",
                     "/opt/sona-media-center\n/usr/local/bin/sona-media-center\n/usr/local/share/applications/sona-media-center.desktop")
         elif app == "sona-mud":
             gtk3(work / "sona-mud")
@@ -1232,13 +1239,13 @@ exec /usr/bin/python3 -B /usr/share/sona-studio/{name} "$@"
             wrapper(root / "usr/local/bin/sona-mud", "exec /usr/bin/python3 /opt/sona-mud/sona-mud")
             (dest / ".revision").write_text(sha + "\n")
             package("chase-sona-mud", version, "Sona MUD - Accessible MUD and MOO client by chasecichorz",
-                    "python3 python3-gobject gtk3 python3-lupa libsndfile pulseaudio-libs speech-dispatcher",
+                    f"{PYTHON} {SPEECH} python3-lupa libsndfile pulseaudio-libs innoextract xdg-utils",
                     "/opt/sona-mud\n/usr/local/bin/sona-mud\n/usr/local/share/applications/sona-mud.desktop")
         elif app == "postroom":
             root.mkdir(parents=True, exist_ok=True)
             subprocess.run(["sh", "packaging/stage.sh", str(root), "/usr"], cwd=work, check=True)
             package("chase-postroom", version, "Postroom - Accessible GTK email client by chasecichorz",
-                    "python3 python3-gobject gtk4 libsecret libglvnd-gles",
+                    f"python3 python3-gobject gtk4 gobject-introspection {SPEECH} libsecret libglvnd-gles pipewire-utils",
                     "/usr/share/postroom\n/usr/bin/postroom\n/usr/share/applications/io.github.postroom.Postroom.desktop\n"
                     "/usr/share/doc/postroom\n/usr/share/licenses/postroom")
         shutil.rmtree(work)
