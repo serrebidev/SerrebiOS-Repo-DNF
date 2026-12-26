@@ -220,8 +220,8 @@
     "sha256:70997b717873236879c997141d52d30f767aad8f5c0bdb230559262a7c675593"
   ],
   "Jackett/Jackett": [
-    "v0.25.273",
+    "v0.25.282",
     "Jackett.Binaries.LinuxAMDx64.tar.gz",
-    "sha256:48de08c0ab4e396210b4f4dfd9d74d1c81fa70df1b6d9d4e5fad44cb0ed38957"
+    "sha256:02992b298ed1e31235a26162e721b6277dcb2c26a9cbb597e9f6016ff9662e14"
   ]
 }
