@@ -75,6 +75,8 @@
 /etc/yum.repos.d/google-chrome.repo
 /etc/yum.repos.d/keyd.repo
 /etc/yum.repos.d/mozilla.repo
+/etc/yum.repos.d/negativo17-drivers.repo
+/etc/yum.repos.d/openrazer.repo
 /etc/yum.repos.d/serrebios.repo
 /etc/yum.repos.d/sound-blaster-ae9.repo
 /etc/yum.repos.d/tailscale.repo
