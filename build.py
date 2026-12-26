@@ -1365,9 +1365,49 @@ def fenrir(fetch, wrapper, pins):
                     "--check-config"], check=True)
     wrapper(root / "usr/local/bin/fenrir", "exec /opt/fenrir/fenrir")
     (dest / ".revision").write_text(sha + "\n")
+    shutil.copy2(Path(__file__).parent / "fenrir-console.py", dest / "console.py")
+    unit = root / "usr/lib/systemd/system/fenrir.service"
+    unit.parent.mkdir(parents=True)
+    unit.write_text("""[Unit]
+Description=Fenrir screen reader on text consoles
+Documentation=https://git.stormux.org/storm/fenrir
+After=systemd-user-sessions.service sound.target getty-pre.target
+Before=getty.target
+ConditionPathExists=/dev/tty0
+
+[Service]
+ExecStart=/usr/bin/python3 -B /opt/fenrir/console.py
+RuntimeDirectory=fenrir
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
+""")
     package("serrebios-fenrir", version, "Fenrir - Screen reader for the Linux console and terminals",
-            "libevdev libvterm alsa-lib libX11",
-            "/opt/fenrir\n/usr/local/bin/fenrir")
+            "libevdev libvterm alsa-lib libX11 alsa-utils python3 speech-dispatcher speech-dispatcher-espeak-ng systemd",
+            "/opt/fenrir\n/usr/local/bin/fenrir\n/usr/lib/systemd/system/fenrir.service", """
+%posttrans
+# Fedora's kmscon draws the text consoles itself, and no screen reader can read that. Only once: someone may turn this off.
+if [ ! -e /var/lib/fenrir/console-is-set-up ]; then
+    systemctl disable kmsconvt@.service >/dev/null 2>&1 || :
+    systemctl enable getty@.service fenrir.service >/dev/null 2>&1 &&
+    mkdir -p /var/lib/fenrir && touch /var/lib/fenrir/console-is-set-up || :
+    [ ! -d /run/systemd/system ] || { systemctl daemon-reload; systemctl start --no-block fenrir.service; } || :
+elif [ -d /run/systemd/system ]; then
+    systemctl daemon-reload || :
+    systemctl try-restart --no-block fenrir.service || :
+fi
+%preun
+if [ $1 = 0 ]; then
+    systemctl disable --now fenrir.service >/dev/null 2>&1 || :
+    if [ -e /usr/lib/systemd/system/kmsconvt@.service ]; then
+        systemctl disable getty@.service >/dev/null 2>&1 || :
+        systemctl enable kmsconvt@.service >/dev/null 2>&1 || :
+    fi
+    rm -f /var/lib/fenrir/console-is-set-up
+fi
+""")
     shutil.rmtree(work)
 
 

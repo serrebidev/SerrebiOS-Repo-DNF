@@ -7,6 +7,7 @@ import json
 import runpy
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 import urllib.error
@@ -598,6 +599,14 @@ class SteamSettings(unittest.TestCase):
             with self.assertRaises(ValueError):
                 steam.parse(text)
 
+
+
+    @unittest.skipUnless(sys.platform == "linux", "needs Linux")
+    def test_console_speech_prefers_speakers_to_screens(self):
+        card = runpy.run_path("fenrir-console.py")["card"]
+        self.assertEqual(card("00-03: HDMI 0 : HDMI 0 : playback 1\n01-00: ALC257 Analog : ALC257 Analog : playback 1 : capture 1\n"), "sysdefault:1")
+        self.assertEqual(card("00-00: DMIC : : capture 1\n00-03: HDMI 0 : HDMI 0 : playback 1\n"), "plughw:0,3")
+        self.assertEqual(card(""), "default")
 
 
 if __name__ == "__main__":
