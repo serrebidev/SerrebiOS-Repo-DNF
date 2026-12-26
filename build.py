@@ -140,7 +140,6 @@ LIBRARIES = {"caster": " /usr/bin/ffmpeg pipewire-utils pulseaudio-utils speech-
              "whatsnap": " rpm dnf5 polkit", "blindrss-classic": " libwayland-server", "fastsm": " libwayland-server",
              "fastplay": " openssl3-libs speech-dispatcher-libs",
              "blindpilot": " webkit2gtk4.1", "plexible": " libglvnd-opengl", "tone-generator": " portaudio",
-             "easymark": " zenity",
              # The names BlindFB's own launcher looks for. It does not start without them.
              "blindfb": " gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugin-libav"}
 
@@ -469,7 +468,6 @@ def github():
         "FastEdit": ("fastedit", "fastedit", "FastEdit", "Accessible audio editor", "AudioVideo;Audio;"),
         "FastGH": ("fastgh", "FastGH", "FastGH", "Accessible GitHub client", "Development;RevisionControl;"),
         "FastPlay": ("fastplay", "FastPlay", "FastPlay", "Accessible audio player", "AudioVideo;Player;"),
-        "easymark": ("easymark", "easymark", "EasyMark", "Lightweight Markdown rendering", "Utility;"),
         "paperback": ("paperback", "paperback", "Paperback", "Accessible ebook and document reader", "Office;Viewer;"),
         "scriptview": ("scriptview", "scriptview", "ScriptView", "Inspect Mac script formats", "Utility;"),
         "AccessiWeather": ("accessiweather", "AccessiWeather", "AccessiWeather", "Accessible weather app", "Utility;"),
@@ -481,7 +479,9 @@ def github():
     }
     cli = {"codestats": "cs", "gitkeep": "gitkeep", "podfeed": "podfeed"}
     versions = {"FastSM": "0.5.0", "FastGH": "0.2.0",
-                "FastChat": "1", "FastEdit": "1", "FastPlay": "1", "phonon-linux": "1"}
+                "FastChat": "1", "FastEdit": "1", "FastPlay": "1", "phonon-linux": "1",
+                # Both follow the build of every change, which has no number of its own.
+                "paperback": "1.3.0", "codestats": "1.1.2"}
     prefixes = {"serrebidev": "serrebi", "masonasons": "mason", "OnjLouis": "onj", "trypsynth": "trypsynth",
                 "orinks": "orinks", "orinks-games": "orinks", "getlinda": "getlinda",
                 "blindgoofball": "serrebi", "aryanchoudharypro": "serrebi", "FabricMC": "serrebi", "hozosch": "serrebi",
@@ -580,14 +580,6 @@ def github():
             package("mason-phonon-linux", version, "Phonon speech module for Speech Dispatcher",
                     "speech-dispatcher glibc",
                     "/usr/lib64/speech-dispatcher-modules/sd_phonon\n/usr/lib64/phonon\n/usr/share/phonon\n/etc/speech-dispatcher/modules/phonon.conf")
-        elif repo == "linda":
-            payload = subprocess.run(["bash", "-c", f"cd {root} && rpm2cpio {archive} | cpio -idmv"],
-                                     check=True, capture_output=True)
-            files = sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file())
-            version = subprocess.check_output(
-                ["rpm", "-qp", "--queryformat", "%{VERSION}", str(archive)]).decode().split("+")[0]
-            package("getlinda-linda-keyd", version, "Linda key capture helper for Wayland sessions",
-                    "glibc", "\n".join("/" + name for name in files))
         elif repo == "orca-remote":
             dest = root / "usr/share/serrebi-orca-remote"
             dest.mkdir(parents=True)
@@ -831,7 +823,7 @@ def sona():
     PYTHON = "python3 python3-gobject gtk3"
     # Programs that only need their files put in place: what they are, what they need, and where each file goes.
     PLAIN = {
-        "alt-f4-closer": ("Alt+F4 Closer - Lets Alt+F4 close the window in front", f"{PYTHON} python3-xlib", {
+        "alt-f4-closer": ("Alt+F4 Closer - Lets Alt+F4 close the window in front", f"{PYTHON} python3-xlib gobject-introspection", {
             "alt-f4-closer.py": "usr/bin/alt-f4-closer", "alt-f4-closer.desktop": "usr/share/applications/alt-f4-closer.desktop"}),
         "audiovault-desktop": ("AudioVault Desktop - Accessible AudioVault catalog", f"{PYTHON} python3-beautifulsoup4", {
             "app.py": "usr/share/audiovault-desktop/app.py", "catalog.py": "usr/share/audiovault-desktop/catalog.py",
@@ -908,6 +900,9 @@ exec /usr/bin/python3 -B /usr/share/codex-access/access.py "$@"
             command(app, START[app])
         if app == "codex-access":
             terminal_entry(app, "Codex Access", "OpenAI Codex with speech and an accessible window", "Development;")
+        elif app == "alt-f4-closer":  # its first two lines ask Nix for Python
+            path = root / "usr/bin/alt-f4-closer"
+            path.write_text("#!/usr/bin/python3\n" + re.sub(r"\A(#!.*\n)+", "", path.read_text()))
         elif app == "sona-chat":
             (root / "usr/bin/sona-chat").symlink_to("sona-barnard")
         elif app == "sona-jukebox":
@@ -924,10 +919,11 @@ exec /usr/bin/python3 -B /usr/share/codex-access/access.py "$@"
         return "Sona Chat engine - The Mumble client under Sona Chat's window", "glibc openal-soft opus opusfile rnnoise /usr/bin/ffmpeg"
 
     def station(work, version):
-        subprocess.run(["go", "build", "-trimpath", "-mod=readonly", "-buildvcs=false", "-o", str(root / "usr/bin/station"), "."],
+        # Fedora has another program named station.
+        subprocess.run(["go", "build", "-trimpath", "-mod=readonly", "-buildvcs=false", "-o", str(root / "usr/bin/sona-station"), "."],
                        cwd=work, check=True)
         put(work / "README.txt", "usr/share/station/README.txt")
-        terminal_entry("station", "Station", "Radio broadcasting, made for screen readers", "AudioVideo;Audio;")
+        terminal_entry("sona-station", "Station", "Radio broadcasting, made for screen readers", "AudioVideo;Audio;")
         return "Station - Radio broadcasting from the terminal", "glibc /usr/bin/ffmpeg pulseaudio-utils speech-dispatcher-utils"
 
     def sonobus(work, version):
@@ -1175,7 +1171,7 @@ def sourceapps():
         path.chmod(0o755)
 
     pins = json.loads(Path("sourceapps.json").read_text())
-    for one in (fenrir, fastroute, whisper, fauxdacious, openevv, vantage, umu, forza, ocrdesktop, antimicrox, osara, nvgram, portkeydrop, ttradiobot, headsetcontrol, fastsmrw, prism):
+    for one in (fenrir, fastroute, whisper, fauxdacious, openevv, vantage, umu, forza, ocrdesktop, antimicrox, osara, nvgram, portkeydrop, ttradiobot, headsetcontrol, fastsmrw, easymark, linda_keyd, prism):
         attempt(one.__name__, one, fetch, wrapper, pins)
     attempt("steam", steam)
     attempt("civ5", civ5)
@@ -1368,6 +1364,45 @@ def portkeydrop(fetch, wrapper, pins):
             "gtk3 glib2 glibmm2.68 alsa-lib dbus-libs openssl-libs libstdc++ libSM libjpeg-turbo libtiff libpng expat libxkbcommon libwayland-client "
             "speech-dispatcher-libs hicolor-icon-theme",
             "\n".join("/" + str(path.relative_to(root)) for path in (command, icon, menu)))
+    shutil.rmtree(work)
+
+
+def easymark(fetch, wrapper, pins):
+    url, sha, version = pins["easymark"]
+    work = fetch("easymark", url, sha)
+    dest = root / "opt/easymark"
+    dest.mkdir(parents=True)
+    shutil.copy2(cargo(work, version, "easymark"), dest / "easymark")
+    command = root / "usr/bin/easymark"
+    command.parent.mkdir(parents=True)
+    command.symlink_to("/opt/easymark/easymark")
+    menu = root / "usr/share/applications/trypsynth-easymark.desktop"
+    menu.parent.mkdir(parents=True)
+    menu.write_text("""[Desktop Entry]
+Type=Application
+Name=EasyMark
+Comment=Lightweight Markdown rendering
+Exec=/usr/bin/easymark
+Categories=Utility;
+""")
+    package("trypsynth-easymark", version, "EasyMark - Lightweight Markdown rendering", "glibc libgcc zenity",
+            "/opt/easymark\n/usr/bin/easymark\n/usr/share/applications/trypsynth-easymark.desktop")
+    shutil.rmtree(work)
+
+
+def linda_keyd(fetch, wrapper, pins):
+    # From the same commit as Linda. The packages in her project's own release are from November 28.
+    import json
+
+    url, sha, version = json.loads(Path("linda.json").read_text())["linda"][:3]
+    work = fetch("linda-keyd", url, sha)
+    subprocess.run(["meson", "setup", "build", "--prefix=/usr", "--libdir=lib64", "--buildtype=release", "-Dprogram=false",
+                    "-Dkeyd_only=true", "-Dkeyd_service=true"], cwd=work, check=True, env=dated(version))
+    subprocess.run(["meson", "install", "-C", "build", "--destdir", str(root)], cwd=work, check=True, env=dated(version))
+    subprocess.run(["strip", "-s", "-R", ".note.gnu.build-id", str(root / "usr/libexec/linda/linda-keyd")], check=True)
+    package("getlinda-linda-keyd", f"2026.3.1.{version}", "Linda key capture helper for Wayland sessions",
+            "glibc libevdev dbus-libs libstdc++ polkit systemd",
+            "\n".join("/" + str(path.relative_to(root)) for path in sorted(root.rglob("*")) if path.is_file()))
     shutil.rmtree(work)
 
 

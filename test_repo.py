@@ -163,6 +163,17 @@ class Coverage(unittest.TestCase):
         for name in ("MuseCharm.zip", "fb-aarch64-darwin.tar.gz", "x-linux.nvda-addon", "BlindFB.tar.gz.minisig"):
             self.assertFalse(coverage.is_linux(name), name)
 
+    def test_a_download_older_than_its_source_is_reported(self):
+        def commit(message):
+            return {"commit": {"message": message, "committer": {"date": "2026-12-20T00:00:00Z"}}}
+
+        with mock.patch.object(coverage, "gh", return_value=json.dumps({
+                "target_commitish": "9" * 40, "assets": [], "commits": [commit("Fix the keys")]})), \
+                mock.patch("builtins.print") as said:
+            coverage.stale({"one/App": ["latest", "a.tar.gz", ""], "one/Stable": ["v1", "a.tar.gz", ""]})
+        self.assertEqual(said.call_count, 1)
+        self.assertEqual(coverage.lagging([commit("ci: faster"), commit("Merge pull request #1")]), 0)
+
 
 class Added(unittest.TestCase):
     def test_an_update_does_not_make_an_old_package_new(self):

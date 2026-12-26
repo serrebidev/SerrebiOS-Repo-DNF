@@ -90,6 +90,11 @@
     "9069ac7bfe2187b2b36ea3b816ca0df96b21ff1e",
     "20261220"
   ],
+  "easymark": [
+    "https://github.com/trypsynth/easymark.git",
+    "ef4f94d19d59c18533b21082a67dec02c4244668",
+    "20251127"
+  ],
   "prism": [
     "https://github.com/ethindp/prism.git",
     "4f5d359a887c7e67ac730685585450b37baf95c9",

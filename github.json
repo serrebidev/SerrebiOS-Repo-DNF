@@ -85,14 +85,9 @@
     "sha256:40a3f085ebc4f0f3d6efd23940d00babe0eacc2fa249b0c099417379c290576a"
   ],
   "trypsynth/codestats": [
-    "v1.1.2",
+    "nightly",
     "cs-x86_64-unknown-linux-gnu",
-    "sha256:053430140e71793f6b0980c269dcc81f9dc915fe1feda823882dc43d228419ba"
-  ],
-  "trypsynth/easymark": [
-    "v1.1.1",
-    "easymark-x86_64-unknown-linux-gnu.tar.xz",
-    "sha256:a71ef21875be44efab1eeb8230225da8a6b93bdf22200436977edd40a3196a4b"
+    "sha256:d91062cfec43e612e7a786460801dbd6e6231ea45eb89d4199916546cd0cc6cd"
   ],
   "trypsynth/gitkeep": [
     "v0.5.2",
@@ -100,9 +95,9 @@
     "sha256:db81ab9fae3ff73d614cd1785c75b774026afa8437184ce33a8256cf2b5c6683"
   ],
   "trypsynth/paperback": [
-    "1.3.0",
+    "latest",
     "paperback-x64.tar.gz",
-    "sha256:5a29d4303cd89e4ca1f8915a0b0d58132790eaec61b578ea53a7ea21a2eb9815"
+    "sha256:fd18174b7e78de4d0ec11d49fffb3edd4200d36bf01cb8325bc03fabeabf41bb"
   ],
   "trypsynth/podfeed": [
     "v0.3.0",
@@ -159,15 +154,10 @@
     "wickets-1.10.2-linux-x64.tar.gz",
     "sha256:cab76de92b0cf9c0041c2d383d72eb68a1f92c27d593398b074f3900a8010a88"
   ],
-  "getlinda/linda": [
-    "linda-keyd",
-    "linda-keyd.x86_64.rpm",
-    "sha256:96d22f17ab2f076d37b8d325409bfd9d5d5701ece8e50020997d0cb5e790b965"
-  ],
   "whatSnap": [
-    "linux-v0.2.35",
+    "linux-v0.2.36",
     "whatSnap-linux-x86_64.tar.gz",
-    "sha256:3c390e838cfa7ee4fd379008af16ea3dd035852f1e7da9241a58440bbbacf75d"
+    "sha256:cfbaee6e2e4d2804014caef14d46056ba19e17a311c3b17eb2bfe8b62ddc9ddb"
   ],
   "FabricMC/fabric-api": [
     "0.170.1+26.4.1",

@@ -44,6 +44,10 @@ def fetch(url, headers):
         raise
 
 
+# Releases that keep their name and get a new build after every change.
+ROLLING = ("latest", "nightly")
+
+
 def candidates(owner, repo, tag, testing=False):
     """The releases a pin may move to, newest first."""
     # Apps under a moving "latest" tag have no releases/latest entry.
@@ -53,7 +57,7 @@ def candidates(owner, repo, tag, testing=False):
     if os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"):
         headers["Authorization"] = "Bearer " + (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"))
     base = f"https://api.github.com/repos/{owner}/{repo}/releases"
-    if testing or tag.startswith("nightly"):
+    if testing or tag.startswith("nightly-"):
         return fetch(base + "?per_page=10", headers)
     if repo == "fabric-api":
         # One repository serves every Minecraft version, so take the one the mod is built for.
@@ -61,7 +65,7 @@ def candidates(owner, repo, tag, testing=False):
         return [r for r in fetch(base + "?per_page=50", headers)
                 if not r["prerelease"] and r["tag_name"].endswith("+" + minecraft)]
     try:
-        return [fetch(base + ("/tags/latest" if tag == "latest" else "/latest"), headers)]
+        return [fetch(base + (f"/tags/{tag}" if tag in ROLLING else "/latest"), headers)]
     except urllib.error.HTTPError as error:
         if error.code != 404:  # a rate limit must not move a stable app to a prerelease
             raise
