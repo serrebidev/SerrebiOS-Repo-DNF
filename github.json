@@ -183,5 +183,45 @@
     "v2.7.0",
     "reloq-c-synth-linux-x64-2.7.0.nvda-addon",
     "sha256:5acd3cc02ef7a5c99c6476e70cfe94c46cb33a4441014920ccec7b2a7af51dec"
+  ],
+  "matalvernaz/genericmud": [
+    "v0.33.0",
+    "genericMud-linux.tar.gz",
+    "sha256:e12ffaf8fa2e5ecb512f6d9f513b7b2c443c60cb07afc2606d54f94c36c22209"
+  ],
+  "matalvernaz/ficary": [
+    "v2.28.1",
+    "ficary-linux-x86_64.tar.gz",
+    "sha256:0313a2cb4c9810236bc72b47cfe177f4f04c4976351c8950d165fa6cdb7ccfc7"
+  ],
+  "matalvernaz/claude-web": [
+    "v0.7.1",
+    "claude-web-v0.7.1-linux-x64.tar.gz",
+    "sha256:111dcfe03746311ce01d13eb8ffc787bc706b5ea5a400e89b692d706848b6dba"
+  ],
+  "matalvernaz/PlayPalace-clients": [
+    "v11.0.0-build.72",
+    "PlayPalace-11.0.0.AppImage",
+    "sha256:4ee9728c37d1df1e6dca0ce7c1ebf63c09c0b21157bd0caf38e8c7983716d6c5"
+  ],
+  "Sonarr/Sonarr": [
+    "v4.0.20.3014",
+    "Sonarr.main.4.0.20.3014.linux-x64.tar.gz",
+    "sha256:1fc48544b5a3401b2fc3df8d0642c1e6a73a28e41a351169edd9cd8f54770db5"
+  ],
+  "Radarr/Radarr": [
+    "v7.1.2.11103",
+    "Radarr.master.7.1.2.11103.linux-core-x64.tar.gz",
+    "sha256:098be55e1fa51a23fb5aa3f8450df6c7e182b9369b02efdf214553349d429677"
+  ],
+  "Prowlarr/Prowlarr": [
+    "v3.2.1.5871",
+    "Prowlarr.master.3.2.1.5871.linux-core-x64.tar.gz",
+    "sha256:70997b717873236879c997141d52d30f767aad8f5c0bdb230559262a7c675593"
+  ],
+  "Jackett/Jackett": [
+    "v0.25.273",
+    "Jackett.Binaries.LinuxAMDx64.tar.gz",
+    "sha256:48de08c0ab4e396210b4f4dfd9d74d1c81fa70df1b6d9d4e5fad44cb0ed38957"
   ]
 }

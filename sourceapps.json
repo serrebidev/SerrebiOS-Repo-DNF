@@ -99,5 +99,45 @@
     "https://github.com/ethindp/prism.git",
     "4f5d359a887c7e67ac730685585450b37baf95c9",
     "20261217"
+  ],
+  "trimps": [
+    "https://github.com/matalvernaz/trimps.git",
+    "ff71cee5792d2c5b66388aea67dbeb434e2a88bc",
+    "20261214"
+  ],
+  "dodecadragons": [
+    "https://github.com/matalvernaz/DodecaDragons.git",
+    "98d058f90e0d9698851efa2a022565969047c611",
+    "20260609"
+  ],
+  "describealaign": [
+    "https://github.com/matalvernaz/describealaign.git",
+    "b8f1e82dc0cd1fc99d298afd6b43aa257f2a1509",
+    "20261218"
+  ],
+  "describarr": [
+    "https://github.com/matalvernaz/describarr.git",
+    "6978c9524f1a31bd9898807aae5ce6287bb75b79",
+    "20261222"
+  ],
+  "nextup": [
+    "https://github.com/matalvernaz/nextup.git",
+    "9b99e5c78bb957dfa60e48888d1ead0e00c57002",
+    "20261224"
+  ],
+  "buskarr": [
+    "https://github.com/matalvernaz/buskarr.git",
+    "20e4fca85f3c1d07f3aa61d208f7e8b45a009518",
+    "20261224"
+  ],
+  "audiobook-converter": [
+    "https://github.com/matalvernaz/audiobookConverter.git",
+    "7801c1f481ba10eb7942eff65f69d5c678ac338d",
+    "20260907"
+  ],
+  "claude-ha": [
+    "https://github.com/matalvernaz/claude-ha.git",
+    "12371a960b2f30b32fa0c6fd356c88c417eb2936",
+    "20260426"
   ]
 }

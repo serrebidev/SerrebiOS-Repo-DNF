@@ -59,7 +59,8 @@ fi
 [ "$(rpm -q "$name")" = "$new" ] || { echo "BROKEN $new was not chosen, $(rpm -q "$name") is installed"; exit; }
 # A file name shared with a Fedora package matters when it is new. The older ones have been fine.
 # A package that Obsoletes the Fedora one replaces it, so the two are never installed together.
-files=$(rpm -ql "$name" | sort | comm -23 - /tmp/old.files | while read -r f; do [ -d "$f" ] || printf '%s,' "$f"; done)
+# Fedora packages have no files in /opt, and looking up thousands of them takes many minutes.
+files=$(rpm -ql "$name" | grep -v '^/opt/' | sort | comm -23 - /tmp/old.files | while read -r f; do [ -d "$f" ] || printf '%s,' "$f"; done)
 [ -z "$files" ] || owners=$(dnf5 -q --repo=fedora --repo=updates --setopt=optional_metadata_types=filelists repoquery --qf '%{name}\n' --file="$files" 2>/dev/null | sort -u |
     grep -vxFf <(rpm -q --obsoletes "$name" | cut -d ' ' -f 1) | tr '\n' ' ')
 [ -z "${owners:-}" ] || { echo "BROKEN contains files that belong to Fedora packages: $owners"; exit; }
@@ -74,7 +75,7 @@ fi
 def check(rpm):
     new = rpm.name.removesuffix(".rpm")
     name = new.rsplit("-", 2)[0]
-    command = ["docker", "run", "--rm", "-v", f"{Path.cwd()}:/repo:ro", "-v", f"{rpm.parent.resolve()}:/new:ro",
+    command = ["docker", "run", "--rm", "--security-opt", "label=disable", "-v", f"{Path.cwd()}:/repo:ro", "-v", f"{rpm.parent.resolve()}:/new:ro",
                "serrebi-check:45", "bash", "-c", INSIDE, "check", name, new]
     try:
         run = subprocess.run(command, capture_output=True, text=True, timeout=1500)

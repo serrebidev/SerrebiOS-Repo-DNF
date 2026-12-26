@@ -76,6 +76,8 @@
 /etc/yum.repos.d/mozilla.repo
 /etc/yum.repos.d/serrebios.repo
 /etc/yum.repos.d/sound-blaster-ae9.repo
+/etc/yum.repos.d/tailscale.repo
+/etc/yum.repos.d/vscode.repo
 /usr/lib/NetworkManager/conf.d/50-nextdns.conf
 /usr/lib/NetworkManager/conf.d/50-serrebios-hostname.conf
 /usr/lib/firewalld/services/serrebios-cast.xml

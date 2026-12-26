@@ -141,11 +141,24 @@ LIBRARIES = {"caster": " /usr/bin/ffmpeg pipewire-utils pulseaudio-utils speech-
              "fastplay": " openssl3-libs speech-dispatcher-libs",
              "blindpilot": " webkit2gtk4.1", "plexible": " libglvnd-opengl", "tone-generator": " portaudio",
              # The names BlindFB's own launcher looks for. It does not start without them.
-             "blindfb": " gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugin-libav"}
+             "blindfb": " gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugin-libav",
+             "ficary": " /usr/bin/ffmpeg libsecret", "genericmud": " libsecret",
+             "playpalace": " nss nspr alsa-lib at-spi2-atk mesa-libgbm libxkbcommon cups-libs libsecret", "claude-web": " curl xdg-utils"}
 
 # These programs would keep their settings beside themselves in /opt, where users cannot write.
 LAUNCHERS = {
     "paperback": """export PAPERBACK_CONFIG_DIR="${PAPERBACK_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/Paperback}"
+""",
+    "playpalace": "set -- --force-renderer-accessibility \"$@\"\n",
+    # It reads .env from the folder it starts in. Without one it answers only this computer. A second start opens the page.
+    "claude-web": """config=${XDG_CONFIG_HOME:-$HOME/.config}/claude-web
+mkdir -p "$config"
+cd "$config"
+page=http://127.0.0.1:${CLAUDE_WEB_PORT:-3001}
+if [ $# = 0 ]; then
+    if curl -s -o /dev/null "$page"; then exec xdg-open "$page"; fi
+    set -- --no-window
+fi
 """,
     # Fedora's adb, so that only one version of its server runs.
     "scrcpy": "export ADB=/usr/bin/adb\n",
@@ -449,6 +462,77 @@ def teamtalk():
             f"/opt/teamtalk\n/usr/bin/teamtalk\n/usr/share/applications/{menu.name}")
 
 
+def fedora_dotnet(folder, name):
+    """Let a .NET program run on Fedora's .NET, and take out Microsoft's, which this repository does not carry."""
+    config, deps = folder / f"{name}.runtimeconfig.json", folder / f"{name}.deps.json"
+    settings = json.loads(config.read_text(encoding="utf-8-sig"))
+    options = settings["runtimeOptions"]
+    options["frameworks"] = [{"name": one["name"], "version": one["version"].split(".")[0] + ".0.0"} for one in options.pop("includedFrameworks")]
+    options["rollForward"] = "Major"  # Sonarr is made for .NET 6, which Fedora no longer has
+    config.write_text(json.dumps(settings, indent=2))
+    parts = json.loads(deps.read_text(encoding="utf-8-sig"))
+    packs = [name for name, library in parts["libraries"].items() if library["type"] == "runtimepack"]
+    for target in parts["targets"].values():
+        for pack in packs:
+            files = target.pop(pack, {})
+            for file in [*files.get("runtime", {}), *files.get("native", {})]:
+                (folder / Path(file).name).unlink(missing_ok=True)
+        for library in target.values():
+            for pack in packs:
+                library.get("dependencies", {}).pop(pack.split("/")[0], None)
+    for pack in packs:
+        del parts["libraries"][pack]
+    deps.write_text(json.dumps(parts, indent=2))
+    (folder / name).unlink()  # it starts only the .NET beside it
+    left = [file for file in ("libcoreclr.so", "libhostfxr.so", "System.Private.CoreLib.dll") if (folder / file).exists()]
+    if left or not packs:
+        raise ValueError(f"Microsoft's .NET is still there: {left}")
+
+
+def server(source, title, version, program, port, comment, options):
+    """A .NET server with a web page. Its menu entry turns it on for this person and opens the page."""
+    key = title.lower()
+    dest = root / "opt" / key
+    dest.mkdir(parents=True)
+    source.rename(dest / "bin")
+    shutil.rmtree(root / "unpacked", ignore_errors=True)
+    fedora_dotnet(dest / "bin", program)
+    # DNF updates it, not its own updater.
+    for updater_file in (dest / "bin").glob("JackettUpdater*"):
+        updater_file.unlink()
+    shutil.rmtree(dest / "bin" / f"{program}.Update", ignore_errors=True)
+    (dest / "package_info").write_text(f"PackageVersion={version}-{release}\nPackageAuthor=SerrebiOS\nReleaseVersion={version}\n"
+                                       "UpdateMethod=External\nUpdateMethodMessage=SerrebiOS updates it.\n")
+    start = root / "usr/libexec" / f"serrebios-{key}"
+    start.parent.mkdir(parents=True)
+    # Jackett lets other computers in without a password until told otherwise.
+    private = ("[ -e \"${XDG_CONFIG_HOME:-$HOME/.config}/Jackett/ServerConfig.json\" ] || set -- --ListenPrivate \"$@\"\n" if title == "Jackett" else "")
+    start.write_text(f"#!/bin/sh\nexport DOTNET_CLI_TELEMETRY_OPTOUT=1\n{private}exec /usr/bin/dotnet /opt/{key}/bin/{program}.dll {options} \"$@\"\n")
+    start.chmod(0o755)
+    unit = root / f"usr/lib/systemd/user/{key}.service"
+    unit.parent.mkdir(parents=True)
+    unit.write_text(f"[Unit]\nDescription={title}\n\n[Service]\nExecStart=/usr/libexec/serrebios-{key}\nRestart=on-failure\nRestartSec=30\n"
+                    "TimeoutStopSec=30\n\n[Install]\nWantedBy=default.target\n")
+    command = root / "usr/bin" / key
+    command.parent.mkdir(parents=True)
+    command.write_text(f"""#!/bin/sh
+# Turn {title} on, now and at every login, and open its page. To turn it off: systemctl --user disable --now {key}
+systemctl --user daemon-reload && systemctl --user enable --now {key} || exit 1
+for _ in $(seq 60); do
+	curl -s -o /dev/null http://127.0.0.1:{port}/ && exec xdg-open http://127.0.0.1:{port}/
+	sleep 1
+done
+notify-send "{title} did not start" "Read its log with: journalctl --user -u {key}"
+exit 1
+""")
+    command.chmod(0o755)
+    menu = root / f"usr/share/applications/serrebios-{key}.desktop"
+    menu.parent.mkdir(parents=True)
+    menu.write_text(f"[Desktop Entry]\nType=Application\nName={title}\nComment={comment}\nExec=/usr/bin/{key}\nCategories=Network;\n")
+    package(f"serrebios-{key}", version, f"{title} - {comment}", "aspnetcore-runtime-10.0 libicu sqlite-libs curl xdg-utils libnotify",
+            f"/opt/{key}\n/usr/bin/{key}\n/usr/libexec/serrebios-{key}\n/usr/lib/systemd/user/{key}.service\n/usr/share/applications/{menu.name}")
+
+
 def github():
     import json
     import tarfile
@@ -476,6 +560,10 @@ def github():
         "freight-fate-dispatch": ("freight-fate-dispatch", "FreightFateDispatch", "Freight Fate Dispatch", "Freight Fate dispatch companion", "Game;"),
         "waning": ("waning", "waning", "Waning", "Audio game", "Game;"),
         "wickets": ("wickets", "wickets", "Wickets", "Games you play by ear", "Game;"),
+        "genericmud": ("genericmud", "genericMud", "genericMud", "Accessible MUD client that talks", "Game;"),
+        "ficary": ("ficary", "ficary", "Ficary", "Fan fiction downloader, reader and audiobook maker", "Office;Viewer;"),
+        "claude-web": ("claude-web", "claude-web", "Claude Web", "Use Claude Code in the web browser", "Development;"),
+        "PlayPalace-clients": ("playpalace", "playpalace-electron", "PlayPalace", "Online games for screen reader users", "Game;"),
     }
     cli = {"codestats": "cs", "gitkeep": "gitkeep", "podfeed": "podfeed"}
     versions = {"FastSM": "0.5.0", "FastGH": "0.2.0",
@@ -485,7 +573,13 @@ def github():
     prefixes = {"serrebidev": "serrebi", "masonasons": "mason", "OnjLouis": "onj", "trypsynth": "trypsynth",
                 "orinks": "orinks", "orinks-games": "orinks", "getlinda": "getlinda",
                 "blindgoofball": "serrebi", "aryanchoudharypro": "serrebi", "FabricMC": "serrebi", "hozosch": "serrebi",
-                "Genymobile": "serrebi"}
+                "Genymobile": "serrebi", "matalvernaz": "matalvernaz",
+                "Sonarr": "serrebios", "Radarr": "serrebios", "Prowlarr": "serrebios", "Jackett": "serrebios"}
+    # Servers with a web page: the name of the program, its port, what it does and the command that starts it.
+    servers = {"Sonarr": ("Sonarr", 8989, "Finds and downloads TV series", "-nobrowser"),
+               "Radarr": ("Radarr", 7878, "Finds and downloads films", "-nobrowser"),
+               "Prowlarr": ("Prowlarr", 9696, "Manages search sites for Sonarr and Radarr", "-nobrowser"),
+               "Jackett": ("jackett", 9117, "Lets Sonarr and Radarr search more torrent sites", "--NoUpdates")}
 
     def one(full, tag, filename, digest):
         base, _, variant = full.partition("@")
@@ -544,6 +638,8 @@ def github():
             binary.chmod(0o755)
             package(f"{prefix}-{repo}", version, f"{cli[repo]} command line tool by {owner}",
                     "glibc", f"/usr/bin/{cli[repo]}")
+        elif repo in servers:
+            server(updater["unpack"](archive, root), repo, version, *servers[repo])
         elif repo == "facebook-cli":
             with tarfile.open(archive) as tar:
                 tar.extractall(root, filter="data")
@@ -650,6 +746,10 @@ def github():
                     archive_zip.extractall(out)
                 entries = list(out.iterdir())
                 source = entries[0] if len(entries) == 1 and entries[0].is_dir() else out
+            elif filename.endswith(".AppImage"):
+                archive.chmod(0o755)
+                subprocess.run([str(archive), "--appimage-extract"], cwd=root, stdout=subprocess.DEVNULL, check=True)
+                source = root / "squashfs-root"
             else:
                 source = updater["unpack"](archive, root)
             dest = root / "opt" / key
@@ -677,11 +777,13 @@ def github():
             files = f"/opt/{key}\n/usr/bin/{key}"
             if key == "scrcpy":
                 (dest / "adb").unlink()
+            # Claude Web is a server: its window shows its address, and closing that window stops it.
+            terminal = "Terminal=true\n" if key == "claude-web" else ""
             if key not in ("scriptview", "scrcpy"):  # one prints to the terminal, the other needs a phone's number
                 menu = root / "usr/share/applications" / f"{prefix}-{key}.desktop"
                 files += f"\n/usr/share/applications/{menu.name}"
                 menu.parent.mkdir(parents=True)
-                menu.write_text(f"[Desktop Entry]\nType=Application\nName={title}\nComment={comment}\nExec=/usr/bin/{key}\nCategories={category}\n")
+                menu.write_text(f"[Desktop Entry]\nType=Application\nName={title}\nComment={comment}\nExec=/usr/bin/{key}\n{terminal}Categories={category}\n")
             package(f"{prefix}-" + key, version, f"{title} - {comment}", GUI + LIBRARIES.get(key, ""),
                     files,
                     # Upstream's whatSnap can have a lower number than the fork's previews it replaces.
@@ -1171,7 +1273,8 @@ def sourceapps():
         path.chmod(0o755)
 
     pins = json.loads(Path("sourceapps.json").read_text())
-    for one in (fenrir, fastroute, whisper, fauxdacious, openevv, vantage, umu, forza, ocrdesktop, antimicrox, osara, nvgram, portkeydrop, ttradiobot, headsetcontrol, fastsmrw, easymark, linda_keyd, prism):
+    for one in (fenrir, fastroute, whisper, fauxdacious, openevv, vantage, umu, forza, ocrdesktop, antimicrox, osara, nvgram, portkeydrop, ttradiobot, headsetcontrol, fastsmrw, easymark, linda_keyd, prism,
+                browser_games, describealaign, describarr, nextup, buskarr, audiobook_converter, claude_ha):
         attempt(one.__name__, one, fetch, wrapper, pins)
     attempt("steam", steam)
     attempt("civ5", civ5)
@@ -1179,6 +1282,7 @@ def sourceapps():
     attempt("shadow_rine", shadow_rine)
     attempt("mtg_arena", mtg_arena)
     attempt("game_access", game_access)
+    attempt("media_servers", media_servers)
 
 
 def fenrir(fetch, wrapper, pins):
@@ -1544,6 +1648,195 @@ C %h/.config/REAPER/reaper-kb.ini 0644 - - - /usr/share/osara/reaper-kb.ini
     shutil.rmtree(work)
 
 
+def browser_games(fetch, wrapper, pins):
+    # Trimps and DodecaDragons as matalvernaz made them accessible. The other games open from his site, and Cookie
+    # Clicker's mod has no license, so the command downloads it.
+    share, versions = root / "usr/share/serrebios-browser-games", []
+    share.mkdir(parents=True)
+    for app in ("trimps", "dodecadragons"):
+        url, sha, version = pins[app]
+        versions.append(version)
+        work = fetch(app, url, sha)
+        assert (work / "index.html").is_file()
+        shutil.copytree(work, share / app, ignore=shutil.ignore_patterns(".*"))
+        shutil.rmtree(work)
+    source = Path(__file__).parent / "browser-games.py"
+    command = root / "usr/libexec/serrebios-browser-games"
+    command.parent.mkdir(parents=True)
+    command.write_text(source.read_text())
+    command.chmod(0o755)
+    files = ["/usr/libexec/serrebios-browser-games", "/usr/share/serrebios-browser-games"]
+    for name, game in runpy.run_path(str(source))["GAMES"].items():
+        link, entry = root / "usr/bin" / name, root / f"usr/share/applications/{name}.desktop"
+        link.parent.mkdir(parents=True, exist_ok=True)
+        entry.parent.mkdir(parents=True, exist_ok=True)
+        link.symlink_to("../libexec/serrebios-browser-games")
+        entry.write_text(f"[Desktop Entry]\nType=Application\nName={game['title']}\nComment={game['comment']}\nExec=/usr/bin/{name}\n"
+                         "Icon=applications-games\nCategories=Game;\n")
+        files += [f"/usr/bin/{name}", f"/usr/share/applications/{name}.desktop"]
+    package("serrebios-browser-games", max(versions), "Accessible browser games - Cookie Clicker, Trimps, Festerwood and more in windows of their own",
+            "python3 (google-chrome-stable or chromium or brave-browser)", "\n".join(files))
+
+
+def python_app(work, name, *sources):
+    """Copy an app's Python files to /usr/share/name and return that folder."""
+    share = root / "usr/share" / name
+    share.mkdir(parents=True)
+    for source in sources:
+        if (work / source).is_dir():
+            shutil.copytree(work / source, share / source)
+        else:
+            shutil.copyfile(work / source, share / source)
+    return share
+
+
+def user_service(name, title):
+    """A server that people turn on for themselves: systemctl --user enable --now name"""
+    unit = root / f"usr/lib/systemd/user/{name}.service"
+    unit.parent.mkdir(parents=True)
+    unit.write_text(f"[Unit]\nDescription={title}\n\n[Service]\nExecStart=/usr/bin/{name}\nRestart=on-failure\nRestartSec=30\n\n"
+                    "[Install]\nWantedBy=default.target\n")
+    return f"/usr/share/{name}\n/usr/bin/{name}\n/usr/lib/systemd/user/{name}.service"
+
+
+def describealaign(fetch, wrapper, pins):
+    # The release for Linux carries Ubuntu's old GLib, with which its window does not open on Fedora.
+    url, sha, version = pins["describealaign"]
+    work = fetch("describealaign", url, sha)
+    share = python_app(work, "describealaign", "describealaign.py", "version", "LICENSE")
+    program = share / "describealaign.py"
+    text = program.read_text()
+    fetched = "static_ffmpeg.run._get_or_fetch_platform_executables_else_raise_no_lock()"
+    for old, new in (("import static_ffmpeg\n", ""), (fetched + "[0]", "'/usr/bin/ffmpeg'"), (fetched + "[1]", "'/usr/bin/ffprobe'"),
+                     ("def is_ffmpeg_installed():\n", "def is_ffmpeg_installed():\n  return True\n")):
+        assert text.count(old) == 1, old
+        text = text.replace(old, new)
+    program.write_text(text)
+    subprocess.run(["python3", "-m", "pip", "install", "-q", "--no-compile", "--target", str(share), "ffmpeg-python", "future"], check=True)
+    shutil.rmtree(share / "bin", ignore_errors=True)
+    number = (work / "version").read_text().strip()
+    info = share / f"describealaign-{number}.dist-info"  # describarr asks for the version
+    info.mkdir()
+    (info / "METADATA").write_text(f"Metadata-Version: 2.1\nName: describealaign\nVersion: {number}\n")
+    wrapper(root / "usr/bin/describealaign", "exec /usr/bin/python3 /usr/share/describealaign/describealaign.py")
+    menu = root / "usr/share/applications/matalvernaz-describealaign.desktop"
+    menu.parent.mkdir(parents=True)
+    menu.write_text("[Desktop Entry]\nType=Application\nName=describealaign\nComment=Put an audio description into a video\n"
+                    "Exec=/usr/bin/describealaign\nCategories=AudioVideo;\n")
+    package("matalvernaz-describealaign", f"{number}.{version}", "describealaign - Puts an audio description into a video",
+            "python3 python3-wxpython4 python3-numpy python3-scipy python3-matplotlib python3-platformdirs python3-natsort "
+            "python3-sortedcontainers /usr/bin/ffmpeg /usr/bin/ffprobe",
+            f"/usr/share/describealaign\n/usr/bin/describealaign\n/usr/share/applications/{menu.name}")
+    shutil.rmtree(work)
+
+
+def describarr(fetch, wrapper, pins):
+    url, sha, version = pins["describarr"]
+    work = fetch("describarr", url, sha)
+    python_app(work, "describarr", "describarr", ".env.example", "README.md")
+    command = root / "usr/bin/describarr"
+    command.parent.mkdir(parents=True)
+    command.write_text("""#!/bin/sh
+export PYTHONPATH=/usr/share/describarr:/usr/share/describealaign
+[ $# != 0 ] || set -- serve
+exec /usr/bin/python3 -m describarr "$@"
+""")
+    command.chmod(0o755)
+    package("matalvernaz-describarr", version, "describarr - Adds audio descriptions to what Sonarr and Radarr download",
+            "python3 matalvernaz-describealaign python3-requests python3-beautifulsoup4 python3-dotenv mkvtoolnix",
+            user_service("describarr", "describarr, adds audio descriptions to what Sonarr and Radarr download"))
+    shutil.rmtree(work)
+
+
+def nextup(fetch, wrapper, pins):
+    url, sha, version = pins["nextup"]
+    work = fetch("nextup", url, sha)
+    python_app(work, "nextup", "app", ".env.example", "README.md", "LICENSE")
+    command = root / "usr/bin/nextup"
+    command.parent.mkdir(parents=True)
+    command.write_text("""#!/bin/sh
+# Nextup's web page on port 8099. Settings from its .env.example can go into ~/.config/nextup.env.
+data=${XDG_DATA_HOME:-$HOME/.local/share}/nextup config=${XDG_CONFIG_HOME:-$HOME/.config}/nextup.env
+mkdir -p "$data"
+export DB_PATH="$data/nextup.db" JELLYFIN_URL=http://127.0.0.1:8096
+set -a
+[ ! -e "$config" ] || . "$config"
+cd /usr/share/nextup
+exec /usr/bin/python3 -m uvicorn app.main:app --host "${NEXTUP_HOST:-127.0.0.1}" --port "${NEXTUP_PORT:-8099}"
+""")
+    command.chmod(0o755)
+    package("matalvernaz-nextup", version, "Nextup - Ask a Jellyfin server for films, series and music",
+            "python3 python3-fastapi python3-uvicorn python3-httpx python3-jinja2 python3-python-multipart",
+            user_service("nextup", "Nextup, asks a Jellyfin server for films, series and music"))
+    shutil.rmtree(work)
+
+
+def buskarr(fetch, wrapper, pins):
+    url, sha, version = pins["buskarr"]
+    work = fetch("buskarr", url, sha)
+    share = python_app(work, "buskarr", "buskarr", "compose.example.yaml", "README.md", "LICENSE")
+    # Fedora has Node.js but not Deno, and yt-dlp takes either.
+    providers = share / "buskarr/providers.py"
+    text, deno = providers.read_text(), 'DENO = "deno:" + os.environ.get("DENO_PATH", "/usr/local/bin/deno")'
+    assert text.count(deno) == 1
+    providers.write_text(text.replace(deno, 'DENO = "node:/usr/bin/node"'))
+    command = root / "usr/bin/buskarr"
+    command.parent.mkdir(parents=True)
+    command.write_text("""#!/bin/sh
+# buskarr's web page on port 8000 and its downloads. Settings from compose.example.yaml can go into ~/.config/buskarr.env.
+data=${XDG_DATA_HOME:-$HOME/.local/share}/buskarr config=${XDG_CONFIG_HOME:-$HOME/.config}/buskarr.env
+mkdir -p "$data/staging"
+set -a
+LIBRARY_DIR=$(xdg-user-dir MUSIC) DOWNLOAD_DIRS=$(xdg-user-dir DOWNLOAD)
+BUSKARR_DB=$data/buskarr.db STAGING_DIR=$data/staging NUDGE_FILE=$data/nudge YT_COOKIES=$data/cookies.txt
+TIDAL_AUTH_JSON=$data/tidal_auth.json TIDAL_AUTH_BACKUP=$data/tidal_auth.backup.json TIDAL_REFRESH_LOCK=$data/tidal-refresh.lock
+TIDDL_BIN=$HOME/.local/bin/tiddl ALLOWED_ORIGIN_HOSTS=127.0.0.1,localhost
+[ ! -e "$config" ] || . "$config"
+cd /usr/share/buskarr
+/usr/bin/python3 -m buskarr.worker &
+worker=$!
+trap 'kill $worker 2>/dev/null' EXIT
+trap 'exit 0' INT TERM
+# It asks nobody to sign in, so it answers only this computer.
+/usr/bin/python3 -m uvicorn buskarr.web:app --host 127.0.0.1 --port "${BUSKARR_PORT:-8000}" --no-access-log
+""")
+    command.chmod(0o755)
+    package("matalvernaz-buskarr", version, "buskarr - Finds and downloads the songs missing from a music library",
+            "python3 python3-fastapi python3-uvicorn python3-python-multipart python3-mutagen yt-dlp nodejs xdg-user-dirs /usr/bin/ffmpeg /usr/bin/ffprobe",
+            user_service("buskarr", "buskarr, finds the songs missing from a music library"))
+    shutil.rmtree(work)
+
+
+def audiobook_converter(fetch, wrapper, pins):
+    url, sha, version = pins["audiobook-converter"]
+    work = fetch("audiobook-converter", url, sha)
+    python_app(work, "audiobook-converter", "ab.py", "gui.py", "series.py", "README.md")
+    wrapper(root / "usr/bin/audiobook-converter", "exec /usr/bin/python3 /usr/share/audiobook-converter/gui.py")
+    wrapper(root / "usr/bin/audiobook-converter-cli", "exec /usr/bin/python3 /usr/share/audiobook-converter/ab.py")
+    menu = root / "usr/share/applications/matalvernaz-audiobook-converter.desktop"
+    menu.parent.mkdir(parents=True)
+    menu.write_text("[Desktop Entry]\nType=Application\nName=Audiobook Converter\nComment=Make one audiobook with chapters from a folder of audio files\n"
+                    "Exec=/usr/bin/audiobook-converter\nCategories=AudioVideo;Audio;\n")
+    package("matalvernaz-audiobook-converter", version, "Audiobook Converter - Makes one audiobook with chapters from a folder of audio files",
+            "python3 python3-wxpython4 /usr/bin/ffmpeg /usr/bin/ffprobe",
+            f"/usr/share/audiobook-converter\n/usr/bin/audiobook-converter\n/usr/bin/audiobook-converter-cli\n/usr/share/applications/{menu.name}")
+    shutil.rmtree(work)
+
+
+def claude_ha(fetch, wrapper, pins):
+    url, sha, version = pins["claude-ha"]
+    work = fetch("claude-ha", url, sha)
+    python_app(work, "claude-ha", "README.md", "settings.example.json", "LICENSE")
+    command = root / "usr/bin"
+    command.mkdir(parents=True)
+    for name in ("claude-ha", "claude-ha-kill"):
+        shutil.copyfile(work / name, command / name)
+        (command / name).chmod(0o755)
+    package("matalvernaz-claude-ha", version, "claude-ha - Continues a Claude Code conversation on another account at a usage limit", "bash",
+            "/usr/share/claude-ha\n/usr/bin/claude-ha\n/usr/bin/claude-ha-kill")
+    shutil.rmtree(work)
+
+
 def steam_game(name, source, title, comment):
     """Put the command that sets up and starts a game, and its menu entry, into the package."""
     command = root / "usr/bin" / name
@@ -1631,9 +1924,56 @@ def game_access():
         if name != "csd1-access":
             (root / "usr/bin" / name).unlink()
             (root / "usr/bin" / name).symlink_to("csd1-access")
-    package("serrebios-game-access", "1", "Accessible Steam games - Cook Serve Delicious 1 to 3, Killer Instinct, Dragon Ball Z Kakarot and Soulcalibur VI with speech",
+    package("serrebios-game-access", "1", "Accessible Steam games - Cook Serve Delicious 1 to 3, Killer Instinct, Dragon Ball Z Kakarot, Soulcalibur VI and Hogwarts Legacy with speech",
             f"python3 procps-ng libnotify serrebios-steam-access serrebios-prism-bridge {STEAM_FILES}",
             "\n".join(f"/usr/bin/{name}\n/usr/share/applications/{name}.desktop" for name in games))
+
+
+def media_servers():
+    script = (Path(__file__).parent / "media-server.sh").read_text()
+    for name, title, comment in (("plex", "Plex Media Server", "Your films, series and music on every device"),
+                                 ("emby", "Emby Server", "Your films, series, music and live TV on every device")):
+        unit = f"serrebios-{name}"
+        files = {
+            f"usr/bin/{name}": script,
+            f"usr/lib/systemd/system/{unit}.service": f"""[Unit]
+Description=Install or update {title}
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/{name} update
+""",
+            f"usr/lib/systemd/system/{unit}.timer": f"""[Unit]
+Description=Update {title} every day
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+""",
+            f"usr/share/applications/{unit}.desktop":
+                f"[Desktop Entry]\nType=Application\nName={title}\nComment={comment}\nExec=/usr/bin/{name}\nCategories=AudioVideo;\n",
+        }
+        for path, text in files.items():
+            (root / path).parent.mkdir(parents=True, exist_ok=True)
+            (root / path).write_text(text)
+        (root / f"usr/bin/{name}").chmod(0o755)
+        # The server cannot be installed inside this installation, so the service waits until DNF is free.
+        package(unit, "1", f"{title} - Installs it from its maker and keeps it updated", "curl python3 xdg-utils libnotify systemd rpm dnf5",
+                "\n".join("/" + path for path in files), f"""
+%posttrans
+[ -d /run/systemd/system ] || exit 0
+systemctl daemon-reload
+systemctl enable --now {unit}.timer
+systemctl start --no-block {unit}.service
+%preun
+[ $1 != 0 ] || [ ! -d /run/systemd/system ] || systemctl disable --now {unit}.timer || :
+""")
 
 
 def shadow_rine():

@@ -409,6 +409,36 @@ class GameAccess(unittest.TestCase):
             games.update(game, folder, command)
             self.assertEqual(len(runs), 2)
 
+    def test_hogwarts_legacy_is_set_up_once_for_each_version(self):
+        games, runs, version = self.games, [], "1"
+        game = games.GAMES["hogwarts-access"]
+
+        def fetch(_url, path, _digest):
+            with zipfile.ZipFile(path, "w") as file:
+                file.writestr("Wandsong/WandsongSetup.exe", "")
+
+        def setup(command, **_):
+            runs.append(command)
+            (folder / game["has"]).parent.mkdir(parents=True, exist_ok=True)
+            (folder / game["has"]).touch()
+            return mock.Mock(returncode=0)
+
+        with tempfile.TemporaryDirectory() as name, contextlib.redirect_stdout(io.StringIO()), mock.patch.object(games, "fetch", fetch), \
+                mock.patch.object(games, "newest", lambda _: (version, "x", "x", 1)), mock.patch.object(games.subprocess, "run", setup), \
+                mock.patch.object(games.steam_game, "manifest", lambda _: (Path(name), [])), mock.patch.object(games.steam_game, "active", lambda _: False):
+            folder = Path(name, "common", game["folder"])
+            folder.mkdir(parents=True)
+            command = ["proton", "waitforexitandrun", f"/x/{game['exe']}"]
+            games.update(game, folder, command)
+            games.update(game, folder, command)
+            self.assertEqual(len(runs), 1)
+            self.assertEqual(runs[0][2:7], ["cmd.exe", "/c", "WandsongSetup.exe", "--install", "--offline"])
+            version = "2"
+            games.update(game, folder, command)
+            self.assertEqual(len(runs), 2)
+            games.remove("hogwarts-access")
+            self.assertFalse((folder / game["has"]).exists())
+
     def test_kakarot_starts_through_its_mod(self):
         game = self.games.GAMES["kakarot-access"]
         command = ["proton", "waitforexitandrun", "/g/DRAGON BALL Z KAKAROT/dlc/Remaster/AT.exe", "-x"]
@@ -419,6 +449,37 @@ class GameAccess(unittest.TestCase):
             (folder / game["has"]).touch()
             self.assertEqual(self.games.with_mod(game, folder, command)[2:],
                              [str(folder / game["has"]), "--no-update-check", "--steam", "Z:\\g\\DRAGON BALL Z KAKAROT\\dlc\\Remaster\\AT.exe"])
+
+
+class BrowserGames(unittest.TestCase):
+    def test_a_mod_is_updated_checked_and_kept_without_internet(self):
+        spec = importlib.util.spec_from_file_location("browser_games", Path(__file__).parent / "browser-games.py")
+        games = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(games)
+        import hashlib
+        import json
+        digest = "sha256:" + hashlib.sha256(b"new").hexdigest()
+
+        def fetch(address):
+            if "api.github.com" not in address:
+                return b"new"
+            return json.dumps({"tag_name": "v2", "assets": [{"name": "x.user.js", "browser_download_url": "https://x", "digest": digest}]}).encode()
+
+        def offline(_address):
+            raise OSError("offline")
+
+        with tempfile.TemporaryDirectory() as name, contextlib.redirect_stderr(io.StringIO()):
+            folder = Path(name)
+            with mock.patch.object(games, "fetch", offline), self.assertRaises(SystemExit):
+                games.user_script("a/b", folder)
+            (folder / "mod.js").write_text("old")
+            with mock.patch.object(games, "fetch", offline):
+                self.assertEqual(games.user_script("a/b", folder), "old")
+            digest, good = "sha256:0", digest
+            with mock.patch.object(games, "fetch", fetch):
+                self.assertEqual(games.user_script("a/b", folder), "old")
+                digest = good
+                self.assertEqual(games.user_script("a/b", folder), "new")
 
 
 class SteamSettings(unittest.TestCase):

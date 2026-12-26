@@ -2,7 +2,7 @@ SerrebiOS apps for Fedora 45, x86_64
 
 On SerrebiOS, open App Store, Browse, Serrebi apps and press Alt+L.
 To list packages in a terminal, run
-dnf5 repoquery --repo=serrebios 'serrebi*' 'mason-*' 'onj-*' 'trypsynth-*' 'orinks-*' 'brynify-*' 'getlinda-*' 'chase-*' 'ashu-*' 'nick-*'
+dnf5 repoquery --repo=serrebios 'serrebi*' 'mason-*' 'onj-*' 'trypsynth-*' 'orinks-*' 'brynify-*' 'getlinda-*' 'chase-*' 'ashu-*' 'nick-*' 'matalvernaz-*'
 
 To install one app, substitute its package name in this example.
 sudo dnf5 install serrebi-blindback
@@ -46,7 +46,24 @@ serrebios-openevv          OpenEVV Eloquence voices for Speech Dispatcher and Wi
 serrebios-sfv-access       Street Fighter V from Steam with speech, installs the game and the Street Fighter V Access mod
 serrebios-shadow-rine      Shadow Rine, an audio game, installed in English with speech
 serrebios-osara            OSARA, makes the audio editor REAPER speak through Linda
-serrebios-game-access      Cook, Serve, Delicious! 1 to 3, Killer Instinct, Dragon Ball Z: Kakarot and Soulcalibur VI from Steam with speech
+serrebios-game-access      Cook, Serve, Delicious! 1 to 3, Killer Instinct, Dragon Ball Z: Kakarot, Soulcalibur VI and Hogwarts Legacy from Steam with speech
+serrebios-browser-games    Cookie Clicker, Trimps, DodecaDragons, Festerwood and other accessible browser games
+serrebios-sonarr           Sonarr, finds and downloads TV series
+serrebios-radarr           Radarr, finds and downloads films
+serrebios-prowlarr         Prowlarr, manages search sites for Sonarr and Radarr
+serrebios-plex             Plex Media Server, installed from Plex and kept updated
+serrebios-emby             Emby Server, installed from Emby and kept updated
+serrebios-jackett          Jackett, lets Sonarr and Radarr search more torrent sites
+matalvernaz-genericmud     genericMud, a MUD client that talks
+matalvernaz-ficary         Ficary fan fiction downloader, reader and audiobook maker
+matalvernaz-playpalace     PlayPalace online games for screen reader users
+matalvernaz-describealaign describealaign, puts an audio description into a video
+matalvernaz-describarr     describarr, adds audio descriptions to what Sonarr and Radarr download
+matalvernaz-audiobook-converter Audiobook Converter, makes one audiobook with chapters from a folder
+matalvernaz-claude-web     Claude Web, use Claude Code in the web browser
+matalvernaz-claude-ha      claude-ha, continues a Claude Code conversation on another account
+matalvernaz-nextup         Nextup, ask a Jellyfin server for films, series and music
+matalvernaz-buskarr        buskarr, finds and downloads the songs missing from a music library
 serrebios-prism-bridge     lets Windows games that speak through Prism speak through the screen reader
 serrebios-mtg-arena        Magic: The Gathering Arena with speech, installs the free game and the Accessible Arena mod
 serrebios-steam-access     Steam accessibility, for Steam itself and its Windows games

@@ -22,8 +22,9 @@ import steam_game  # noqa: E402
 from steam_game import Stop, fetch  # noqa: E402
 
 # app, folder and gigabytes are Steam's. mod is a GitHub repository, whose newest release counts, also a test version,
-# or the address of Access Delicious's own update file. has is a file that only the installed mod has.
-DELICIOUS = {"gigabytes": 4, "zip": r"\.zip$", "has": "data.win.orig"}
+# or the address of Access Delicious's own update file. has is a file that only the installed mod has. dll is the library that
+# loads the mod, which Wine would replace with its own. installer is for a mod with a setup program: its options.
+DELICIOUS = {"gigabytes": 4, "zip": r"\.zip$", "has": "data.win.orig", "installer": ("--cli", "--install", "--no-update-check")}
 GAMES = {
     "csd1-access": {"title": "Cook, Serve, Delicious!", "app": "247020", "folder": "CookServeDelicious", "exe": "CSDSteamBuild.exe",
                     "mod": "https://rubbermagpie.com/m/7c3bce97619a39dc", **DELICIOUS},
@@ -33,12 +34,15 @@ GAMES = {
                     "mod": "https://rubbermagpie.com/m/d07c2690336bcb96", **DELICIOUS},
     "ki-access": {"title": "Killer Instinct", "app": "577940", "folder": "Killer Instinct", "gigabytes": 60,
                   "mod": "skluttrell/killer-instinct-accessibility-mod", "zip": r"\.zip$", "has": "dinput8.dll",
-                  "keep": ("kiaccess/kiaccess.ini",), "dinput8": True},
+                  "keep": ("kiaccess/kiaccess.ini",), "dll": "dinput8"},
     "kakarot-access": {"title": "Dragon Ball Z: Kakarot", "app": "851850", "folder": "DRAGON BALL Z KAKAROT", "gigabytes": 75, "exe": "AT.exe",
                        "mod": "Ali-Bueno/dbz-kakarot-access", "zip": r"^KakarotAccess\.zip$", "has": "KakarotAccess/KakarotAccess-Launcher.exe"},
     "sc6-access": {"title": "Soulcalibur VI", "app": "544750", "folder": "SoulcaliburVI", "gigabytes": 30,
-                   "mod": "buu420/soul-guide", "zip": r"-Windows\.zip$", "has": "SoulcaliburVI/Binaries/Win64/dinput8.dll", "dinput8": True,
+                   "mod": "buu420/soul-guide", "zip": r"-Windows\.zip$", "has": "SoulcaliburVI/Binaries/Win64/dinput8.dll", "dll": "dinput8",
                    "dotnet": "SoulcaliburAccess/Reloaded-II/Runtime/dotnet"},
+    "hogwarts-access": {"title": "Hogwarts Legacy", "app": "990080", "folder": "Hogwarts Legacy", "gigabytes": 90, "exe": "HogwartsLegacy.exe",
+                        "mod": "matalvernaz/wandsong", "zip": r"^Wandsong-.*\.zip$", "has": "Phoenix/Binaries/Win64/dwmapi.dll", "dll": "dwmapi",
+                        "installer": ("--install", "--offline")},
 }
 DOTNET = "https://builds.dotnet.microsoft.com/dotnet/release-metadata/9.0/releases.json"
 RECORD = "serrebios-mod.json"  # in the game's folder: the mod's version and files
@@ -106,28 +110,31 @@ def install(game, folder):
     print(f"The mod for {game['title']} is installed.", flush=True)
 
 
-def patched(folder):
+def patched(game, folder):
+    """What the installer changed in the game itself, to notice that an update of the game undid it."""
+    if game["has"] != "data.win.orig":
+        return None
     data = (folder / "data.win").stat()
     return [data.st_size, data.st_mtime_ns]
 
 
 def patch(game, folder, command, at):
-    """Run Access Delicious's installer in the game's own Proton. It changes the game's data.win, so an update of the game undoes it."""
+    """Run the mod's setup program in the game's own Proton. Access Delicious's changes the game's data.win, so an update of the game undoes it."""
     with tempfile.TemporaryDirectory(prefix="serrebios-mod-", dir=folder) as work:
-        if record(folder).get("data") != patched(folder):
+        if record(folder).get("data") != patched(game, folder):
             (folder / RECORD).unlink(missing_ok=True)
         version = unpack(game, folder, work)
         if not version:
             return
-        installer = next(Path(work, "new").rglob("*Installer.exe"), None)
+        installer = next((one for one in Path(work, "new").rglob("*.exe") if re.search("(Installer|Setup)[.]exe$", one.name)), None)
         if not installer:
-            raise Stop("Access Delicious is built differently from the versions this setup knows. Update your system.")
+            raise Stop(f"The mod for {game['title']} is built differently from the versions this setup knows. Update your system.")
         # Without cmd.exe it never ends. Its folder is the working directory, because cmd.exe misreads a command that starts with a quote.
-        done = subprocess.run([*command[:at], "cmd.exe", "/c", installer.name, "--cli", "--install", "--no-update-check", "--game", windows(folder)],
-                              cwd=installer.parent, stdin=subprocess.DEVNULL, timeout=600, check=False)
+        done = subprocess.run([*command[:at], "cmd.exe", "/c", installer.name, *game["installer"], "--game", windows(folder)],
+                              env={**os.environ, "WANDSONG_SETUP_QUIET": "1"}, cwd=installer.parent, stdin=subprocess.DEVNULL, timeout=600, check=False)
         if done.returncode or not (folder / game["has"]).exists():
-            raise Stop("Access Delicious could not change the game. In Steam, open the game's properties, Installed Files, and verify them. Then start the game again.")
-        (folder / RECORD).write_text(json.dumps({"version": version, "data": patched(folder)}))
+            raise Stop("The mod's setup program could not change the game. In Steam, open the game's properties, Installed Files, and verify them. Then start the game again.")
+        (folder / RECORD).write_text(json.dumps({"version": version, "data": patched(game, folder)}))
 
 
 def windows(path):
@@ -165,7 +172,7 @@ def place(game, command):
 
 def update(game, folder, command):
     at = place(game, command)
-    if game["has"] != "data.win.orig":
+    if "installer" not in game:
         install(game, folder)
     elif at is not None:
         patch(game, folder, command, at)
@@ -182,8 +189,8 @@ def with_mod(game, folder, command):
 def run(name, command):
     """Steam starts the game with this. A problem with the mod must not keep the game from starting."""
     game = GAMES[name]
-    if game.get("dinput8"):  # the mod's, not Wine's own
-        os.environ["WINEDLLOVERRIDES"] = ";".join(filter(None, (os.environ.get("WINEDLLOVERRIDES"), "dinput8=n,b")))
+    if "dll" in game:  # the mod's, not Wine's own
+        os.environ["WINEDLLOVERRIDES"] = ";".join(filter(None, (os.environ.get("WINEDLLOVERRIDES"), f"{game['dll']}=n,b")))
     if found := steam_game.manifest(game["app"]):
         folder = found[0] / "common" / game["folder"]
         try:
@@ -204,7 +211,7 @@ def setup(name):
     apps = steam_game.wait(game["app"], f"Steam has not begun the download yet. If this stays so, check in Steam that your account owns {game['title']}.")
     steam_game.finish_install(game["app"])
     folder = apps / "common" / game["folder"]
-    if game["has"] == "data.win.orig":
+    if "installer" in game:
         print("The mod is installed now, when the game starts. The first time, this takes a minute or two.", flush=True)
     else:
         install(game, folder)
@@ -222,7 +229,9 @@ def remove(name):
         folder = found[0] / "common" / game["folder"]
         for one in record(folder).get("files", []):
             (folder / one).unlink(missing_ok=True)
-        if game["has"] == "data.win.orig" and record(folder).get("data") == patched(folder):
+        if game["has"] != "data.win.orig" and "installer" in game:
+            (folder / game["has"]).unlink(missing_ok=True)  # without it the game does not load the rest
+        elif "installer" in game and record(folder).get("data") == patched(game, folder):
             (folder / game["has"]).replace(folder / "data.win")
         (folder / RECORD).unlink(missing_ok=True)
     print(f"The mod is removed. The game stays. To play it without this setup, clear the launch options of {game['title']} in its properties in Steam.")
