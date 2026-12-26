@@ -122,6 +122,18 @@ def download(url, path, sha256):
     raise ValueError(f"{path.name} does not match its SHA-256")
 
 
+def release_file(repo, tag, filename, path, sha256):
+    """Download a file of a GitHub release. Some projects replace the files of one release, also after update.py has
+    looked: then ask GitHub for the checksum that the file has now."""
+    url = f"https://github.com/{repo}/releases/download/{tag}/{filename}"
+    try:
+        download(url, path, sha256)
+    except ValueError:
+        assets = github_json(f"https://api.github.com/repos/{repo}/releases/tags/{tag}")["assets"]
+        now, = (asset["digest"] for asset in assets if asset["name"] == filename)
+        download(url, path, now.removeprefix("sha256:"))
+
+
 def unchanged(name, source, recipe):
     """Whether the published package has the same source and was built the same way. changed.py then keeps it.
 
@@ -598,8 +610,7 @@ def github():
         if repo == "AccessiWeather":  # nightly tags carry only a date
             version = re.search(r"[0-9]{8}", tag).group(0)
         archive = Path("/github") / f"{owner}-{filename}"
-        download(f"https://github.com/{owner}/{repo}/releases/download/{tag}/{filename}", archive,
-                 digest.removeprefix("sha256:"))
+        release_file(f"{owner}/{repo}", tag, filename, archive, digest.removeprefix("sha256:"))
         root.mkdir()
         if repo in ("fabric-api", "united-Minecraft"):
             # United Minecraft ships as one package holding Fabric API and both

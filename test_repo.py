@@ -173,6 +173,24 @@ class Coverage(unittest.TestCase):
         for name in ("MuseCharm.zip", "fb-aarch64-darwin.tar.gz", "x-linux.nvda-addon", "BlindFB.tar.gz.minisig"):
             self.assertFalse(coverage.is_linux(name), name)
 
+    def test_a_release_file_that_was_replaced_is_checked_against_its_new_checksum(self):
+        import ast
+        import urllib.request
+        code = ast.parse(Path("build.py").read_text(encoding="utf8"))
+        code.body = [one for one in code.body if getattr(one, "name", "") in ("download", "release_file")]
+        new = hashlib.sha256(b"new").hexdigest()
+        digests = ["sha256:" + new]
+        names = {"hashlib": hashlib, "urllib": urllib, "github_json": lambda _: {"assets": [
+            {"name": "other", "digest": "x"}, {"name": "app.tar.gz", "digest": digests[0]}]}}
+        exec(compile(code, "build.py", "exec"), names)
+        with tempfile.TemporaryDirectory() as folder, mock.patch("urllib.request.urlretrieve", lambda _, path: path.write_bytes(b"new")):
+            path = Path(folder, "app.tar.gz")
+            names["release_file"]("a/b", "latest", "app.tar.gz", path, "0" * 64)
+            self.assertEqual(path.read_bytes(), b"new")
+            digests[0] = "sha256:" + "1" * 64  # neither the pin nor GitHub knows this file
+            with self.assertRaises(ValueError):
+                names["release_file"]("a/b", "latest", "app.tar.gz", path, "0" * 64)
+
     def test_a_download_older_than_its_source_is_reported(self):
         def commit(message):
             return {"commit": {"message": message, "committer": {"date": "2026-12-20T00:00:00Z"}}}
