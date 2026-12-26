@@ -11,8 +11,8 @@
   ],
   "sona-mud": [
     "sona-linux/sona-mud",
-    "6d430b8a8618dfbf4072a833ad0a4e7349896037",
-    "20261216"
+    "0af2cb1f483a78243f91bd952a0eaccdddba7fe0",
+    "20261226"
   ],
   "postroom": [
     "sona-linux/postroom",
@@ -101,7 +101,7 @@
   ],
   "sona-telegram": [
     "sona-linux/sona-telegram",
-    "8392e5899b7f4f90a066f48c8ddf8e9f99edceb8",
+    "586d2e73265e02de509df892bcb75b1b8fe2673f",
     "20261226"
   ],
   "sound-packs": [
@@ -111,7 +111,7 @@
   ],
   "teamtalk-bot": [
     "sona-linux/teamtalk-bot",
-    "db9697d36d878cc414af27d2bade15ae8cee6d12",
-    "20261207"
+    "93177dfb13bea3359bffc8d9d0593fb1f06c4858",
+    "20261226"
   ]
 }
