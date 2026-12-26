@@ -23,13 +23,80 @@ ask() {
 	local answer
 	read -rp "$1 Type y for yes, then press Enter: " answer && [[ $answer == [Yy]* ]]
 }
-composed() { "$tools/scripts/forza-composed" "$@"; }
+composed() { same_folders && "$tools/scripts/forza-composed" "$@"; }
+
+# same_folders: the setup remembers folders by the number of their disk, and refuses other ones. On Btrfs, Fedora's
+# standard, that number can change with every start of the computer. Where path and inode are still the same, write
+# the new number into its records.
+same_folders() {
+	[[ -d $tools/forza_bootstrap ]] || return 0
+	PYTHONPATH=$tools python3 -B - <<'END'
+import os, re, sys
+from pathlib import Path
+from forza_bootstrap.model import BootstrapError, canonical_json, sha256_bytes
+from forza_bootstrap.safeio import atomic_write_private_json, open_owned_root, read_private_json
+
+base = Path.home() / ".local/state/forza-motorsport-linux/bootstrap-v2"
+
+
+def renew(place, path, inode, device):
+    try:
+        info = os.lstat(path)
+    except OSError:
+        return False
+    if info.st_uid != os.getuid() or info.st_ino != place[inode] or info.st_dev == place[device]:
+        return False
+    place[device] = info.st_dev
+    return True
+
+
+try:
+    root = open_owned_root(base)
+    token = read_private_json(root, "active.json")["transaction_id"]
+    if not re.fullmatch("[a-f0-9]{24}", token):
+        raise ValueError("invalid transaction")
+    folder = open_owned_root(base / token)
+    state = read_private_json(folder, "state.json")
+    changed = {}
+    for step in ("prepare", "finish"):
+        try:
+            plan = read_private_json(folder, f"{step}-plan.json")
+        except FileNotFoundError:
+            continue
+        # A record that is damaged for another reason stays as it is, and the setup refuses it.
+        if sha256_bytes(canonical_json(plan)) != state[f"{step}_plan_sha256"]:
+            continue
+        places = plan["bindings"].values() if step == "prepare" else (plan["prefix"], plan["system32"])
+        if any([renew(place, place["path"], "inode", "device") for place in places]):
+            changed[f"{step}-plan.json"] = plan
+            state[f"{step}_plan_sha256"] = sha256_bytes(canonical_json(plan))
+    try:
+        tool = read_private_json(folder, "tool-publication.json")
+        if any([renew(tool, tool[path], "root_inode", "root_device") for path in ("stage", "destination")]):
+            changed["tool-publication.json"] = tool
+    except FileNotFoundError:
+        pass
+    if changed:
+        changed["state.json"] = state
+    for name, value in changed.items():
+        atomic_write_private_json(folder, name, value)
+except FileNotFoundError:
+    pass  # Nothing is set up yet.
+except (BootstrapError, OSError, ValueError, KeyError, TypeError) as error:
+    sys.exit(f"The records of the setup cannot be read: {error}")
+END
+}
 
 run() {
 	local line launcher
 	[[ $# -gt 0 ]] || die "Steam starts the game with this. Open Forza Motorsport instead."
-	# Until the setup is finished, the first start only lets Steam make its Windows folder.
-	if [[ $(phase) == READY_TO_ATTEMPT ]]; then
+	# Until the setup is finished, the only start that makes sense is the setup's own, which lets Steam make its Windows folder.
+	if [[ $(phase) != READY_TO_ATTEMPT ]]; then
+		pgrep -u $UID -f "steam_game[.]py first-start" >/dev/null || {
+			env -u LD_LIBRARY_PATH -u LD_PRELOAD notify-send -a "Forza Motorsport" "Forza Motorsport is not set up yet" "Open Forza Motorsport in app search to finish the setup. It starts the game." 2>/dev/null
+			die "The setup of Forza Motorsport is not finished. Open Forza Motorsport in app search."
+		}
+	else
 		line=$("$tools/scripts/print-steam-options") || die "The setup of Forza Motorsport is damaged."
 		launcher='"$@"'
 		eval "set -- env ${line/\%command%/$launcher}"

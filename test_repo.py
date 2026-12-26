@@ -1,9 +1,11 @@
 """Run with: python3 -m unittest"""
 import contextlib
+import hashlib
 import http.client
 import importlib.util
 import io
 import json
+import os
 import runpy
 import shutil
 import subprocess
@@ -677,6 +679,39 @@ class SteamSettings(unittest.TestCase):
         import steam_game as steam
         self.assertEqual(steam.options_with("x run", "A=1 %command% -b"), "A=1 x run %command% -b")
         self.assertEqual(steam.options_with("x run", "-b"), "x run %command% -b")
+
+    @unittest.skipUnless(sys.platform == "linux", "needs Linux")
+    def test_forza_goes_on_after_a_restart_with_other_disk_numbers(self):
+        script = Path("forza-motorsport.sh").read_text()
+        start = script.index("same_folders() {")
+        script = script[start:script.index("\n}\n", start) + 3]
+        stub = """import hashlib, json, os
+class BootstrapError(Exception): pass
+canonical_json = lambda value: json.dumps(value, sort_keys=True).encode()
+sha256_bytes = lambda data: hashlib.sha256(data).hexdigest()
+open_owned_root = lambda path: os.open(path, os.O_RDONLY)
+read_private_json = lambda fd, name: json.load(open(name, opener=lambda path, flags: os.open(path, flags, dir_fd=fd)))
+atomic_write_private_json = lambda fd, name, value: open(f"/proc/self/fd/{fd}/{name}", "w").write(json.dumps(value))
+"""
+        digest = lambda value: hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary)
+            (home / "tools/forza_bootstrap").mkdir(parents=True)
+            for name in ("model", "safeio"):
+                (home / f"tools/forza_bootstrap/{name}.py").write_text(stub)
+            folder = home / ".local/state/forza-motorsport-linux/bootstrap-v2" / ("a" * 24)
+            folder.mkdir(parents=True)
+            info = home.stat()
+            place = {"path": str(home), "device": info.st_dev + 1, "inode": info.st_ino}
+            plan = {"bindings": {"home": place, "game": {**place, "inode": info.st_ino + 1}}}
+            (folder / "prepare-plan.json").write_text(json.dumps(plan))
+            (folder / "state.json").write_text(json.dumps({"prepare_plan_sha256": digest(plan)}))
+            (folder.parent / "active.json").write_text(json.dumps({"transaction_id": "a" * 24}))
+            subprocess.run(["bash", "-c", f"tools={home}/tools\n{script}\nsame_folders"], check=True, env={**os.environ, "HOME": temporary})
+            after = json.loads((folder / "prepare-plan.json").read_text())
+            self.assertEqual(after["bindings"]["home"]["device"], info.st_dev)
+            self.assertEqual(after["bindings"]["game"], plan["bindings"]["game"])  # another folder: still refused
+            self.assertEqual(json.loads((folder / "state.json").read_text())["prepare_plan_sha256"], digest(after))
 
     def test_refuses_damaged_settings(self):
         import steam_game as steam
