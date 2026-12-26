@@ -1975,18 +1975,8 @@ def steam():
         (root / path).parent.mkdir(parents=True, exist_ok=True)
         (root / path).write_text((Path(__file__).parent / source).read_text())
         (root / path).chmod(0o755)
-    menu = root / "usr/share/applications/serrebios-steam-big-picture.desktop"
-    menu.parent.mkdir(parents=True)
-    menu.write_text("""[Desktop Entry]
-Type=Application
-Name=Steam Big Picture
-Comment=Steam in one window, for the arrow keys or a game controller
-Exec=/usr/local/bin/steam steam://open/bigpicture
-Icon=steam
-Categories=Game;
-""")
     package("serrebios-steam-access", "1", "Steam accessibility - Lets screen readers read Steam and its Windows games",
-            f"python3 grep procps-ng serrebios-prism-bridge\nProvides: {STEAM_FILES}", "/usr/local/bin/steam\n/usr/libexec/serrebios-steam\n/usr/share/applications/serrebios-steam-big-picture.desktop")
+            f"python3 grep procps-ng serrebios-prism-bridge\nProvides: {STEAM_FILES}", "/usr/local/bin/steam\n/usr/libexec/serrebios-steam")
 
 
 def prism(fetch, wrapper, pins):
