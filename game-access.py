@@ -24,6 +24,8 @@ from steam_game import Stop, fetch  # noqa: E402
 # app, folder and gigabytes are Steam's. mod is a GitHub repository, whose newest release counts, also a test version,
 # or the address of Access Delicious's own update file. has is a file that only the installed mod has. dll is the library that
 # loads the mod, which Wine would replace with its own. installer is for a mod with a setup program: its options.
+# put says which part of the zip goes to which folder of the game, instead of everything to the game's own folder.
+# start is the program that Steam starts instead of exe, a launcher that nobody can use without sight.
 DELICIOUS = {"gigabytes": 4, "zip": r"\.zip$", "has": "data.win.orig", "installer": ("--cli", "--install", "--no-update-check")}
 GAMES = {
     "csd1-access": {"title": "Cook, Serve, Delicious!", "app": "247020", "folder": "CookServeDelicious", "exe": "CSDSteamBuild.exe",
@@ -43,9 +45,46 @@ GAMES = {
     "hogwarts-access": {"title": "Hogwarts Legacy", "app": "990080", "folder": "Hogwarts Legacy", "gigabytes": 90, "exe": "HogwartsLegacy.exe",
                         "mod": "matalvernaz/wandsong", "zip": r"^Wandsong-.*\.zip$", "has": "Phoenix/Binaries/Win64/dwmapi.dll", "dll": "dwmapi",
                         "installer": ("--install", "--offline")},
+    "ff10-access": {"title": "Final Fantasy X", "app": "359870", "folder": "FINAL FANTASY FFX&FFX-2 HD Remaster", "gigabytes": 45,
+                    "exe": "FFX&X-2_LAUNCHER.exe", "start": "FFX.exe", "mod": "bladestorm360/FFX-X2-Screen-Reader", "zip": r"-payload\.zip$",
+                    "put": {"install/": "", "PrismRuntime/": "PrismRuntime/"}, "has": "dinput8.dll", "dll": "dinput8"},
+    "ff12-access": {"title": "Final Fantasy XII The Zodiac Age", "app": "595520", "folder": "FINAL FANTASY XII THE ZODIAC AGE", "gigabytes": 40,
+                    "mod": "bladestorm360/FFXII-Screen-Reader", "zip": r"\.zip$", "put": {"": "x64/"}, "has": "x64/dinput8.dll", "dll": "dinput8"},
+    "ff-resonance-access": {"title": "Final Fantasy Resonance", "app": "3259780", "folder": "FINAL FANTASY RESONANCE", "gigabytes": 18,
+                            "mod": "derbruedi/ffrs-accessibility", "zip": r"^FFRSAccess\.zip$",
+                            "put": {"FFRSAccess/dateien/Win64/": "FFRS/Binaries/Win64/"}, "has": "FFRS/Binaries/Win64/dwmapi.dll", "dll": "dwmapi",
+                            "keep": ("FFRS/Binaries/Win64/ue4ss/UE4SS-settings.ini", "FFRS/Binaries/Win64/ue4ss/Mods/mods.txt"),
+                            "write": {"FFRS/Binaries/Win64/ue4ss/Mods/FFRSAccess/enabled.txt": ""}},
+    "ff7-access": {"title": "Final Fantasy VII", "app": "3837340", "folder": "FINAL FANTASY VII Steam Edition", "gigabytes": 6,
+                   "exe": "FFVII_LAUNCHER.exe", "start": "ff7/workingdir/ff7_en.exe",
+                   "mod": "skluttrell/Final_Fantasy_VII_Accessibility", "zip": r"\.zip$", "put": {"*/": "ff7/workingdir/"},
+                   "has": "ff7/workingdir/version.dll", "dll": "version", "keep": ("ff7/workingdir/ffvii_accessibility.cfg",),
+                   "copy": {"ff7/workingdir/ff7_en.exe": "ff7/resources/ff7_1.02/ff7_en",
+                            "ff7/workingdir/data/kernel/windows.bin": "ff7/workingdir/data/lang-ja/kernel/window.bin"},
+                   "write": {"ff7/workingdir/steam_appid.txt": "3837340"},
+                   # The game's new graphics driver, which the mod works with.
+                   "needs": {"title": "Final Fantasy VII's graphics", "mod": "julianxhokaxhiu/FFNx", "zip": r"^FFNx-Steam-.*\.zip$",
+                             "put": {"": "ff7/workingdir/"}, "has": "ff7/workingdir/FFNx_steam_api.dll", "keep": ("ff7/workingdir/FFNx.toml",),
+                             "record": "serrebios-ffnx.json"}},
+    # The edition of 2013. Its mod speaks only through Windows' own voice.
+    "ff8-access": {"title": "Final Fantasy VIII", "app": "39150", "folder": "FINAL FANTASY VIII", "gigabytes": 6,
+                   "exe": "FF8_Launcher.exe", "start": "FF8_EN.exe",
+                   "mod": "ampage87/FFVIII-Accessibility-Mod", "zip": r"^dinput8\.dll$", "has": "dinput8.dll", "dll": "dinput8",
+                   # A folder where the mod wants to write its NVDA library. With it, Linda would say half of the texts twice.
+                   "voice": "ff8a11y/nvdaControllerClient.dll",
+                   "needs": {"title": "Final Fantasy VIII's graphics", "mod": "julianxhokaxhiu/FFNx", "zip": r"^FFNx-Steam-.*\.zip$",
+                             "has": "FFNx_steam_api.dll", "keep": ("FFNx.toml",), "record": "serrebios-ffnx.json"}},
 }
+# One mod for all six.
+for number, (roman, app) in enumerate((("", "1173770"), (" II", "1173780"), (" III", "1173790"), (" IV", "1173800"), (" V", "1173810"), (" VI", "1173820")), 1):
+    GAMES[f"ff{number}-access"] = {"title": f"Final Fantasy{roman or ' I'} Pixel Remaster", "app": app, "folder": f"FINAL FANTASY{roman} PR", "gigabytes": 2,
+                                   "mod": "bladestorm360/FFPRCore-Screen-Reader", "zip": r"Core\.Screen\.Reader.*\.zip$", "put": {"*/": ""},
+                                   "has": "hid.dll", "dll": "hid"}
 DOTNET = "https://builds.dotnet.microsoft.com/dotnet/release-metadata/9.0/releases.json"
 RECORD = "serrebios-mod.json"  # in the game's folder: the mod's version and files
+ORIGINAL = ".serrebios-original"  # the game's own file that a mod replaces
+# Windows' class for a voice. serrebios-prism-bridge has one that speaks through Linda, and serrebios-steam puts it into the search path.
+VOICE = r"HKLM\Software\Classes\CLSID\{96749377-3391-11D2-9EE3-00C04F797396}\InprocServer32"
 
 
 def download(address):
@@ -58,16 +97,16 @@ def newest(game):
     if "://" in game["mod"]:
         one = download(game["mod"])
         return str(one["version"]), one["url"], one["sha256"], one["size"]
-    release = download(f"https://api.github.com/repos/{game['mod']}/releases?per_page=1")[0]
-    one = next((one for one in release["assets"] if re.search(game["zip"], one["name"])), None)
+    releases = download(f"https://api.github.com/repos/{game['mod']}/releases?per_page=10")
+    release, one = next(((release, one) for release in releases for one in release["assets"] if re.search(game["zip"], one["name"])), (None, None))
     if not one or not (one.get("digest") or "").startswith("sha256:"):
         raise Stop(f"The mod for {game['title']} is published differently from the versions this setup knows. Update your system, then open this again.")
     return str(release["tag_name"]), one["browser_download_url"], one["digest"].removeprefix("sha256:"), one["size"]
 
 
-def record(folder):
+def record(folder, name=RECORD):
     try:
-        return json.loads((folder / RECORD).read_text())
+        return json.loads((folder / name).read_text())
     except (OSError, ValueError):
         return {}
 
@@ -75,10 +114,14 @@ def record(folder):
 def unpack(game, folder, work):
     """Download the newest mod to work. Returns its version, or None if the game has it."""
     version, address, digest, size = newest(game)
-    if record(folder).get("version") == version and (folder / game["has"]).exists():
+    if record(folder, game.get("record", RECORD)).get("version") == version and (folder / game["has"]).exists():
         return None
     print(f"Downloading the mod for {game['title']}, version {version}, about {max(size // 1000000, 1)} MB.", flush=True)
     fetch(address, work + "/zip", digest.lower())
+    if address.lower().endswith(".dll"):
+        Path(work, "new").mkdir()
+        Path(work, "zip").rename(Path(work, "new", game["has"]))
+        return version
     with zipfile.ZipFile(work + "/zip") as file:
         for one in file.infolist():
             one.filename = one.filename.replace("\\", "/")  # Killer Instinct's has Windows paths
@@ -86,27 +129,57 @@ def unpack(game, folder, work):
     return version
 
 
+def places(game, names):
+    """Where the zip's files go in the game's folder. In put, */ is a folder with any name; what put does not name stays out."""
+    found = {}
+    for name in names:
+        for start, target in game.get("put", {"": ""}).items():
+            start = name.split("/")[0] + "/" if start == "*/" and "/" in name else start
+            if name.startswith(start):
+                found[target + name.removeprefix(start)] = name
+                break
+    return found
+
+
 def install(game, folder):
     """Copy the newest mod into the game's folder. The files of the mod before it go, the player's settings stay."""
+    if "needs" in game:
+        install(game["needs"], folder)
+    install_one(game, folder)
+    for target, source in game.get("copy", {}).items():
+        if not (folder / source).is_file():
+            raise Stop(f"{game['title']} is built differently from the version this setup knows. Update your system, then open this again.")
+        if not (folder / target).is_file() or (folder / target).read_bytes() != (folder / source).read_bytes():
+            (folder / target).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(folder / source, folder / target)
+    for target, text in game.get("write", {}).items():
+        (folder / target).write_text(text)
+
+
+def install_one(game, folder):
     with tempfile.TemporaryDirectory(prefix="serrebios-mod-", dir=folder) as work:
         version = unpack(game, folder, work)
         if not version:
             return
-        new, old = Path(work, "new"), record(folder).get("files", [])
-        files = [path.relative_to(new).as_posix() for path in new.rglob("*") if path.is_file()]
+        new, note = Path(work, "new"), folder / game.get("record", RECORD)
+        old = record(folder, note.name).get("files", [])
+        source = places(game, [path.relative_to(new).as_posix() for path in new.rglob("*") if path.is_file()])
+        files = list(source)
         if game["has"] not in files:
             raise Stop(f"The mod for {game['title']} is built differently from the versions this setup knows. Update your system, then open this again.")
         if (folder / game["has"]).exists() and game["has"] not in old:
             raise Stop(f"{game['title']} already has a mod that this setup did not install: {game['has']}. Remove that mod, then open this again.")
         files = [name for name in files if name not in game.get("keep", ()) or not (folder / name).exists()]
         # Without a version, so that a copy that stops halfway is repeated, and its files are known.
-        (folder / RECORD).write_text(json.dumps({"files": sorted({*old, *files})}))
+        note.write_text(json.dumps({"files": sorted({*old, *files})}))
         for name in set(old) - set(files) - set(game.get("keep", ())):
             (folder / name).unlink(missing_ok=True)
         for name in files:
             (folder / name).parent.mkdir(parents=True, exist_ok=True)
-            (new / name).replace(folder / name)
-        (folder / RECORD).write_text(json.dumps({"version": version, "files": files}))
+            if name not in old and (folder / name).is_file() and not (folder / (name + ORIGINAL)).exists():
+                (folder / name).rename(folder / (name + ORIGINAL))
+            (new / source[name]).replace(folder / name)
+        note.write_text(json.dumps({"version": version, "files": files}))
     print(f"The mod for {game['title']} is installed.", flush=True)
 
 
@@ -165,6 +238,20 @@ def dotnet(folder, target):
         Path(work, "new").replace(target)
 
 
+def voice(game, command, at):
+    """Have Linda speak what the game says with Windows' own voice. A new Proton puts Wine's voice back, so this repeats it then."""
+    prefix, proton = Path(os.environ["STEAM_COMPAT_DATA_PATH"]), Path(command[at - 2]).with_name("version")
+    done = prefix / "serrebios-voice"
+    now = proton.read_text()
+    if done.exists() and done.read_text() == now:
+        return
+    if subprocess.run([*command[:at], "cmd.exe", "/c", "reg", "add", VOICE, "/ve", "/d", "linda-sapi.dll", "/f", "/reg:32"],
+                      stdin=subprocess.DEVNULL, timeout=300, check=False).returncode:
+        raise Stop("Linda could not be connected to the game's voice. Start the game again.")
+    (prefix / "pfx/drive_c/users/steamuser/AppData/Local/Temp" / game["voice"]).mkdir(parents=True, exist_ok=True)
+    done.write_text(now)
+
+
 def place(game, command):
     """Where the command has the game's program, or None."""
     return next((at for at, one in enumerate(command) if one.lower().endswith("/" + game["exe"].lower())), None) if "exe" in game else None
@@ -173,6 +260,8 @@ def place(game, command):
 def update(game, folder, command):
     at = place(game, command)
     if "installer" not in game:
+        if "voice" in game and at is not None:
+            voice(game, command, at)  # first, because it works without internet
         install(game, folder)
     elif at is not None:
         patch(game, folder, command, at)
@@ -181,6 +270,9 @@ def update(game, folder, command):
 def with_mod(game, folder, command):
     """The command that starts the game with its mod. Kakarot's has a program that starts the game, and refuses the game's launch options."""
     at = place(game, command)
+    if at is not None and "start" in game and (folder / game["start"]).is_file():
+        os.chdir((folder / game["start"]).parent)
+        return [*command[:at], str(folder / game["start"])]
     if at is None or not game["has"].endswith(".exe") or not (folder / game["has"]).exists():
         return command
     return [*command[:at], str(folder / game["has"]), "--no-update-check", "--steam", windows(command[at])]
@@ -196,7 +288,7 @@ def run(name, command):
         try:
             update(game, folder, command)
         except (Stop, OSError, ValueError, LookupError, TypeError, zipfile.BadZipFile, subprocess.SubprocessError) as problem:
-            subprocess.run(["notify-send", "-a", game["title"], "The mod was not updated", str(problem)], check=False)
+            steam_game.notify(game["title"], "The mod was not updated", problem)
         command = with_mod(game, folder, command)
     os.execvp(command[0], command)
 
@@ -227,8 +319,15 @@ def remove(name):
         raise Stop(f"{game['title']} is running. Close it, then try again.")
     if found := steam_game.manifest(game["app"]):
         folder = found[0] / "common" / game["folder"]
-        for one in record(folder).get("files", []):
+        for name in (RECORD, game.get("needs", {}).get("record", RECORD)):
+            for one in record(folder, name).get("files", []):
+                (folder / one).unlink(missing_ok=True)
+                if (folder / (one + ORIGINAL)).exists():
+                    (folder / (one + ORIGINAL)).rename(folder / one)
+        for one in (*game.get("copy", ()), *game.get("write", ())):
             (folder / one).unlink(missing_ok=True)
+        if "needs" in game:
+            (folder / game["needs"]["record"]).unlink(missing_ok=True)
         if game["has"] != "data.win.orig" and "installer" in game:
             (folder / game["has"]).unlink(missing_ok=True)  # without it the game does not load the rest
         elif "installer" in game and record(folder).get("data") == patched(game, folder):

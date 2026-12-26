@@ -8,7 +8,6 @@ The mod reads the game's memory from outside and changes none of its files, so i
 import json
 import os
 import shutil
-import subprocess
 import sys
 import tempfile
 import urllib.request
@@ -75,11 +74,11 @@ def run(command):
     try:
         install()
     except (Stop, OSError, ValueError, KeyError, zipfile.BadZipFile) as problem:
-        subprocess.run(["notify-send", "-a", "Street Fighter V Access", "The mod was not updated", str(problem)], check=False)
+        steam_game.notify("Street Fighter V Access", "The mod was not updated", problem)
     try:
         command = with_mod(command)
     except OSError as problem:
-        subprocess.run(["notify-send", "-a", "Street Fighter V Access", "The mod does not start", str(problem)], check=False)
+        steam_game.notify("Street Fighter V Access", "The mod does not start", problem)
     os.execvp(command[0], command)
 
 

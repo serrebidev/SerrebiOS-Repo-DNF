@@ -10,7 +10,6 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import sys
 import tempfile
 import zipfile
@@ -179,7 +178,7 @@ def run(command):
         check(game)
         install(game, documents, starting=True)
     except (Stop, OSError, ValueError, TypeError) as problem:
-        subprocess.run(["notify-send", "-a", "Civilization V Access", "The mod was not updated", str(problem)], check=False)
+        steam_game.notify("Civilization V Access", "The mod was not updated", problem)
     os.execvp(command[0], command)
 
 

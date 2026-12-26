@@ -1,6 +1,8 @@
 FROM fedora:45
 # Leave a mirror that sends less than 300 kB/s for 15 seconds. One slow mirror held a build up for 40 minutes.
 RUN printf 'minrate=300k\ntimeout=15\n' >>/etc/dnf/dnf.conf
+# Repeat a download when a server has a short problem. One error 503 from GitHub stopped a build of FastSMRW.
+RUN printf 'retry = 5\nretry-all-errors\n' >/root/.curlrc
 # rpm-build and the packaging tools, gcc and the Sona MUD sound libraries,
 # then the sourceapps compilers: Go for Fenrir, CMake/Ninja for FastRoute
 # and Whisper, autotools and the Fauxdacious plugin headers (the old
@@ -20,7 +22,7 @@ RUN dnf -y install rpm-build rpm-sign createrepo_c gnupg2 diffutils binutils min
     cargo dbus-devel openssl-devel glibmm2.68-devel libSM-devel libjpeg-turbo-devel libtiff-devel expat-devel scdoc hidapi-devel python3-devel python3-pip python3-build python3-installer python3-hatchling python3-hatch-vcs \
     speech-dispatcher-devel libsndfile-devel pulseaudio-libs-devel \
     libXinerama-devel libXrandr-devel libXcursor-devel libXcomposite-devel freetype-devel fontconfig-devel openal-soft-devel rnnoise-devel ladspa-devel clap-devel \
-    wine-devel mingw64-gcc \
+    wine-devel mingw64-gcc mingw32-gcc \
     unzip godot wordnet hunspell-en-US python3-pyphen python3-numpy \
     'pkgconfig(sdl2)' 'pkgconfig(dbus-glib-1)' 'pkgconfig(gtk+-3.0)' 'pkgconfig(gdk-x11-3.0)' \
     'pkgconfig(gdk-pixbuf-2.0)' 'pkgconfig(glib-2.0)' 'pkgconfig(json-glib-1.0)' \

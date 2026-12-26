@@ -1975,8 +1975,18 @@ def steam():
         (root / path).parent.mkdir(parents=True, exist_ok=True)
         (root / path).write_text((Path(__file__).parent / source).read_text())
         (root / path).chmod(0o755)
+    menu = root / "usr/share/applications/serrebios-steam-big-picture.desktop"
+    menu.parent.mkdir(parents=True)
+    menu.write_text("""[Desktop Entry]
+Type=Application
+Name=Steam Big Picture
+Comment=Steam in one window, for the arrow keys or a game controller
+Exec=/usr/local/bin/steam steam://open/bigpicture
+Icon=steam
+Categories=Game;
+""")
     package("serrebios-steam-access", "1", "Steam accessibility - Lets screen readers read Steam and its Windows games",
-            f"python3 grep procps-ng serrebios-prism-bridge\nProvides: {STEAM_FILES}", "/usr/local/bin/steam\n/usr/libexec/serrebios-steam")
+            f"python3 grep procps-ng serrebios-prism-bridge\nProvides: {STEAM_FILES}", "/usr/local/bin/steam\n/usr/libexec/serrebios-steam\n/usr/share/applications/serrebios-steam-big-picture.desktop")
 
 
 def prism(fetch, wrapper, pins):
@@ -1997,6 +2007,10 @@ def prism(fetch, wrapper, pins):
                     "-o", str(share / "prism_orca_bridge.dll")], check=True, env=dated(version))
     subprocess.run(["x86_64-w64-mingw32-gcc", "-O2", "-Wall", "-shared", "-s", "-static-libgcc", "-Wl,--no-insert-timestamp",
                     "-o", str(share / "ZDSRAPI_x64.dll"), str(Path(__file__).parent / "prism-zdsr.c")], check=True)
+    # For 32-bit games, and for mods that only speak through Windows' own voices.
+    for name, source in (("ZDSRAPI.dll", "prism-zdsr32.c"), ("linda-sapi.dll", "linda-sapi.c")):
+        subprocess.run(["i686-w64-mingw32-gcc", "-O2", "-Wall", "-shared", "-s", "-static-libgcc", "-Wl,--no-insert-timestamp,--kill-at",
+                        "-o", str(share / name), str(Path(__file__).parent / source), "-lole32", "-luuid"], check=True)
     shutil.copyfile(work / "LICENSE", share / "LICENSE")
     package("serrebios-prism-bridge", version, "Prism bridge - Lets Windows games that speak through Prism speak through the screen reader",
             "dbus-libs", "/usr/libexec/serrebios-prism")
@@ -2030,9 +2044,11 @@ def game_access():
         if name != "csd1-access":
             (root / "usr/bin" / name).unlink()
             (root / "usr/bin" / name).symlink_to("csd1-access")
-    package("serrebios-game-access", "1", "Accessible Steam games - Cook Serve Delicious 1 to 3, Killer Instinct, Dragon Ball Z Kakarot, Soulcalibur VI and Hogwarts Legacy with speech",
+    steam_game("steam-melonloader", "steam-melonloader.py", "MelonLoader for Steam games", "Prepare a Unity game from Steam for its accessibility mod")
+    commands = [*games, "steam-melonloader"]
+    package("serrebios-game-access", "1", "Accessible Steam games - Final Fantasy, Cook Serve Delicious, Killer Instinct, Kakarot, Soulcalibur VI and Hogwarts Legacy with speech, and MelonLoader",
             f"python3 procps-ng libnotify serrebios-steam-access serrebios-prism-bridge {STEAM_FILES}",
-            "\n".join(f"/usr/bin/{name}\n/usr/share/applications/{name}.desktop" for name in games))
+            "\n".join(f"/usr/bin/{name}\n/usr/share/applications/{name}.desktop" for name in commands))
 
 
 def media_servers():

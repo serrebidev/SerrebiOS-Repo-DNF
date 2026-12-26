@@ -11,6 +11,7 @@
 /etc/modprobe.d/broadcom-wl-blacklist.conf
 /etc/modprobe.d/serrebios-hda.conf
 /etc/modules-load.d/ntsync.conf
+/etc/pipewire/pipewire-pulse.conf.d/50-serrebios-speech.conf
 /etc/pki/rpm-gpg/RPM-GPG-KEY-SerrebiOS
 /etc/pki/rpm-gpg/RPM-GPG-KEY-mozilla-release
 /etc/polkit-1/rules.d/50-mount-internal-drives.rules

@@ -46,7 +46,7 @@ serrebios-openevv          OpenEVV Eloquence voices for Speech Dispatcher and Wi
 serrebios-sfv-access       Street Fighter V from Steam with speech, installs the game and the Street Fighter V Access mod
 serrebios-shadow-rine      Shadow Rine, an audio game, installed in English with speech
 serrebios-osara            OSARA, makes the audio editor REAPER speak through Linda
-serrebios-game-access      Cook, Serve, Delicious! 1 to 3, Killer Instinct, Dragon Ball Z: Kakarot, Soulcalibur VI and Hogwarts Legacy from Steam with speech
+serrebios-game-access      Final Fantasy I to VIII, X, XII and Resonance, Cook, Serve, Delicious! 1 to 3, Killer Instinct, Dragon Ball Z: Kakarot, Soulcalibur VI and Hogwarts Legacy from Steam with speech, and MelonLoader for Unity games
 serrebios-browser-games    Cookie Clicker, Trimps, DodecaDragons, Festerwood and other accessible browser games
 serrebios-sonarr           Sonarr, finds and downloads TV series
 serrebios-radarr           Radarr, finds and downloads films

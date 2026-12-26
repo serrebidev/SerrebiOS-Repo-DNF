@@ -447,6 +447,52 @@ class GameAccess(unittest.TestCase):
             games.remove("hogwarts-access")
             self.assertFalse((folder / game["has"]).exists())
 
+    def test_final_fantasy_viii_gets_its_driver_its_voice_and_its_own_files_back(self):
+        games, runs = self.games, []
+        game = games.GAMES["ff8-access"]
+
+        def fetch(url, path, _digest):
+            if url.endswith(".dll"):
+                return Path(path).write_text("mod")
+            with zipfile.ZipFile(path, "w") as file:
+                for name in ("AF3DN.P", "FFNx_steam_api.dll", "FFNx.toml"):
+                    file.writestr(name, "FFNx")
+
+        def proton(command, **_):
+            runs.append(command)
+            return mock.Mock(returncode=0)
+
+        with tempfile.TemporaryDirectory() as name, contextlib.redirect_stdout(io.StringIO()), mock.patch.object(games, "fetch", fetch), \
+                mock.patch.object(games, "newest", lambda one: ("1", "x" + (".dll" if "needs" in one else ".zip"), "x", 1)), \
+                mock.patch.object(games.steam_game, "manifest", lambda _: (Path(name), [])), mock.patch.object(games.steam_game, "active", lambda _: False), \
+                mock.patch.object(games.subprocess, "run", proton), mock.patch.dict("os.environ", STEAM_COMPAT_DATA_PATH=name):
+            folder = Path(name, "common", game["folder"])
+            folder.mkdir(parents=True)
+            (folder / "FF8_EN.exe").touch()
+            (folder / "AF3DN.P").write_text("the game's own")
+            Path(name, "version").write_text("proton 1")
+            command = [f"{name}/proton", "waitforexitandrun", f"{folder}/FF8_Launcher.exe"]
+            games.update(game, folder, command)
+            games.update(game, folder, command)
+            self.assertEqual((len(runs), runs[0][:6]), (1, [*command[:2], "cmd.exe", "/c", "reg", "add"]))
+            Path(name, "version").write_text("proton 2")
+            games.update(game, folder, command)
+            self.assertEqual((len(runs), (folder / "AF3DN.P").read_text(), (folder / "dinput8.dll").read_text()), (2, "FFNx", "mod"))
+            with mock.patch.object(games.os, "chdir"):
+                self.assertEqual(games.with_mod(game, folder, command), [*command[:2], str(folder / "FF8_EN.exe")])
+            games.remove("ff8-access")
+            self.assertEqual((folder / "AF3DN.P").read_text(), "the game's own")
+            self.assertEqual(sorted(path.name for path in folder.iterdir()), ["AF3DN.P", "FF8_EN.exe"])
+
+    def test_mods_go_where_their_makers_say(self):
+        def places(name, *names):
+            return sorted(self.games.places(self.games.GAMES[name], names))
+        self.assertEqual(places("ff6-access", "Reader V1.2/hid.dll", "Reader V1.2/.ffpr-deps/prism/prism.dll"), [".ffpr-deps/prism/prism.dll", "hid.dll"])
+        self.assertEqual(places("ff10-access", "install/dinput8.dll", "PrismRuntime/prism.dll", "SHA256SUMS.txt"), ["PrismRuntime/prism.dll", "dinput8.dll"])
+        self.assertEqual(places("ff12-access", "dinput8.dll"), ["x64/dinput8.dll"])
+        self.assertEqual(places("ff-resonance-access", "FFRSAccess/dateien/Win64/ue4ss/UE4SS.dll", "FFRSAccess/install.ps1"), ["FFRS/Binaries/Win64/ue4ss/UE4SS.dll"])
+        self.assertEqual(places("ki-access", "dinput8.dll"), ["dinput8.dll"])
+
     def test_kakarot_starts_through_its_mod(self):
         game = self.games.GAMES["kakarot-access"]
         command = ["proton", "waitforexitandrun", "/g/DRAGON BALL Z KAKAROT/dlc/Remaster/AT.exe", "-x"]
@@ -457,6 +503,26 @@ class GameAccess(unittest.TestCase):
             (folder / game["has"]).touch()
             self.assertEqual(self.games.with_mod(game, folder, command)[2:],
                              [str(folder / game["has"]), "--no-update-check", "--steam", "Z:\\g\\DRAGON BALL Z KAKAROT\\dlc\\Remaster\\AT.exe"])
+
+
+class MelonLoader(unittest.TestCase):
+    def test_it_knows_the_game_and_leaves_the_launch_options_of_the_player(self):
+        import struct
+        spec = importlib.util.spec_from_file_location("melonloader", Path(__file__).parent / "steam-melonloader.py")
+        melon = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(melon)
+        for old, new in ((f"{melon.COMMAND} %command%", ""), (f"A=1 {melon.COMMAND} %command% -x", "A=1 %command% -x"), ("mangohud %command%", "mangohud %command%")):
+            self.assertEqual(melon.without(old), new)
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name, "deeper")
+            (folder / "Game_Data").mkdir(parents=True)
+            self.assertIsNone(melon.unity(Path(name)))
+            (folder / "Game_Data/globalgamemanagers").touch()
+            self.assertEqual(melon.unity(Path(name)), folder)
+            self.assertIsNone(melon.program(folder))
+            for machine, kind in ((0x8664, "x64"), (0x014C, "x86")):
+                (folder / "Game.exe").write_bytes(b"MZ".ljust(0x3C, b"\0") + struct.pack("<I", 64) + b"PE\0\0" + struct.pack("<H", machine))
+                self.assertEqual(melon.bits(melon.program(folder)), kind)
 
 
 class BrowserGames(unittest.TestCase):
@@ -514,6 +580,18 @@ class SteamSettings(unittest.TestCase):
             config.write_text(config.read_text().replace("proton_experimental", "proton_9"))
             steam.defaults()
             self.assertEqual(tool(), "proton_9")  # The user's choice stays.
+
+    def test_setups_open_steam_the_way_the_player_does(self):
+        import steam_game as steam
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict("os.environ", XDG_DATA_HOME=folder), mock.patch.object(steam.subprocess, "Popen") as popen:
+            def opened(*arguments):
+                steam.start(*arguments)
+                return popen.call_args.args[0][1:]
+            self.assertEqual(opened("-silent"), ["-silent"])
+            Path(folder, "serrebios").mkdir()
+            Path(folder, "serrebios/steam-big-picture").touch()
+            self.assertEqual(opened("-silent"), ["steam://open/bigpicture"])
+            self.assertEqual(opened("-applaunch", "1"), ["-applaunch", "1"])
 
     def test_first_start_takes_over_the_folder_of_another_proton(self):
         import steam_game as steam

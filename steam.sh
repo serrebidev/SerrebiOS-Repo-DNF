@@ -31,6 +31,12 @@ end_starts() {
 	echo "Steam is not installed. Open Steam from app search, or run: sudo dnf install steam" >&2
 	exit 127
 }
+# The setups of games open Steam the way the player opened it last: in Big Picture or with its normal windows.
+big=${XDG_DATA_HOME:-$HOME/.local/share}/serrebios/steam-big-picture
+case "$*" in
+steam://open/bigpicture) mkdir -p "${big%/*}" && touch "$big" ;;
+"") rm -f "$big" ;;
+esac
 # Not by name alone, because this script has the same name.
 if pgrep -u $UID -f '^[^ ]*/(steamrt64|ubuntu12_32)/steam( |$)' >/dev/null; then
 	exec "$real" "$@"

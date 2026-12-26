@@ -18,6 +18,11 @@ class Stop(Exception):
     """A problem the user can solve."""
 
 
+def notify(title, summary, problem):
+    # Notifications read < as the start of a tag, and Python's own message without internet has one.
+    subprocess.run(["notify-send", "-a", title, summary, str(problem).replace("&", "&amp;").replace("<", "&lt;")], check=False)
+
+
 def fetch(url, path, digest=None):
     with urllib.request.urlopen(url, timeout=15) as answer, open(path, "wb") as file:
         shutil.copyfileobj(answer, file)
@@ -128,6 +133,9 @@ def account():
 
 
 def start(*arguments):
+    big = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share", "serrebios/steam-big-picture")
+    if arguments in ((), ("-silent",)) and big.exists():  # steam.sh writes it
+        arguments = ("steam://open/bigpicture",)
     subprocess.Popen(["steam", *arguments], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                      start_new_session=True)
 
