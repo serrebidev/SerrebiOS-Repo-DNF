@@ -340,8 +340,10 @@ def active(app, more=""):
 def finish_install(app):
     """Steam runs the game's install script after the download, and cannot start the game before that has ended."""
     quiet = 0
-    for _ in range(150):
+    for step in range(150):
         quiet = 0 if active(app, "Install=1") else quiet + 1
+        if step == 5:
+            print("Steam finishes the installation of the game. This can take a few minutes.", flush=True)
         if quiet == 5:
             return
         time.sleep(2)
@@ -357,6 +359,29 @@ def foreign(prefix, tool):
     system, wine = prefix / "pfx/drive_c/windows/system32", STEAM / "compatibilitytools.d" / tool / "files/lib/wine/x86_64-windows"
     return [system / name for name in FROM_PROTON if (system / name).is_symlink() or not (system / name).is_file()
             or (system / name).read_bytes() != (wine / Path(name).name).read_bytes()]
+
+
+def end_all(prefix):
+    """End every program of the game's Windows folder. The next start would wait for it forever."""
+    folders = {f"STEAM_COMPAT_DATA_PATH={prefix}".encode(), f"WINEPREFIX={prefix}/pfx".encode(), f"WINEPREFIX={prefix}/pfx/".encode()}
+    for number in (15, 9):  # ask first, then force
+        for turn in range(10):
+            left = []
+            for one in Path("/proc").glob("[0-9]*"):
+                try:
+                    if one.name != str(os.getpid()) and folders & set((one / "environ").read_bytes().split(b"\0")):
+                        left.append(int(one.name))
+                except OSError:
+                    continue
+            if not left:
+                return
+            if turn == 0:
+                for one in left:
+                    try:
+                        os.kill(one, number)
+                    except OSError:
+                        continue
+            time.sleep(0.5)
 
 
 def first_start(app, tool):
@@ -378,6 +403,7 @@ def first_start(app, tool):
         time.sleep(20)  # Proton still finishes the folder
     # The reaper that Steam starts every game under ends with everything in it.
     subprocess.run(["pkill", "-u", str(os.getuid()), "-f", f"SteamLaunch AppId={app} "], check=False)
+    end_all(prefix)
     for _ in range(30):
         if not active(app):
             return

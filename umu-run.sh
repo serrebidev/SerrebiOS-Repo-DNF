@@ -15,24 +15,38 @@ prefix=$(readlink -m "${WINEPREFIX:-$HOME/Games/umu/${GAMEID:-umu-default}}")
 # Wine's start.exe waits for Linda's helpers, and they wait for every program to end. So Proton never ends
 # after a game, and the next start waits for it forever. When only Wine's own programs are left in this
 # Wine folder, end that start.exe. Before that Linda would start her helpers again, and lose keys meanwhile.
+# She may still do so before Wine has ended, or leave one behind: after 8 rounds without a program, end Wine here.
 # mscorsvw.exe is .NET's service, which idles for minutes after each .NET installer.
 # shortcut: a workaround, remove it when github.com/getlinda/linda/issues/233 is fixed.
 here() {
 	[[ $(tr '\0' '\n' <"/proc/$1/environ" | sed -n 's/^WINEPREFIX=//p')/ == "$prefix"/* ]]
 }
+idle=0
 end_start() {
-	local process name waiting
-	waiting=$(pgrep -u $UID --older 4 -f '^start\.exe /exec .*/linda_(wine_bridge|ncalrpc_host)[0-9]+\.exe') || return
+	local process other name waiting helpers=
+	waiting=$(pgrep -u $UID --older 4 -f '^start\.exe /exec .*/linda_(wine_bridge|ncalrpc_host)[0-9]+\.exe')
 	for process in $(pgrep -u $UID -f '[.]exe'); do
 		read -r name <"/proc/$process/comm"
 		case $name in
-		start.exe | linda_* | wineserver | services.exe | winedevice.exe | plugplay.exe | explorer.exe | svchost.exe | rpcss.exe | tabtip.exe | conhost.exe | mscorsvw.exe | xalia.exe | umu.exe | steam.exe) ;;
-		*) [[ $(readlink "/proc/$process/exe") != */wine* ]] || ! here "$process" || return ;;
+		linda_*) ! here "$process" || helpers=1 ;;
+		start.exe | wineserver | services.exe | winedevice.exe | plugplay.exe | explorer.exe | svchost.exe | rpcss.exe | tabtip.exe | conhost.exe | mscorsvw.exe | xalia.exe | umu.exe | steam.exe) ;;
+		*) [[ $(readlink "/proc/$process/exe") != */wine* ]] || ! here "$process" || { idle=0; return; } ;;
 		esac
 	done
 	for process in $waiting; do
 		! here "$process" || kill "$process"
 	done
+	for process in $(pgrep -u $UID -f '/wineserver *$'); do
+		here "$process" || continue
+		[[ $((++idle)) -ge 8 && -n $helpers ]] || return
+		# Wine's server saves the registry when it is asked to end. The others stay without it.
+		kill "$process" && sleep 1
+		for other in $(pgrep -u $UID -f '[.]exe'); do
+			! here "$other" || kill -9 "$other"
+		done
+		return
+	done
+	idle=0
 }
 if [[ -n $pid ]]; then
 	while sleep 2 && kill -0 $$; do

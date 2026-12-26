@@ -7,23 +7,40 @@ here=/usr/libexec/serrebios-steam
 
 # Wine's start.exe waits for Linda's helpers, and they wait for every program to end. So Steam would wait forever
 # for a game that has closed, or for the installer that it runs before a game. When only Wine's own programs are
-# left in a game's Wine folder, end that start.exe.
+# left in a game's Wine folder, end that start.exe. Linda may start her helpers again before Wine has ended, or leave
+# one behind: after 8 rounds without a program, end Wine there.
 # shortcut: the same workaround as in umu-run.sh, remove it when github.com/getlinda/linda/issues/233 is fixed.
 prefix_of() { tr '\0' '\n' <"/proc/$1/environ" 2>/dev/null | sed -n 's/^WINEPREFIX=//p'; }
+declare -A idle=()
 end_starts() {
-	local process name prefix waiting
-	local -A busy=()
-	waiting=$(pgrep -u $UID --older 4 -f '^start\.exe /exec .*[/\\]linda_(wine_bridge|ncalrpc_host)[0-9]+\.exe') || return
+	local process other name prefix waiting
+	local -A busy=() helpers=()
+	waiting=$(pgrep -u $UID --older 4 -f '^start\.exe /exec .*[/\\]linda_(wine_bridge|ncalrpc_host)[0-9]+\.exe')
 	for process in $(pgrep -u $UID -f '[.]exe'); do
 		read -r name <"/proc/$process/comm" || continue
 		case $name in
-		start.exe | linda_* | wineserver | services.exe | winedevice.exe | plugplay.exe | explorer.exe | svchost.exe | rpcss.exe | tabtip.exe | conhost.exe | xalia.exe | steam.exe) ;;
+		linda_*) helpers[_$(prefix_of "$process")]=1 ;;
+		start.exe | wineserver | services.exe | winedevice.exe | plugplay.exe | explorer.exe | svchost.exe | rpcss.exe | tabtip.exe | conhost.exe | xalia.exe | steam.exe) ;;
 		*) [[ $(readlink "/proc/$process/exe") != */wine* ]] || busy[_$(prefix_of "$process")]=1 ;;
 		esac
 	done
 	for process in $waiting; do
 		prefix=$(prefix_of "$process")
 		[[ $prefix != */compatdata/* || -n ${busy[_$prefix]-} ]] || kill "$process"
+	done
+	for process in $(pgrep -u $UID -f '/wineserver *$'); do
+		prefix=$(prefix_of "$process")
+		if [[ $prefix != */compatdata/* || -n ${busy[_$prefix]-} ]]; then
+			idle[$process]=0
+		else
+			idle[$process]=$((${idle[$process]-0} + 1))
+			[[ ${idle[$process]} -ge 8 && -n ${helpers[_$prefix]-} ]] || continue
+			# Wine's server saves the registry when it is asked to end. The others stay without it, and Steam waits for them.
+			kill "$process" && sleep 1
+			for other in $(pgrep -u $UID -f '[.]exe'); do
+				[[ $(prefix_of "$other") != "$prefix" ]] || kill -9 "$other"
+			done
+		fi
 	done
 }
 

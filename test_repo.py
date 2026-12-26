@@ -633,6 +633,23 @@ class SteamSettings(unittest.TestCase):
                 steam.first_start("5", "FM")
             start.assert_called_once()  # The second time everything is there.
 
+    @unittest.skipUnless(Path("/proc/self/environ").exists(), "needs Linux")
+    def test_ending_a_game_ends_what_it_left_behind(self):
+        import subprocess
+        import steam_game as steam
+        with tempfile.TemporaryDirectory() as folder:
+            stubborn = ["sh", "-c", "trap '' TERM; while :; do sleep 1; done"]
+            left = subprocess.Popen(stubborn, env={**os.environ, "WINEPREFIX": folder + "/pfx"})
+            other = subprocess.Popen(["sleep", "60"], env={**os.environ, "WINEPREFIX": folder + "2/pfx"})
+            try:
+                steam.end_all(Path(folder))
+                self.assertEqual(left.wait(5), -9)
+                self.assertIsNone(other.poll())
+            finally:
+                left.kill()
+                other.kill()
+                other.wait()
+
     def test_download_goes_where_there_is_room(self):
         import steam_game as steam
         with tempfile.TemporaryDirectory() as folder:
