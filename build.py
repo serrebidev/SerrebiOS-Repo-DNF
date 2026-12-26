@@ -862,6 +862,7 @@ def github_json(url):
 
 
 def sona():
+    import base64
     import json
     import tarfile
     import urllib.request
@@ -1076,6 +1077,64 @@ exec /usr/bin/python3 -B /usr/share/codex-access/access.py "$@"
         command("space-battles", 'exec godot --path /usr/share/space-battles/game "$@"\n')
         return "Space Battles - Audio space combat game", "godot libstdc++ speech-dispatcher"
 
+    def sound_packs(work, version):
+        # Not the April 1st one: it is no pack to choose, and only Sona's own desktop plays it.
+        for pack in work.glob("sona-*"):
+            shutil.copytree(pack, root / "usr/share/sounds" / pack.name)
+        put(work / "README.txt", "usr/share/doc/sound-packs/README.txt")
+        return "Sona sound packs - Five sets of desktop sounds", "sound-theme-freedesktop"
+
+    def teamtalk_sdk():
+        """Address and SHA-256 of BearWare's TeamTalk SDK, from Sona's own list."""
+        pin = github_json("https://raw.githubusercontent.com/sona-linux/Sona/HEAD/program-versions.json")["teamtalk-sdk"]
+        name = pin["file"].replace("@VERSION@", pin["version"])
+        assert re.fullmatch(r"[0-9a-z.]+", pin["version"]) and re.fullmatch(r"[\w.]+", name)
+        algorithm, _, digest = pin["hash"].partition("-")
+        assert algorithm == "sha256"
+        return pin["version"], f"https://bearware.dk/{pin['folder']}/v{pin['version']}/{name}", base64.b64decode(digest).hex()
+
+    def teamtalk_bot(work, version):
+        share = root / "usr/share/teamtalk-bot"
+        for name in ("bot", "locale"):
+            shutil.copytree(work / name, share / name, ignore=shutil.ignore_patterns("__pycache__"))
+        for name in ("StreamerBot.py", "downloader.py", "mpv.py", "config_default.json", "project.env", "README.md"):
+            put(work / name, f"usr/share/teamtalk-bot/{name}")
+        # What Fedora does not have: Playwright drives Google Chrome for the video sites, pyshorteners shortens links.
+        subprocess.run(["/usr/bin/python3", "-m", "pip", "install", "-q", "--no-deps", "--no-compile", "--no-cache-dir", "--target",
+                        str(share / "vendor"), "playwright", "pyee", "pyshorteners"], check=True)
+        sdk, address, digest = teamtalk_sdk()
+        command("sona-teamtalk-bot", f"""# BearWare lets only licence owners pass its TeamTalk SDK on, so each account gets it from BearWare.
+set -eu
+sdk=${{XDG_DATA_HOME:-$HOME/.local/share}}/sona-teamtalk-bot/sdk-{sdk}
+if [ ! -e "$sdk/TeamTalkPy/TeamTalk5.py" ]; then
+    mkdir -p "${{sdk%/*}}"
+    work=$(mktemp -d "$sdk.XXXXXX")
+    trap 'rm -rf "$work"' EXIT
+    trap 'exit 1' HUP INT TERM
+    echo "Downloading BearWare's TeamTalk SDK, 40 megabytes, once."
+    # Sona Media Center tells people what is wrong when it reads this file name.
+    curl -fsSL --retry 2 --connect-timeout 20 -o "$work/sdk.7z" {address} &&
+        echo "{digest}  $work/sdk.7z" | sha256sum -c --quiet && 7z x -y -bd -o"$work" "$work/sdk.7z" >/dev/null || {{
+        echo "libTeamTalk5.so could not be downloaded from BearWare." >&2
+        exit 1
+    }}
+    mkdir "$work/sdk"
+    mv "$work"/tt5sdk_*/Library/TeamTalk_DLL/libTeamTalk5.so "$work"/tt5sdk_*/Library/TeamTalkPy "$work"/tt5sdk_*/License.txt "$work/sdk/"
+    mv -T "$work/sdk" "$sdk"
+    rm -rf "$work"
+    trap - EXIT HUP INT TERM
+fi
+export SONA_TEAMTALK_BOT=1 SONA_LIBMPV=/usr/lib64/libmpv.so.2 PATH="$PATH:/opt/sona-media-center/lib"
+export PYTHONPATH="/usr/share/teamtalk-bot/vendor:$sdk" LD_LIBRARY_PATH="$sdk${{LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}}"
+exec /usr/bin/python3 -B /usr/share/teamtalk-bot/StreamerBot.py "$@"
+""")
+        # go-librespot, for Spotify, is in Sona Media Center.
+        return ("Sona TeamTalk Bot - Plays music in a TeamTalk channel, from Sona Media Center",
+                "python3 python3-babel python3-beautifulsoup4 python3-cryptography python3-patool python3-portalocker python3-pydantic "
+                "python3-requests python3-httpx python3-h2 python3-websockets python3-greenlet yt-dlp mpv mpv-libs /usr/bin/ffmpeg "
+                "pulseaudio-utils xorg-x11-server-Xvfb curl 7zip openssl3-libs alsa-lib pulseaudio-libs libstdc++ chase-sona-media-center\n"
+                "Recommends: google-chrome-stable")
+
     def sona_studio(work, version):
         # Its recipe pins the engine, JUCE and the free VST2 header by commit.
         recipe = (work / "package.nix").read_text()
@@ -1152,13 +1211,13 @@ exec /usr/bin/python3 -B /usr/share/sona-studio/{name} "$@"
                 '"/usr/lib/vst3/Surge XT.vst3"')
 
     BUILT = {"sona-chat-engine": sona_chat_engine, "station": station, "sonobus": sonobus, "fun-with-language": fun_with_language,
-             "space-battles": space_battles, "sona-studio": sona_studio}
+             "space-battles": space_battles, "sona-studio": sona_studio, "sound-packs": sound_packs, "teamtalk-bot": teamtalk_bot}
 
     def one(app, repo, sha, version):
         name = f"chase-{app}"
         if app in PLAIN or app in BUILT:
             recipe = BUILT.get(app, plain)
-            if unchanged(name, sha + repr(PLAIN.get(app)) + repr(START.get(app)), recipe):
+            if unchanged(name, sha + repr(PLAIN.get(app)) + repr(START.get(app)) + (repr(teamtalk_sdk()) if app == "teamtalk-bot" else ""), recipe):
                 return
             work = fetch(app, repo, sha)
             root.mkdir(parents=True, exist_ok=True)
@@ -1206,7 +1265,7 @@ exec /usr/bin/python3 -B /usr/share/sona-studio/{name} "$@"
                     "Sona Media Center - Radio, podcasts, music, audiobooks and CDs by chasecichorz",
                     f"{PYTHON} {SPEECH} mpv vlc vlc-plugins-extra pianobar cdparanoia yt-dlp python3-discid python3-mutagen python3-websockets "
                     # Apple Music plays in Firefox, and Spotify's own app on a hidden display.
-                    "firefox xorg-x11-server-Xvfb xdotool /usr/bin/ffmpeg pipewire-utils pulseaudio-utils util-linux xdg-utils",
+                    "firefox xorg-x11-server-Xvfb xdotool /usr/bin/ffmpeg pipewire-utils pulseaudio-utils util-linux xdg-utils chase-teamtalk-bot",
                     "/opt/sona-media-center\n/usr/local/bin/sona-media-center\n/usr/local/share/applications/sona-media-center.desktop")
         elif app == "sona-mud":
             gtk3(work / "sona-mud")

@@ -99,6 +99,8 @@ ashu-nvgram                NVGram accessible Telegram client by ashu-choudhury, 
 nick-portkeydrop           PortkeyDrop accessible SFTP, FTP and WebDAV file transfer by nick6489
 nick-ttradiobot            TTRadioBot plays internet radio in a TeamTalk channel, by nick6489, run ttradiobot
 chase-sona-media-center    Sona Media Center by chasecichorz
+chase-teamtalk-bot         Sona TeamTalk Bot, plays music in a TeamTalk channel from Sona Media Center, by chasecichorz
+chase-sound-packs          Sona sound packs, five sets of desktop sounds, by chasecichorz
 chase-sona-mud             Sona MUD client by chasecichorz
 chase-postroom             Postroom email client by chasecichorz
 chase-sona-tools           Sona sound tools and dictation worker by chasecichorz

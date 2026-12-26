@@ -33,9 +33,11 @@ APPS = {
     "sona-telegram": "sona-linux/sona-telegram",
     "sona-virtual-machines": "sona-linux/sona-virtual-machines",
     "sonobus": "sona-linux/sonobus",
+    "sound-packs": "sona-linux/sound-packs",
     "space-battles": "sona-linux/space-battles",
     "station": "sona-linux/station",
     "talking-maps": "sona-linux/talking-maps",
+    "teamtalk-bot": "sona-linux/teamtalk-bot",
     "virtual-cables": "sona-linux/virtual-cables",
 }
 # The Sona repository is a whole operating system with many commits a day. Only a commit to a file build.py

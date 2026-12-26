@@ -103,5 +103,15 @@
     "sona-linux/sona-telegram",
     "643bf4fd2e3f7b8db4574264ab09e07b25ff0eb9",
     "20261226"
+  ],
+  "sound-packs": [
+    "sona-linux/sound-packs",
+    "eb51210bc2ada7e7e486e51bf9aba25df6dd0f97",
+    "20261216"
+  ],
+  "teamtalk-bot": [
+    "sona-linux/teamtalk-bot",
+    "db9697d36d878cc414af27d2bade15ae8cee6d12",
+    "20261207"
   ]
 }
