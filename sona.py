@@ -1,8 +1,8 @@
 """Move the sona.json pins to the newest chasecichorz commits.
 
-Most Sona programs publish no GitHub releases, so each pin is a commit:
+These programs are built from the newest upstream commit, also where there are releases. Each pin is a commit:
 [repository, commit, version], where version is that commit's date as
-YYYYMMDD, or its release number for those in RELEASED. build.py's "sona" target builds the RPMs from these commits, and
+YYYYMMDD. build.py's "sona" target builds the RPMs from these commits, and
 the rising RPM release number makes even a same-date commit an upgrade.
 Prints CHANGED when any pin moved, SAME otherwise.
 """
@@ -38,7 +38,6 @@ APPS = {
     "talking-maps": "sona-linux/talking-maps",
     "virtual-cables": "sona-linux/virtual-cables",
 }
-RELEASED = {"sona-telegram"}
 # The Sona repository is a whole operating system with many commits a day. Only a commit to a file build.py
 # packages is an update.
 FILES = {"sona-tools": ("sona-tools/sona-sound", "dictate-worker.py", "LICENSE")}
@@ -61,9 +60,6 @@ def github(path):
 
 
 def newest(app, repo):
-    if app in RELEASED:
-        tag = github(f"{repo}/releases/latest")["tag_name"]
-        return [repo, commits(repo, f"/{tag}")["sha"], tag.removeprefix("v")]
     if app in FILES:
         commit = max((commits(repo, f"?per_page=1&path={path}")[0] for path in FILES[app]),
                      key=lambda c: c["commit"]["committer"]["date"])

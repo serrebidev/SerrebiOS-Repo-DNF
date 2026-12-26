@@ -92,11 +92,8 @@ class Sona(unittest.TestCase):
         """The sona-tools pin after its files last changed on date."""
         def urlopen(request, timeout):
             found = {"sha": "b" * 40, "commit": {"committer": {"date": date}}}
-            if request.full_url.endswith("/releases/latest"):
-                found = {"tag_name": "v2.2.1"}
             return io.StringIO(json.dumps([found] if "path=" in request.full_url else found))
         pins = {app: ["r", "a" * 40, "20261222"] for app in json.loads(Path("sona.json").read_text())}
-        pins["sona-telegram"] = ["sona-linux/sona-telegram", "b" * 40, "2.2.1"]
         saved = []
         with mock.patch("urllib.request.urlopen", urlopen), \
                 mock.patch.object(subprocess, "check_output", lambda *a, **k: "a" * 40 + "\tHEAD"), \
@@ -333,6 +330,84 @@ class StreetFighter(unittest.TestCase):
             self.assertEqual((started[:2], started[-2:]), (command[:2], command[2:]))
             self.assertEqual(started[2], str(sfv.MOD / "python/pythonw.exe"))
             self.assertTrue((sfv.MOD / "sfv-linda.py").exists())
+
+
+class GameAccess(unittest.TestCase):
+    """The game's own files and the player's settings must survive the mod, and an unknown mod is not overwritten."""
+
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location("game_access", Path(__file__).parent / "game-access.py")
+        self.games = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.games)
+
+    def test_copied_mods(self):
+        games, version = self.games, "1"
+
+        def fetch(_url, path, _digest):
+            with zipfile.ZipFile(path, "w") as file:
+                for name in ("dinput8.dll", "kiaccess/kiaccess.ini", f"kiaccess/only-{version}"):
+                    info = zipfile.ZipInfo("x")
+                    info.filename = name.replace("/", "\\")
+                    file.writestr(info, version)
+
+        game = games.GAMES["ki-access"]
+        with tempfile.TemporaryDirectory() as name, contextlib.redirect_stdout(io.StringIO()), mock.patch.object(games, "fetch", fetch), \
+                mock.patch.object(games, "newest", lambda _: (version, "x", "x", 1)), \
+                mock.patch.object(games.steam_game, "manifest", lambda _: (Path(name), [])), mock.patch.object(games.steam_game, "active", lambda _: False):
+            folder = Path(name, "common", game["folder"])
+            folder.mkdir(parents=True)
+            (folder / "game.exe").touch()
+            (folder / "dinput8.dll").write_text("another mod")
+            with self.assertRaises(games.Stop):
+                games.install(game, folder)
+            self.assertEqual((folder / "dinput8.dll").read_text(), "another mod")
+            (folder / "dinput8.dll").unlink()
+            games.install(game, folder)
+            (folder / "kiaccess/kiaccess.ini").write_text("mine")
+            version = "2"
+            games.install(game, folder)
+            self.assertEqual((folder / "kiaccess/kiaccess.ini").read_text(), "mine")
+            self.assertEqual(sorted(path.name for path in folder.rglob("*") if path.is_file()),
+                             ["dinput8.dll", "game.exe", "kiaccess.ini", "only-2", "serrebios-mod.json"])
+            games.remove("ki-access")
+            self.assertEqual(sorted(path.name for path in folder.rglob("*") if path.is_file()), ["game.exe", "kiaccess.ini"])
+
+    def test_cook_serve_delicious_is_patched_again_after_an_update_of_the_game(self):
+        games, runs = self.games, []
+        game = games.GAMES["csd1-access"]
+
+        def fetch(_url, path, _digest):
+            with zipfile.ZipFile(path, "w") as file:
+                file.writestr("AccessDelicious1/AccessDelicious1Installer.exe", "")
+
+        def installer(command, **_):
+            runs.append(command)
+            (folder / "data.win.orig").write_bytes((folder / "data.win").read_bytes())
+            (folder / "data.win").write_text("patched " + "x" * len(runs))
+            return mock.Mock(returncode=0)
+
+        with tempfile.TemporaryDirectory() as name, contextlib.redirect_stdout(io.StringIO()), mock.patch.object(games, "fetch", fetch), \
+                mock.patch.object(games, "newest", lambda _: ("1", "x", "x", 1)), mock.patch.object(games.subprocess, "run", installer):
+            folder = Path(name)
+            (folder / "data.win").write_text("original")
+            command = ["proton", "waitforexitandrun", f"/x/{game['exe']}", "-a"]
+            games.update(game, folder, command)
+            games.update(game, folder, command)
+            self.assertEqual((len(runs), runs[0][:2], runs[0][2:6]), (1, command[:2], ["cmd.exe", "/c", "AccessDelicious1Installer.exe", "--cli"]))
+            (folder / "data.win").write_text("the game's update")
+            games.update(game, folder, command)
+            self.assertEqual(len(runs), 2)
+
+    def test_kakarot_starts_through_its_mod(self):
+        game = self.games.GAMES["kakarot-access"]
+        command = ["proton", "waitforexitandrun", "/g/DRAGON BALL Z KAKAROT/dlc/Remaster/AT.exe", "-x"]
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            self.assertEqual(self.games.with_mod(game, folder, command), command)
+            (folder / "KakarotAccess").mkdir()
+            (folder / game["has"]).touch()
+            self.assertEqual(self.games.with_mod(game, folder, command)[2:],
+                             [str(folder / game["has"]), "--no-update-check", "--steam", "Z:\\g\\DRAGON BALL Z KAKAROT\\dlc\\Remaster\\AT.exe"])
 
 
 class SteamSettings(unittest.TestCase):

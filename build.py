@@ -1011,11 +1011,15 @@ exec /usr/bin/python3 -B /usr/share/sona-studio/{name} "$@"
 
     def surge():
         # The synthesizer that plays Sona Studio's loops. Fedora does not package it.
-        release_info = github_json("https://api.github.com/repos/surge-synthesizer/releases-xt/releases/latest")
-        version = release_info["tag_name"]
-        if unchanged("serrebios-surge-xt", version, surge):
+        release_info = github_json("https://api.github.com/repos/surge-synthesizer/surge/releases/tags/Nightly")
+        asset = max((a for a in release_info["assets"] if re.fullmatch(r"surge-xt-linux-x86_64-NIGHTLY-[0-9-]{10}-[0-9a-f]+\.tar\.gz", a["name"])),
+                    key=lambda a: a["updated_at"])
+        version = asset["name"].split("NIGHTLY-")[1][:10].replace("-", "")
+        if unchanged("serrebios-surge-xt", asset["name"].rsplit("-", 1)[1], surge):
+            # Its sounds were not built either, and stay published too.
+            sounds = json.loads(Path("published.json").read_text())["serrebios-surge-xt-data"].split()[1]
+            (output / "serrebios-surge-xt-data-key").write_text(sounds)
             return
-        asset = next(a for a in release_info["assets"] if a["name"] == f"surge-xt-linux-x86_64-{version}.tar.gz")
         archive = Path("/tmp/surge-xt.tar.gz")
         urllib.request.urlretrieve(asset["browser_download_url"], archive)
         assert archive.stat().st_size == asset["size"]
@@ -1031,9 +1035,19 @@ exec /usr/bin/python3 -B /usr/share/sona-studio/{name} "$@"
         for library in (root / "usr/lib/vst3").rglob("*.so"):
             subprocess.run(["strip", str(library)], check=True)
         assert (root / "usr/share/surge-xt/patches_factory").is_dir() and (root / "usr/lib/vst3/Surge XT.vst3").is_dir()
+        # Its sounds are ten times as large as the plugin and seldom change, so they are a package of their own.
+        whole, plugin = root.with_name("surge-whole"), "usr/lib/vst3/Surge XT.vst3"
+        shutil.rmtree(whole, ignore_errors=True)
+        root.rename(whole)
+        (root / "usr/share").mkdir(parents=True)
+        shutil.move(whole / "usr/share/surge-xt", root / "usr/share/surge-xt")
+        package("serrebios-surge-xt-data", "1", "Surge XT sounds - Factory sounds of the synthesizer plugin", "filesystem", "/usr/share/surge-xt")
+        (root / plugin).parent.mkdir(parents=True)
+        shutil.move(whole / plugin, root / plugin)
+        shutil.rmtree(whole)
         package("serrebios-surge-xt", version, "Surge XT - Synthesizer plugin with its factory sounds",
-                "glibc libstdc++ alsa-lib freetype fontconfig libX11 libxcb xcb-util-cursor xcb-util-keysyms xcb-util libxkbcommon-x11 cairo pango",
-                '"/usr/lib/vst3/Surge XT.vst3"\n/usr/share/surge-xt')
+                "serrebios-surge-xt-data glibc libstdc++ alsa-lib freetype fontconfig libX11 libxcb xcb-util-cursor xcb-util-keysyms xcb-util libxkbcommon-x11 cairo pango",
+                '"/usr/lib/vst3/Surge XT.vst3"')
 
     BUILT = {"sona-chat-engine": sona_chat_engine, "station": station, "sonobus": sonobus, "fun-with-language": fun_with_language,
              "space-battles": space_battles, "sona-studio": sona_studio}
@@ -1162,13 +1176,14 @@ def sourceapps():
         path.chmod(0o755)
 
     pins = json.loads(Path("sourceapps.json").read_text())
-    for one in (fenrir, fastroute, whisper, fauxdacious, openevv, vantage, umu, forza, ocrdesktop, antimicrox, osara, nvgram, portkeydrop, ttradiobot, headsetcontrol):
+    for one in (fenrir, fastroute, whisper, fauxdacious, openevv, vantage, umu, forza, ocrdesktop, antimicrox, osara, nvgram, portkeydrop, ttradiobot, headsetcontrol, prism):
         attempt(one.__name__, one, fetch, wrapper, pins)
     attempt("steam", steam)
     attempt("civ5", civ5)
     attempt("sfv", sfv)
     attempt("shadow_rine", shadow_rine)
     attempt("mtg_arena", mtg_arena)
+    attempt("game_access", game_access)
 
 
 def fenrir(fetch, wrapper, pins):
@@ -1501,7 +1516,31 @@ def steam():
         (root / path).write_text((Path(__file__).parent / source).read_text())
         (root / path).chmod(0o755)
     package("serrebios-steam-access", "1", "Steam accessibility - Lets screen readers read Steam and its Windows games",
-            f"python3 grep procps-ng\nProvides: {STEAM_FILES}", "/usr/local/bin/steam\n/usr/libexec/serrebios-steam")
+            f"python3 grep procps-ng serrebios-prism-bridge\nProvides: {STEAM_FILES}", "/usr/local/bin/steam\n/usr/libexec/serrebios-steam")
+
+
+def prism(fetch, wrapper, pins):
+    # Games and mods that speak through Prism reach Linda through its bridge to Orca. Versions before 0.18.3 do not
+    # know the bridge, and prism-zdsr.c lets them use it too.
+    url, sha, version = pins["prism"]
+    work = fetch("prism", url, sha)
+    orca, share = work / "winelibs/orca", root / "usr/libexec/serrebios-prism"
+    share.mkdir(parents=True)
+    # Not with Prism's CMake files: they give the library a name that Wine does not look for on Fedora.
+    library, spec = share / "prism_orca_bridge.dll.so", str(orca / "exports.spec")
+    sources = re.findall(r"^\s*(\S+\.cpp)$", (orca / "CMakeLists.txt").read_text(), re.M)
+    dbus = subprocess.check_output(["pkg-config", "--cflags", "--libs", "dbus-1"], text=True).split()
+    subprocess.run(["wineg++", "-shared", "-fPIC", "-O2", "-std=gnu++23", "-I../../source/backends/raw", spec, *sources, *dbus,
+                    "-o", str(library)], cwd=orca, check=True, env=dated(version))
+    subprocess.run(["strip", "--strip-unneeded", "-R", ".note.gnu.build-id", str(library)], check=True)
+    subprocess.run(["winebuild", "--dll", "--fake-module", "-m64", "-E", spec, "-F", "prism_orca_bridge.dll",
+                    "-o", str(share / "prism_orca_bridge.dll")], check=True, env=dated(version))
+    subprocess.run(["x86_64-w64-mingw32-gcc", "-O2", "-Wall", "-shared", "-s", "-static-libgcc", "-Wl,--no-insert-timestamp",
+                    "-o", str(share / "ZDSRAPI_x64.dll"), str(Path(__file__).parent / "prism-zdsr.c")], check=True)
+    shutil.copyfile(work / "LICENSE", share / "LICENSE")
+    package("serrebios-prism-bridge", version, "Prism bridge - Lets Windows games that speak through Prism speak through the screen reader",
+            "dbus-libs", "/usr/libexec/serrebios-prism")
+    shutil.rmtree(work)
 
 
 def civ5():
@@ -1520,6 +1559,20 @@ def sfv():
     package("serrebios-sfv-access", "1", "Street Fighter V Access - Installs and plays the Steam game Street Fighter V with speech",
             f"python3 procps-ng libnotify serrebios-steam-access {STEAM_FILES}",
             "/usr/bin/sfv-access\n/usr/libexec/serrebios-steam/sfv-linda.py\n/usr/share/applications/sfv-access.desktop")
+
+
+def game_access():
+    # The commands download the mods from their newest releases when run. Most have no license, so the package cannot carry them.
+    source = Path(__file__).parent / "game-access.py"
+    games = runpy.run_path(str(source))["GAMES"]
+    for name, game in games.items():
+        steam_game(name, source.name, game["title"], f"Install and play {game['title']} from Steam with speech")
+        if name != "csd1-access":
+            (root / "usr/bin" / name).unlink()
+            (root / "usr/bin" / name).symlink_to("csd1-access")
+    package("serrebios-game-access", "1", "Accessible Steam games - Cook Serve Delicious 1 to 3, Killer Instinct, Dragon Ball Z Kakarot and Soulcalibur VI with speech",
+            f"python3 procps-ng libnotify serrebios-steam-access serrebios-prism-bridge {STEAM_FILES}",
+            "\n".join(f"/usr/bin/{name}\n/usr/share/applications/{name}.desktop" for name in games))
 
 
 def shadow_rine():

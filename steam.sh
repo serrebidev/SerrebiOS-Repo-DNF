@@ -44,6 +44,9 @@ done </dev/null >/dev/null 2>&1 &
 # Linda's own way to connect a game, used once for all of Steam. Inside Steam her command fails, because Steam
 # replaces the system's libraries. The folder does not exist, because these settings are not for one game.
 if WINEPREFIX=/nonexistent/steam "$linda" --wine-exec true 2>/dev/null; then
-	WINEPREFIX=/nonexistent/steam exec "$linda" --wine-exec env -u WINEPREFIX -u WINEPATH "${start[@]}"
+	# Games that speak through Prism find its bridge to the screen reader here. Proton's container has /usr in /run/host.
+	prism=/usr/libexec/serrebios-prism
+	WINEPREFIX=/nonexistent/steam exec "$linda" --wine-exec env -u WINEPREFIX WINEDLLPATH="/run/host$prism:$prism" \
+		WINEPATH="Z:\\run\\host${prism//\//\\};Z:${prism//\//\\}" "${start[@]}"
 fi
 exec "${start[@]}"

@@ -46,6 +46,8 @@ serrebios-openevv          OpenEVV Eloquence voices for Speech Dispatcher and Wi
 serrebios-sfv-access       Street Fighter V from Steam with speech, installs the game and the Street Fighter V Access mod
 serrebios-shadow-rine      Shadow Rine, an audio game, installed in English with speech
 serrebios-osara            OSARA, makes the audio editor REAPER speak through Linda
+serrebios-game-access      Cook, Serve, Delicious! 1 to 3, Killer Instinct, Dragon Ball Z: Kakarot and Soulcalibur VI from Steam with speech
+serrebios-prism-bridge     lets Windows games that speak through Prism speak through the screen reader
 serrebios-mtg-arena        Magic: The Gathering Arena with speech, installs the free game and the Accessible Arena mod
 serrebios-steam-access     Steam accessibility, for Steam itself and its Windows games
 serrebios-umu-launcher     umu-launcher, runs Windows games with Proton, without Steam
@@ -91,6 +93,7 @@ chase-sonobus              SonoBus itself, with the control socket that window u
 chase-sona-jukebox         Sona Jukebox, one music queue for all computers at home, by chasecichorz
 chase-sona-studio          Sona Studio and Sona Sound Editor, music and sound editing by keyboard, by chasecichorz
 serrebios-surge-xt         Surge XT synthesizer plugin, which Sona Studio plays its loops with
+serrebios-surge-xt-data    the factory sounds of Surge XT
 chase-sona-magnifier       Sona Magnifier for low vision, needs an X11 desktop, by chasecichorz
 chase-sona-virtual-machines Sona Virtual Machines, QEMU and KVM by keyboard, by chasecichorz
 chase-space-battles        Space Battles audio space combat game by chasecichorz

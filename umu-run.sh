@@ -70,4 +70,8 @@ if [[ -d $WINEPREFIX/drive_c ]]; then
 		done
 fi
 [[ -n $pid ]] || exec "$umu" "$@"
-exec "$linda" --wine-exec "$umu" "$@"
+# Games that speak through Prism find its bridge to the screen reader here. Proton's container has /usr in /run/host.
+exec "$linda" --wine-exec bash -c 'prism=/usr/libexec/serrebios-prism
+	export WINEDLLPATH="/run/host$prism:$prism${WINEDLLPATH:+:$WINEDLLPATH}"
+	export WINEPATH="Z:\\run\\host${prism//\//\\};Z:${prism//\//\\}${WINEPATH:+;$WINEPATH}"
+	exec "$@"' umu-run "$umu" "$@"

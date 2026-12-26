@@ -69,11 +69,6 @@
     "13a72f2744dc1f8cab85a8410be74efe27dd8c35",
     "20261220"
   ],
-  "sona-telegram": [
-    "sona-linux/sona-telegram",
-    "02bea81a0ea2594ccf20c072bb386fb7407963c4",
-    "2.2.1"
-  ],
   "sona-virtual-machines": [
     "sona-linux/sona-virtual-machines",
     "29f1e8fe8b14c11305a97747b4dbdd0127a9ef0a",
@@ -103,5 +98,10 @@
     "sona-linux/virtual-cables",
     "afc5a40af2af7a15d0a2cc523975e9d8f8ec9423",
     "20261218"
+  ],
+  "sona-telegram": [
+    "sona-linux/sona-telegram",
+    "02bea81a0ea2594ccf20c072bb386fb7407963c4",
+    "20261226"
   ]
 }
