@@ -29,6 +29,11 @@ end_starts() {
 
 [[ -x $real ]] || {
 	echo "Steam is not installed. Open Steam from app search, or run: sudo dnf install steam" >&2
+	# The Big Picture menu entry has no terminal, so its message goes to a notification instead of stderr.
+	if [ "$*" = "steam://open/bigpicture" ]; then
+		notify-send "Steam is not installed" "Open Steam from app search, or run: sudo dnf install steam" || true
+		exit 0
+	fi
 	exit 127
 }
 # The setups of games open Steam the way the player opened it last: in Big Picture or with its normal windows.

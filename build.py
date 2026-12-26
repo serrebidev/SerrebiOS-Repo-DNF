@@ -1986,7 +1986,7 @@ Icon=steam
 Categories=Game;
 """)
     package("serrebios-steam-access", "1", "Steam accessibility - Lets screen readers read Steam and its Windows games",
-            f"python3 grep procps-ng serrebios-prism-bridge\nProvides: {STEAM_FILES}", "/usr/local/bin/steam\n/usr/libexec/serrebios-steam\n/usr/share/applications/serrebios-steam-big-picture.desktop")
+            f"python3 grep procps-ng libnotify serrebios-prism-bridge\nProvides: {STEAM_FILES}", "/usr/local/bin/steam\n/usr/libexec/serrebios-steam\n/usr/share/applications/serrebios-steam-big-picture.desktop")
 
 
 def prism(fetch, wrapper, pins):
