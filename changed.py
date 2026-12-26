@@ -36,6 +36,10 @@ if "evolution" not in current:  # evolution.sh found nothing new
     current = dict(sorted({**{name: value for name, value in published.items() if name.startswith("evolution")}, **current}.items()))
 if "mate-panel" not in current:  # panel.sh found nothing new
     current = dict(sorted({**{name: value for name, value in published.items() if name in PANEL}, **current}.items()))
+for path in output.glob("*-key"):  # build.py's unchanged() found nothing new
+    name = path.name.removesuffix("-key")
+    if published.get(name, "").endswith(f" {path.read_text().strip()}"):
+        current = dict(sorted({name: published[name], **current}.items()))
 if "getlinda-linda" in published:  # linda.py found nothing new, unless it is there already
     current = dict(sorted({"getlinda-linda": published["getlinda-linda"], **current}.items()))
 if (output / "failed").exists():

@@ -122,6 +122,19 @@ def download(url, path, sha256):
     raise ValueError(f"{path.name} does not match its SHA-256")
 
 
+def unchanged(name, source, recipe):
+    """Whether the published package has the same source and was built the same way. changed.py then keeps it.
+
+    shortcut: a new version of a library it is linked to does not count, change the recipe if Fedora breaks one.
+    """
+    import inspect
+    import json
+
+    key = hashlib.sha256((source + inspect.getsource(recipe)).encode()).hexdigest()
+    (output / f"{name}-key").write_text(key)
+    return json.loads(Path("published.json").read_text()).get(name, "").endswith(f" {key}")
+
+
 LIBRARIES = {"caster": " /usr/bin/ffmpeg pipewire-utils pulseaudio-utils speech-dispatcher-utils avahi-tools glib2", "scrcpy": " android-tools",
              "accessible-iptv": " sdl2-compat", "blindrss": " sdl2-compat webkit2gtk4.1", "paperback": " webkit2gtk4.1",
              "whatsnap": " rpm dnf5 polkit", "blindrss-classic": " libwayland-server", "fastsm": " libwayland-server",
@@ -761,16 +774,16 @@ def sona():
     import urllib.request
     import zipfile
 
-    # The Sona programs by chasecichorz publish no releases, so sona.py pins
-    # commits and this builds them the way SerrebiOS's source-app-update did,
-    # into the same /opt layout. No Sona games are packaged.
+    # The Sona programs by chasecichorz have few releases, so sona.py pins
+    # commits. The first four are built the way SerrebiOS's source-app-update did,
+    # into the same /opt layout. The others go where Sona's own packages put them, below /usr.
     def fetch(app, repo, sha):
         work = Path(f"/tmp/sona-{app}")
         shutil.rmtree(work, ignore_errors=True)
         work.mkdir()
         git = ["git", "-C", str(work)]
         subprocess.run([*git, "init", "-q"], check=True)
-        subprocess.run([*git, "remote", "add", "origin", f"https://github.com/{repo}.git"], check=True)
+        subprocess.run([*git, "remote", "add", "origin", repo if "://" in repo else f"https://github.com/{repo}.git"], check=True)
         subprocess.run([*git, "fetch", "-q", "--depth", "1", "origin", sha], check=True)
         subprocess.run([*git, "checkout", "-q", "FETCH_HEAD"], check=True)
         assert subprocess.check_output([*git, "rev-parse", "HEAD"], text=True).strip() == sha
@@ -788,7 +801,256 @@ def sona():
                                r'\1gi.require_version("Gtk", "3.0")\n\1gi.require_version("Gdk", "3.0")',
                                text, flags=re.M))
 
+    def put(source, target, mode=0o644):
+        """Install a file, or a folder of Python code, for a program that asks for GTK 3 only."""
+        target = root / target
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if source.is_dir():
+            shutil.copytree(source, target, ignore=shutil.ignore_patterns("__pycache__"))
+        else:
+            shutil.copyfile(source, target)
+            target.chmod(mode)
+        for path in [target] if target.is_file() else target.rglob("*.py"):
+            if b'gi.require_version("Gtk", "3.0")' in path.read_bytes():
+                gtk3(path)
+
+    def command(name, text):
+        path = root / "usr/bin" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("#!/bin/sh\n" + text)
+        path.chmod(0o755)
+
+    def finish(app, version, summary, requires):
+        """Package everything in root. The program's own folders belong to it, others are shared."""
+        name = app.removeprefix("chase-")
+        own = [f"/usr/share/{name}", f"/usr/share/licenses/{name}"]
+        files = [f"/{path.relative_to(root)}" for path in sorted(root.rglob("*")) if path.is_symlink() or not path.is_dir()]
+        files = [path for path in own if (root / path[1:]).is_dir()] + [
+            path for path in files if not path.startswith(tuple(f"{folder}/" for folder in own))]
+        package(app, version, f"{summary} by chasecichorz", requires, "\n".join(f'"{path}"' for path in files))
+
+    PYTHON = "python3 python3-gobject gtk3"
+    # Programs that only need their files put in place: what they are, what they need, and where each file goes.
+    PLAIN = {
+        "alt-f4-closer": ("Alt+F4 Closer - Lets Alt+F4 close the window in front", f"{PYTHON} python3-xlib", {
+            "alt-f4-closer.py": "usr/bin/alt-f4-closer", "alt-f4-closer.desktop": "usr/share/applications/alt-f4-closer.desktop"}),
+        "audiovault-desktop": ("AudioVault Desktop - Accessible AudioVault catalog", f"{PYTHON} python3-beautifulsoup4", {
+            "app.py": "usr/share/audiovault-desktop/app.py", "catalog.py": "usr/share/audiovault-desktop/catalog.py",
+            "audiovault-desktop.desktop": "usr/share/applications/audiovault-desktop.desktop"}),
+        "codex-access": ("Codex Access - Speech and an accessible window for OpenAI Codex",
+                         f"{PYTHON} python3-websockets speech-dispatcher-utils", {
+            **{f"{name}.py": f"usr/share/codex-access/{name}.py" for name in ("access", "dialogs", "overlay")},
+            "skills/sona-codex-access/SKILL.md": "etc/codex/skills/sona-codex-access/SKILL.md"}),
+        "sona-chat": ("Sona Chat - Accessible Mumble voice chat", f"{PYTHON} chase-sona-chat-engine openssl xdg-utils speech-dispatcher-utils", {
+            "sona-barnard": "usr/bin/sona-barnard", "sona-barnard.desktop": "usr/share/applications/sona-barnard.desktop"}),
+        "sona-jukebox": ("Sona Jukebox - A shared listening room for the computers at home",
+                         f"{PYTHON} python3-mutagen mpv speech-dispatcher-utils", {
+            "sona-jukebox": "usr/bin/sona-jukebox", "sona-jukebox.desktop": "usr/share/applications/sona-jukebox.desktop"}),
+        "sona-magnifier": ("Sona Magnifier - Screen magnifier with color filters and reading aloud",
+                           f"{PYTHON} python3-cairo python3-xlib python3-numpy python3-speechd at-spi2-core", {
+            "sona_magnifier": "usr/share/sona-magnifier/sona_magnifier",
+            "data/sona-magnifier.desktop": "usr/share/applications/sona-magnifier.desktop"}),
+        "sona-sonobus": ("SonoBus window - Play music and talk together with little delay",
+                         f"{PYTHON} chase-sonobus xdg-utils speech-dispatcher-utils", {
+            "sona-sonobus": "usr/bin/sona-sonobus", "sona-sonobus.desktop": "usr/share/applications/sona-sonobus.desktop"}),
+        "sona-telegram": ("Sona Telegram - Accessible Telegram client",
+                          f"{PYTHON} adwaita-icon-theme gstreamer1-plugins-base gstreamer1-plugins-good hicolor-icon-theme "
+                          "shared-mime-info speech-dispatcher-utils xdg-utils\nRequires: tdlib >= 1.8.70\n"
+                          "Recommends: gstreamer1-plugin-libav libcanberra-gtk3 sound-theme-freedesktop xdg-user-dirs", {
+            "sona_telegram": "usr/share/sona-telegram/sona_telegram", "packaging/sona-telegram": "usr/bin/sona-telegram",
+            "data/sona-telegram.desktop": "usr/share/applications/sona-telegram.desktop",
+            "data/sona-telegram-autostart.desktop": "etc/xdg/autostart/sona-telegram.desktop",
+            "data/sona-telegram.svg": "usr/share/icons/hicolor/scalable/apps/sona-telegram.svg",
+            "data/org.sona.Telegram.metainfo.xml": "usr/share/metainfo/org.sona.Telegram.metainfo.xml"}),
+        "sona-virtual-machines": ("Sona Virtual Machines - QEMU and KVM virtual machines by keyboard and screen reader",
+                                  f"{PYTHON} python3-libvirt libvirt-client libvirt-daemon-driver-qemu libvirt-daemon-driver-storage-core "
+                                  "libvirt-daemon-driver-network libvirt-daemon-driver-nodedev libvirt-daemon-driver-secret "
+                                  "qemu-kvm qemu-img edk2-ovmf swtpm swtpm-tools virtiofsd passt xorriso hwdata spice-gtk3 gtk-vnc2 vte291 "
+                                  "gstreamer1-plugins-base gstreamer1-plugins-good", {
+            "sonavm": "usr/share/sona-virtual-machines/sonavm",
+            "sona-virtual-machines.desktop": "usr/share/applications/sona-virtual-machines.desktop"}),
+        "talking-maps": ("Talking Maps - Maps, weather, places nearby and directions",
+                         f"{PYTHON} python3-cairo tzdata speech-dispatcher-utils", {
+            "talking-maps": "usr/bin/talking-maps",
+            "talking-maps.desktop": "usr/share/applications/io.github.jhdrummer3.TalkingMaps.desktop"}),
+        "virtual-cables": ("Virtual Cables - Virtual audio cables for PipeWire",
+                           f"{PYTHON} pipewire-utils pulseaudio-utils pavucontrol /usr/bin/ffmpeg", {
+            "virtual-cables": "usr/bin/virtual-cables", "virtual-cables.desktop": "usr/share/applications/virtual-cables.desktop",
+            **{f"virtual-cable{kind}@.service": f"usr/lib/systemd/user/virtual-cable{kind}@.service"
+               for kind in ("", "-feed", "-listen", "-stream")}}),
+    }
+    # What starts the programs whose code is a folder.
+    START = {
+        "audiovault-desktop": 'exec /usr/bin/python3 -B /usr/share/audiovault-desktop/app.py "$@"\n',
+        "codex-access": """SONA_CODEX_BIN=${SONA_CODEX_BIN:-$(command -v codex)} || {
+    echo "Codex is not installed. On SerrebiOS, run: codex" >&2
+    exit 1
+}
+export SONA_CODEX_BIN
+exec /usr/bin/python3 -B /usr/share/codex-access/access.py "$@"
+""",
+        "sona-magnifier": 'PYTHONPATH=/usr/share/sona-magnifier exec /usr/bin/python3 -B '
+                          '-c "import sys; from sona_magnifier.launch import main; sys.exit(main())" "$@"\n',
+        "sona-virtual-machines": 'PYTHONPATH=/usr/share/sona-virtual-machines exec /usr/bin/python3 -B '
+                                 '-c "import sys; from sonavm.app import main; sys.exit(main())" "$@"\n',
+    }
+
+    def terminal_entry(app, name, comment, categories):
+        path = root / f"usr/share/applications/{app}.desktop"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"[Desktop Entry]\nType=Application\nName={name}\nComment={comment}\nExec={app}\n"
+                        f"Icon=utilities-terminal\nTerminal=true\nCategories={categories}\n")
+
+    def plain(app, work, version):
+        summary, requires, files = PLAIN[app]
+        for source, target in files.items():
+            put(work / source, target, 0o755 if target.startswith("usr/bin/") else 0o644)
+        if app in START:
+            command(app, START[app])
+        if app == "codex-access":
+            terminal_entry(app, "Codex Access", "OpenAI Codex with speech and an accessible window", "Development;")
+        elif app == "sona-chat":
+            (root / "usr/bin/sona-chat").symlink_to("sona-barnard")
+        elif app == "sona-jukebox":
+            # The sounds are worked out once here, not on each computer.
+            sounds = root / "usr/share/sona-jukebox/sounds"
+            subprocess.run([sys.executable, "sona-jukebox", "--make-sounds", str(sounds)], cwd=work, check=True)
+            put(work / "sona-jukebox", "usr/share/sona-jukebox/sona-jukebox", 0o755)
+            command("sona-jukebox", "SONA_JUKEBOX_SOUNDS=/usr/share/sona-jukebox/sounds exec /usr/share/sona-jukebox/sona-jukebox \"$@\"\n")
+        return summary, requires
+
+    def sona_chat_engine(work, version):
+        subprocess.run(["go", "build", "-trimpath", "-mod=readonly", "-buildvcs=false", "-o", str(root / "usr/bin/sona-chat-engine"),
+                        "./cmd/sona-chat-engine"], cwd=work, check=True)
+        return "Sona Chat engine - The Mumble client under Sona Chat's window", "glibc openal-soft opus opusfile rnnoise /usr/bin/ffmpeg"
+
+    def station(work, version):
+        subprocess.run(["go", "build", "-trimpath", "-mod=readonly", "-buildvcs=false", "-o", str(root / "usr/bin/station"), "."],
+                       cwd=work, check=True)
+        put(work / "README.txt", "usr/share/station/README.txt")
+        terminal_entry("station", "Station", "Radio broadcasting, made for screen readers", "AudioVideo;Audio;")
+        return "Station - Radio broadcasting from the terminal", "glibc /usr/bin/ffmpeg pulseaudio-utils speech-dispatcher-utils"
+
+    def sonobus(work, version):
+        subprocess.run(["cmake", "-G", "Ninja", "-B", "build", "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_CXX_STANDARD=17",
+                        "-DCMAKE_CXX_FLAGS=-ffat-lto-objects"], cwd=work, check=True)
+        subprocess.run(["cmake", "--build", "build", "--target", "SonoBus_Standalone", "aooserver"], cwd=work, check=True)
+        put(work / "build/SonoBus_artefacts/Release/Standalone/sonobus", "usr/bin/sonobus", 0o755)
+        put(work / "build/aooserver", "usr/bin/sonobus-aooserver", 0o755)
+        subprocess.run(["strip", str(root / "usr/bin/sonobus"), str(root / "usr/bin/sonobus-aooserver")], check=True)
+        put(work / "doc/control-socket.md", "usr/share/sonobus/control-socket.md")
+        return ("SonoBus with a control socket - Music and talk over the internet with little delay",
+                "glibc libstdc++ alsa-lib freetype libcurl opus libX11 libXext libXinerama libXrandr libXcursor libglvnd-glx "
+                "pipewire-jack-audio-connection-kit-libs")
+
+    def fun_with_language(work, version):
+        # The pronouncing dictionary is pinned where the program's own recipe pins it.
+        url = re.search(r'https://raw[.]githubusercontent[.]com/cmusphinx/cmudict/[0-9a-f]{40}/cmudict[.]dict',
+                        (work / "package.nix").read_text())[0]
+        urllib.request.urlretrieve(url, work / "cmudict.dict")
+        wordnet = next(Path("/usr/share").glob("wordnet*/dict/data.noun"), None) or next(Path("/usr/share").glob("wordnet*/data.noun"))
+        subprocess.run([sys.executable, "-m", "fun_with_language.build_index", "--wordnet", str(wordnet.parent), "--cmudict", "cmudict.dict",
+                        "--hunspell", "/usr/share/hunspell/en_US.dic", "--out", "fun_with_language/words.sqlite"], cwd=work, check=True)
+        subprocess.run([sys.executable, "-m", "fun_with_language.sounds", "fun_with_language/sounds"], cwd=work, check=True)
+        put(work / "fun_with_language", "usr/share/fun-with-language/fun_with_language")
+        put(work / "data/fun-with-language.desktop", "usr/share/applications/fun-with-language.desktop")
+        put(work / "data/fun-with-language.svg", "usr/share/icons/hicolor/scalable/apps/fun-with-language.svg")
+        put(work / "DATA-LICENSES.txt", "usr/share/licenses/fun-with-language/DATA-LICENSES.txt")
+        command("fun-with-language", 'PYTHONPATH=/usr/share/fun-with-language exec /usr/bin/python3 -B -m fun_with_language "$@"\n')
+        return ("Fun with Language - Talking dictionary, thesaurus and word games",
+                f"{PYTHON} python3-cairo python3-enchant python3-pyphen python3-speechd hunspell-en-US pipewire-utils hicolor-icon-theme")
+
+    def space_battles(work, version):
+        subprocess.run(["bash", "tools/get-steam-audio.sh"], cwd=work, check=True)
+        godot = ["godot", "--headless", "--path", "game", "--import"]
+        # Steam Audio stops Godot at the end of the first import. The second one is clean.
+        subprocess.run(godot, cwd=work)
+        subprocess.run(godot, cwd=work, check=True)
+        assert (work / "game/.godot/extension_list.cfg").exists()
+        shutil.copytree(work / "game", root / "usr/share/space-battles/game")
+        put(work / "sona/space-battles.desktop", "usr/share/applications/space-battles.desktop")
+        for name in ("CREDITS.txt", "README.txt"):
+            put(work / name, f"usr/share/space-battles/{name}")
+        command("space-battles", 'exec godot --path /usr/share/space-battles/game "$@"\n')
+        return "Space Battles - Audio space combat game", "godot libstdc++ speech-dispatcher"
+
+    def sona_studio(work, version):
+        # Its recipe pins the engine, JUCE and the free VST2 header by commit.
+        recipe = (work / "package.nix").read_text()
+        source = {}
+        for name in ("tracktion_engine", "JUCE", "FST"):
+            found = re.search(rf'owner = "([\w-]+)";\s*repo = "{name}";\s*rev = "([0-9a-f]{{40}})"', recipe)
+            host = "https://git.iem.at" if name == "FST" else "https://github.com"
+            source[name] = fetch(f"studio-{name}", f"{host}/{found[1]}/{name}.git", found[2])
+        subprocess.run(["git", "-C", str(source["tracktion_engine"]), "apply", str(work / "engine/tracktion-click.patch")], check=True)
+        subprocess.run(["cmake", "-G", "Ninja", "-S", "engine", "-B", "build", "-DCMAKE_BUILD_TYPE=Release", "-DCLAP_DIR=/usr",
+                        f"-DJUCE_DIR={source['JUCE']}", f"-DTRACKTION_DIR={source['tracktion_engine']}", f"-DFST_DIR={source['FST']}"],
+                       cwd=work, check=True)
+        subprocess.run(["cmake", "--build", "build", "--target", "sona-studio-engine"], cwd=work, check=True)
+        engine = next(path for path in (work / "build").rglob("sona-studio-engine") if path.is_file())
+        put(engine, "usr/bin/sona-studio-engine", 0o755)
+        subprocess.run(["strip", str(root / "usr/bin/sona-studio-engine")], check=True)
+        put(work / "sonastudio", "usr/share/sona-studio/sonastudio")
+        subprocess.run([sys.executable, "-B", "-m", "sonastudio.drums", str(root / "usr/share/sona-studio/drums")], cwd=work, check=True)
+        for name in ("guide.html", "sound-editor-guide.html", "README.md"):
+            put(work / name, f"usr/share/doc/sona-studio/{name}")
+        for name in ("sona-studio", "sona-sound-editor"):
+            put(work / name, f"usr/share/sona-studio/{name}", 0o755)
+            put(work / f"{name}.desktop", f"usr/share/applications/{name}.desktop")
+            # Fedora keeps LV2 plugins in lib64, where the engine does not look.
+            command(name, f"""export SONA_STUDIO_PLUGIN_PATH="${{SONA_STUDIO_PLUGIN_PATH:-/usr}}" SONA_STUDIO_DRUMS=/usr/share/sona-studio/drums
+export LV2_PATH="${{LV2_PATH:-$HOME/.lv2:/usr/local/lib/lv2:/usr/lib/lv2:/usr/lib64/lv2}}"
+exec /usr/bin/python3 -B /usr/share/sona-studio/{name} "$@"
+""")
+        for path in source.values():
+            shutil.rmtree(path)
+        return ("Sona Studio - Make music and edit sound by ear and with the keyboard",
+                f"{PYTHON} serrebios-surge-xt glibc libstdc++ libatomic alsa-lib freetype fontconfig libX11 libXext libXinerama libXrandr "
+                "libXcursor pipewire-jack-audio-connection-kit-libs /usr/bin/ffmpeg pulseaudio-utils 7zip aubio speech-dispatcher-utils\n"
+                "Recommends: zynaddsubfx-lv2")
+
+    def surge():
+        # The synthesizer that plays Sona Studio's loops. Fedora does not package it.
+        release_info = github_json("https://api.github.com/repos/surge-synthesizer/releases-xt/releases/latest")
+        version = release_info["tag_name"]
+        if unchanged("serrebios-surge-xt", version, surge):
+            return
+        asset = next(a for a in release_info["assets"] if a["name"] == f"surge-xt-linux-x86_64-{version}.tar.gz")
+        archive = Path("/tmp/surge-xt.tar.gz")
+        urllib.request.urlretrieve(asset["browser_download_url"], archive)
+        assert archive.stat().st_size == asset["size"]
+        root.mkdir(parents=True, exist_ok=True)
+        with tarfile.open(archive) as tar:
+            for member in tar:
+                parts = Path(member.name).parts
+                for wanted, target in (("Surge XT.vst3", "usr/lib/vst3"), ("surge-xt", "usr/share")):
+                    if wanted in parts and not (wanted == "surge-xt" and "share" not in parts):
+                        member.name = str(Path(target, *parts[parts.index(wanted):]))
+                        tar.extract(member, root, filter="data")
+        archive.unlink()
+        for library in (root / "usr/lib/vst3").rglob("*.so"):
+            subprocess.run(["strip", str(library)], check=True)
+        assert (root / "usr/share/surge-xt/patches_factory").is_dir() and (root / "usr/lib/vst3/Surge XT.vst3").is_dir()
+        package("serrebios-surge-xt", version, "Surge XT - Synthesizer plugin with its factory sounds",
+                "glibc libstdc++ alsa-lib freetype fontconfig libX11 libxcb xcb-util-cursor xcb-util-keysyms xcb-util libxkbcommon-x11 cairo pango",
+                '"/usr/lib/vst3/Surge XT.vst3"\n/usr/share/surge-xt')
+
+    BUILT = {"sona-chat-engine": sona_chat_engine, "station": station, "sonobus": sonobus, "fun-with-language": fun_with_language,
+             "space-battles": space_battles, "sona-studio": sona_studio}
+
     def one(app, repo, sha, version):
+        name = f"chase-{app}"
+        if app in PLAIN or app in BUILT:
+            recipe = BUILT.get(app, plain)
+            if unchanged(name, sha + repr(PLAIN.get(app)) + repr(START.get(app)), recipe):
+                return
+            work = fetch(app, repo, sha)
+            root.mkdir(parents=True, exist_ok=True)
+            summary, requires = plain(app, work, version) if app in PLAIN else recipe(work, version)
+            put(work / "LICENSE", f"usr/share/licenses/{app}/LICENSE")
+            finish(name, version, summary, requires)
+            shutil.rmtree(work)
+            return
         work = fetch(app, repo, sha)
         if app == "sona-tools":
             dest = root / "opt/sona-tools"
@@ -870,6 +1132,7 @@ def sona():
                     "/usr/share/doc/postroom\n/usr/share/licenses/postroom")
         shutil.rmtree(work)
 
+    attempt("surge-xt", surge)
     for app, pin in json.loads(Path("sona.json").read_text()).items():
         attempt(app, one, app, *pin)
 

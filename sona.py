@@ -1,8 +1,8 @@
 """Move the sona.json pins to the newest chasecichorz commits.
 
-The Sona programs publish no GitHub releases, so each pin is a commit:
+Most Sona programs publish no GitHub releases, so each pin is a commit:
 [repository, commit, version], where version is that commit's date as
-YYYYMMDD. build.py's "sona" target builds the RPMs from these commits, and
+YYYYMMDD, or its release number for those in RELEASED. build.py's "sona" target builds the RPMs from these commits, and
 the rising RPM release number makes even a same-date commit an upgrade.
 Prints CHANGED when any pin moved, SAME otherwise.
 """
@@ -16,11 +16,29 @@ import urllib.request
 from pathlib import Path
 
 APPS = {
-    "sona-tools": "chasecichorz/Sona",
-    "sona-media-center": "chasecichorz/sona-media-center",
-    "sona-mud": "chasecichorz/sona-mud",
-    "postroom": "chasecichorz/postroom",
+    "sona-tools": "sona-linux/Sona",
+    "sona-media-center": "sona-linux/sona-media-center",
+    "sona-mud": "sona-linux/sona-mud",
+    "postroom": "sona-linux/postroom",
+    "alt-f4-closer": "sona-linux/alt-f4-closer",
+    "audiovault-desktop": "sona-linux/audiovault-desktop",
+    "codex-access": "sona-linux/codex-access",
+    "fun-with-language": "sona-linux/fun-with-language",
+    "sona-chat": "sona-linux/barnard-window",
+    "sona-chat-engine": "sona-linux/sona-chat",
+    "sona-jukebox": "sona-linux/sona-jukebox",
+    "sona-magnifier": "sona-linux/sona-magnifier",
+    "sona-sonobus": "sona-linux/sonobus-window",
+    "sona-studio": "sona-linux/sona-studio",
+    "sona-telegram": "sona-linux/sona-telegram",
+    "sona-virtual-machines": "sona-linux/sona-virtual-machines",
+    "sonobus": "sona-linux/sonobus",
+    "space-battles": "sona-linux/space-battles",
+    "station": "sona-linux/station",
+    "talking-maps": "sona-linux/talking-maps",
+    "virtual-cables": "sona-linux/virtual-cables",
 }
+RELEASED = {"sona-telegram"}
 # The Sona repository is a whole operating system with many commits a day. Only a commit to a file build.py
 # packages is an update.
 FILES = {"sona-tools": ("sona-tools/sona-sound", "dictate-worker.py", "LICENSE")}
@@ -30,7 +48,11 @@ changed = []
 
 
 def commits(repo, query):
-    request = urllib.request.Request(f"https://api.github.com/repos/{repo}/commits{query}",
+    return github(f"{repo}/commits{query}")
+
+
+def github(path):
+    request = urllib.request.Request(f"https://api.github.com/repos/{path}",
                                      headers={"Accept": "application/vnd.github+json"})
     if os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"):
         request.add_header("Authorization", "Bearer " + (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")))
@@ -39,6 +61,9 @@ def commits(repo, query):
 
 
 def newest(app, repo):
+    if app in RELEASED:
+        tag = github(f"{repo}/releases/latest")["tag_name"]
+        return [repo, commits(repo, f"/{tag}")["sha"], tag.removeprefix("v")]
     if app in FILES:
         commit = max((commits(repo, f"?per_page=1&path={path}")[0] for path in FILES[app]),
                      key=lambda c: c["commit"]["committer"]["date"])

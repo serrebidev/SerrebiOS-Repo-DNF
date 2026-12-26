@@ -1,22 +1,107 @@
 {
   "sona-tools": [
-    "chasecichorz/Sona",
+    "sona-linux/Sona",
     "8d5a59e6eb4d2be41c0a96b6c7b2931ed0662c6e",
     "20261224"
   ],
   "sona-media-center": [
-    "chasecichorz/sona-media-center",
+    "sona-linux/sona-media-center",
     "3f9464256b71d87fdc43b8badf3711a4fec92ef5",
     "20261222"
   ],
   "sona-mud": [
-    "chasecichorz/sona-mud",
+    "sona-linux/sona-mud",
     "6d430b8a8618dfbf4072a833ad0a4e7349896037",
     "20261216"
   ],
   "postroom": [
-    "chasecichorz/postroom",
+    "sona-linux/postroom",
     "29e825257a3396a3a61bb272986c51f1ec9ce5ed",
     "20261224"
+  ],
+  "alt-f4-closer": [
+    "sona-linux/alt-f4-closer",
+    "04597d9099d243f5b5237cc692c50c0a002a6398",
+    "20261216"
+  ],
+  "audiovault-desktop": [
+    "sona-linux/audiovault-desktop",
+    "17a050251a8ae5463c5817bbea57d0c8bdf70677",
+    "20261216"
+  ],
+  "codex-access": [
+    "sona-linux/codex-access",
+    "451b610774879c82567df8984f87e765ea4d8f82",
+    "20261225"
+  ],
+  "fun-with-language": [
+    "sona-linux/fun-with-language",
+    "2141d24447fff0e05425504342e135a21047db29",
+    "20261224"
+  ],
+  "sona-chat": [
+    "sona-linux/barnard-window",
+    "f872c587b676bd02ad14e0f0c33f93e5a571b38d",
+    "20261224"
+  ],
+  "sona-chat-engine": [
+    "sona-linux/sona-chat",
+    "a3244a5dc30f9cb4259e0351929646cd45bad47b",
+    "20261224"
+  ],
+  "sona-jukebox": [
+    "sona-linux/sona-jukebox",
+    "3846b1e895b2057fb40f9bc3c76f05721a10682d",
+    "20261206"
+  ],
+  "sona-magnifier": [
+    "sona-linux/sona-magnifier",
+    "8d8ee9312e602a2583aacc734ad951604060aadd",
+    "20261225"
+  ],
+  "sona-sonobus": [
+    "sona-linux/sonobus-window",
+    "3f243eac7dca7494f70fc46109b44115cd090171",
+    "20261224"
+  ],
+  "sona-studio": [
+    "sona-linux/sona-studio",
+    "13a72f2744dc1f8cab85a8410be74efe27dd8c35",
+    "20261220"
+  ],
+  "sona-telegram": [
+    "sona-linux/sona-telegram",
+    "02bea81a0ea2594ccf20c072bb386fb7407963c4",
+    "2.2.1"
+  ],
+  "sona-virtual-machines": [
+    "sona-linux/sona-virtual-machines",
+    "29f1e8fe8b14c11305a97747b4dbdd0127a9ef0a",
+    "20261224"
+  ],
+  "sonobus": [
+    "sona-linux/sonobus",
+    "28e065171c16b1da461c4f9896728920a9327482",
+    "20261224"
+  ],
+  "space-battles": [
+    "sona-linux/space-battles",
+    "3af5809da8e18433055ba2139c0bbc469c69ec14",
+    "20261211"
+  ],
+  "station": [
+    "sona-linux/station",
+    "71d55daaad3e93e022c2dbfd0a301b0ee277ee2e",
+    "20261209"
+  ],
+  "talking-maps": [
+    "sona-linux/talking-maps",
+    "43cd39e6ad1f27dcbaec16e6f34f045ea2ea12d8",
+    "20261206"
+  ],
+  "virtual-cables": [
+    "sona-linux/virtual-cables",
+    "afc5a40af2af7a15d0a2cc523975e9d8f8ec9423",
+    "20261218"
   ]
 }

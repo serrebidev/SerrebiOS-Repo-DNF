@@ -5,6 +5,7 @@ import importlib.util
 import io
 import json
 import runpy
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -91,8 +92,11 @@ class Sona(unittest.TestCase):
         """The sona-tools pin after its files last changed on date."""
         def urlopen(request, timeout):
             found = {"sha": "b" * 40, "commit": {"committer": {"date": date}}}
+            if request.full_url.endswith("/releases/latest"):
+                found = {"tag_name": "v2.2.1"}
             return io.StringIO(json.dumps([found] if "path=" in request.full_url else found))
-        pins = {app: ["r", "a" * 40, "20261222"] for app in ("sona-tools", "sona-media-center", "sona-mud", "postroom")}
+        pins = {app: ["r", "a" * 40, "20261222"] for app in json.loads(Path("sona.json").read_text())}
+        pins["sona-telegram"] = ["sona-linux/sona-telegram", "b" * 40, "2.2.1"]
         saved = []
         with mock.patch("urllib.request.urlopen", urlopen), \
                 mock.patch.object(subprocess, "check_output", lambda *a, **k: "a" * 40 + "\tHEAD"), \
@@ -188,6 +192,23 @@ class Check(unittest.TestCase):
             check.main(Path("out"))
             self.assertEqual(json.loads(Path("out/published.json").read_text()), {**dict.fromkeys(names, "1 old"), "mason-fastgh": "2 new"})
             self.assertEqual([p.name[:12] for p in Path("out/x86_64").iterdir()], ["mason-fastgh"])
+
+
+class Changed(unittest.TestCase):
+    def test_an_app_that_was_not_built_again_stays_published(self):
+        def rpm(command, text=False):
+            return "new 2" if text else b"contents"
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(subprocess, "check_output", rpm), \
+                mock.patch("sys.argv", ["changed.py", folder]), contextlib.redirect_stdout(io.StringIO()):
+            output = Path(folder)
+            (output / "x86_64").mkdir()
+            (output / "x86_64/new-2-1.x86_64.rpm").touch()
+            script = shutil.copyfile("changed.py", output / "changed.py")
+            (output / "published.json").write_text(json.dumps({"same": "1 abc", "moved": "1 abc", "gone": "1 abc"}))
+            (output / "same-key").write_text("abc")
+            (output / "moved-key").write_text("def")
+            runpy.run_path(str(script))
+            self.assertEqual(sorted(json.loads((output / "published.json").read_text())), ["new", "same"])
 
 
 class Civ5(unittest.TestCase):
