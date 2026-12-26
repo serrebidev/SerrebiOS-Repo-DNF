@@ -1,5 +1,5 @@
 #!/bin/bash
-# plex, emby: open the server's page. "update", which serrebios-NAME.service runs as root, installs or updates the server.
+# serrebios-plex, serrebios-emby: open the server's page. "update", which serrebios-NAME.service runs as root, installs or updates the server.
 # Neither maker lets others distribute the server, so the package has only this, and the server comes from its maker.
 set -euo pipefail
 name=${0##*[/-]}
