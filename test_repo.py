@@ -89,9 +89,12 @@ class Pins(unittest.TestCase):
 
 
 class Sona(unittest.TestCase):
-    def pin_after(self, date):
-        """The sona-tools pin after its files last changed on date."""
+    def pin_after(self, date, app="sona-tools", branch="behind"):
+        """The app's pin after sona-tools last changed on date, with our own branch ahead of upstream or behind it."""
         def urlopen(request, timeout):
+            if "/compare/" in request.full_url:
+                newest = {"sha": "c" * 40, "commit": {"committer": {"date": date}}}
+                return io.StringIO(json.dumps({"status": branch, "commits": [newest]}))
             found = {"sha": "b" * 40, "commit": {"committer": {"date": date}}}
             return io.StringIO(json.dumps([found] if "path=" in request.full_url else found))
         pins = {app: ["r", "a" * 40, "20261222"] for app in json.loads(Path("sona.json").read_text())}
@@ -102,11 +105,15 @@ class Sona(unittest.TestCase):
                 mock.patch.object(Path, "write_text", lambda self, text: saved.append(text)), \
                 contextlib.redirect_stdout(io.StringIO()):
             runpy.run_path("sona.py")
-        return json.loads(saved[0])["sona-tools"][1:] if saved else None
+        return json.loads(saved[0])[app][1:] if saved else None
 
     def test_only_a_change_to_the_packaged_files_is_an_update(self):
         self.assertIsNone(self.pin_after("2026-12-20T22:58:10Z"))
         self.assertEqual(self.pin_after("2026-12-23T01:00:00Z"), ["b" * 40, "20261223"])
+
+    def test_our_branch_is_built_only_while_it_is_ahead_of_upstream(self):
+        self.assertEqual(self.pin_after("2026-12-23T01:00:00Z", "sona-telegram", "ahead"), ["c" * 40, "20261223"])
+        self.assertEqual(self.pin_after("2026-12-23T01:00:00Z", "sona-telegram", "diverged"), ["a" * 40, "20261222"])
 
 
 class PullRequest(unittest.TestCase):

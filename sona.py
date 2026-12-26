@@ -12,6 +12,7 @@ import os
 import re
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -43,6 +44,9 @@ APPS = {
 # The Sona repository is a whole operating system with many commits a day. Only a commit to a file build.py
 # packages is an update.
 FILES = {"sona-tools": ("sona-tools/sona-sound", "dictate-worker.py", "LICENSE")}
+# Our open pull requests: the fork's branch is built while it holds upstream's newest commit and more. Once upstream
+# merges it, or moves on without it, upstream's own commits are built again.
+AHEAD = {"sona-telegram": ("serrebidev", "video-calls")}
 pins_path = Path(__file__).with_name("sona.json")
 pins = json.loads(pins_path.read_text()) if pins_path.exists() else {}
 changed = []
@@ -61,7 +65,24 @@ def github(path):
         return json.load(response)
 
 
+def ahead(app, repo):
+    """The pin of our branch, or None when upstream has everything or has moved on."""
+    owner, branch = AHEAD[app]
+    try:
+        change = github(f"{repo}/compare/HEAD...{owner}:{branch}")
+    except urllib.error.HTTPError as error:
+        if error.code == 404:  # the branch is gone after its merge
+            return None
+        raise
+    if change["status"] != "ahead":
+        return None
+    commit = change["commits"][-1]
+    return [f"{owner}/{repo.split('/')[1]}", commit["sha"], commit["commit"]["committer"]["date"][:10].replace("-", "")]
+
+
 def newest(app, repo):
+    if app in AHEAD and (pin := ahead(app, repo)):
+        return pin
     if app in FILES:
         commit = max((commits(repo, f"?per_page=1&path={path}")[0] for path in FILES[app]),
                      key=lambda c: c["commit"]["committer"]["date"])
