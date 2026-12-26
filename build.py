@@ -138,7 +138,7 @@ def unchanged(name, source, recipe):
 LIBRARIES = {"caster": " /usr/bin/ffmpeg pipewire-utils pulseaudio-utils speech-dispatcher-utils avahi-tools glib2", "scrcpy": " android-tools",
              "accessible-iptv": " sdl2-compat", "blindrss": " sdl2-compat webkit2gtk4.1", "paperback": " webkit2gtk4.1",
              "whatsnap": " rpm dnf5 polkit", "blindrss-classic": " libwayland-server", "fastsm": " libwayland-server",
-             "fastplay": " openssl3-libs speech-dispatcher-libs", "fastsmrw": " openssl3-libs speech-dispatcher-libs",
+             "fastplay": " openssl3-libs speech-dispatcher-libs",
              "blindpilot": " webkit2gtk4.1", "plexible": " libglvnd-opengl", "tone-generator": " portaudio",
              "easymark": " zenity",
              # The names BlindFB's own launcher looks for. It does not start without them.
@@ -469,7 +469,6 @@ def github():
         "FastEdit": ("fastedit", "fastedit", "FastEdit", "Accessible audio editor", "AudioVideo;Audio;"),
         "FastGH": ("fastgh", "FastGH", "FastGH", "Accessible GitHub client", "Development;RevisionControl;"),
         "FastPlay": ("fastplay", "FastPlay", "FastPlay", "Accessible audio player", "AudioVideo;Player;"),
-        "FastSMRW": ("fastsmrw", "FastSMRW", "FastSMRW", "Accessible Mastodon and Bluesky client", "Network;"),
         "easymark": ("easymark", "easymark", "EasyMark", "Lightweight Markdown rendering", "Utility;"),
         "paperback": ("paperback", "paperback", "Paperback", "Accessible ebook and document reader", "Office;Viewer;"),
         "scriptview": ("scriptview", "scriptview", "ScriptView", "Inspect Mac script formats", "Utility;"),
@@ -482,7 +481,7 @@ def github():
     }
     cli = {"codestats": "cs", "gitkeep": "gitkeep", "podfeed": "podfeed"}
     versions = {"FastSM": "0.5.0", "FastGH": "0.2.0",
-                "FastChat": "1", "FastEdit": "1", "FastPlay": "1", "FastSMRW": "1", "phonon-linux": "1"}
+                "FastChat": "1", "FastEdit": "1", "FastPlay": "1", "phonon-linux": "1"}
     prefixes = {"serrebidev": "serrebi", "masonasons": "mason", "OnjLouis": "onj", "trypsynth": "trypsynth",
                 "orinks": "orinks", "orinks-games": "orinks", "getlinda": "getlinda",
                 "blindgoofball": "serrebi", "aryanchoudharypro": "serrebi", "FabricMC": "serrebi", "hozosch": "serrebi",
@@ -1176,7 +1175,7 @@ def sourceapps():
         path.chmod(0o755)
 
     pins = json.loads(Path("sourceapps.json").read_text())
-    for one in (fenrir, fastroute, whisper, fauxdacious, openevv, vantage, umu, forza, ocrdesktop, antimicrox, osara, nvgram, portkeydrop, ttradiobot, headsetcontrol, prism):
+    for one in (fenrir, fastroute, whisper, fauxdacious, openevv, vantage, umu, forza, ocrdesktop, antimicrox, osara, nvgram, portkeydrop, ttradiobot, headsetcontrol, fastsmrw, prism):
         attempt(one.__name__, one, fetch, wrapper, pins)
     attempt("steam", steam)
     attempt("civ5", civ5)
@@ -1449,6 +1448,33 @@ def headsetcontrol(fetch, wrapper, pins):
     # Obsoletes: Fedora's package has the same files.
     package("serrebios-headsetcontrol", version, "HeadsetControl - Settings of gaming headsets",
             "hidapi glibc libstdc++\nObsoletes: headsetcontrol", "/usr/bin/headsetcontrol\n/usr/lib/udev/rules.d/70-headsets.rules")
+    shutil.rmtree(work)
+
+
+def fastsmrw(fetch, wrapper, pins):
+    # Its rolling release can be older than its newest commit: after two quick merges, the first one's build won.
+    url, sha, version = pins["fastsmrw"]
+    work = fetch("fastsmrw", url, sha)
+    subprocess.run(["bash", "linux/fetch-deps.sh"], cwd=work, check=True)
+    subprocess.run(["bash", "linux/build.sh"], cwd=work, check=True, env=dated(version))
+    dest = root / "opt/fastsmrw"
+    shutil.copytree(work / "dist/linux", dest)
+    subprocess.run(["strip", "-s", "-R", ".note.gnu.build-id", str(dest / "FastSMRW")], check=True)
+    command = root / "usr/bin/fastsmrw"
+    command.parent.mkdir(parents=True)
+    command.symlink_to("/opt/fastsmrw/FastSMRW")
+    menu = root / "usr/share/applications/mason-fastsmrw.desktop"
+    menu.parent.mkdir(parents=True)
+    menu.write_text("""[Desktop Entry]
+Type=Application
+Name=FastSMRW
+Comment=Accessible Mastodon and Bluesky client
+Exec=/usr/bin/fastsmrw
+Categories=Network;
+""")
+    package("mason-fastsmrw", version, "FastSMRW - Accessible Mastodon and Bluesky client",
+            "gtk3 glibc libstdc++ libSM libcurl libXi openssl3-libs speech-dispatcher-libs",
+            "/opt/fastsmrw\n/usr/bin/fastsmrw\n/usr/share/applications/mason-fastsmrw.desktop")
     shutil.rmtree(work)
 
 

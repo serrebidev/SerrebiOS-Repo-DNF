@@ -79,11 +79,6 @@
     "FastPlay-linux-x64.tar.gz",
     "sha256:1750d591b9aa254df77d1ae13a30428316cedf9964e4b3dcd399b2b17c152eca"
   ],
-  "masonasons/FastSMRW": [
-    "latest",
-    "FastSMRW-Linux.tar.gz",
-    "sha256:51da78268295f3a03bb5f25bb870649fecfb9f0c44654dae0dba3df0db102123"
-  ],
   "masonasons/phonon-linux": [
     "latest",
     "phonon-speechd-x86_64.tar.gz",

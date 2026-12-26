@@ -85,6 +85,11 @@
     "580e62d43a1f6bb9be0c2f90a589fc68a2ae6c25",
     "20261222"
   ],
+  "fastsmrw": [
+    "https://github.com/masonasons/FastSMRW.git",
+    "9069ac7bfe2187b2b36ea3b816ca0df96b21ff1e",
+    "20261220"
+  ],
   "prism": [
     "https://github.com/ethindp/prism.git",
     "4f5d359a887c7e67ac730685585450b37baf95c9",
