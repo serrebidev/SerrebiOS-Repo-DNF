@@ -25,58 +25,75 @@ ask() {
 }
 composed() { same_folders && "$tools/scripts/forza-composed" "$@"; }
 
-# same_folders: the setup remembers folders by the number of their disk, and refuses other ones. On Btrfs, Fedora's
-# standard, that number can change with every start of the computer. Where path and inode are still the same, write
-# the new number into its records.
+# same_folders: the setup remembers folders by path, disk number and inode, and refuses other ones. But on Btrfs, Fedora's
+# standard, the disk number can change with every start of the computer, and players reinstall or move the game. Write
+# what is true now into its records. It still checks the content of everything that it installed. A new Windows folder
+# of the game has lost Microsoft's file: go back to the step that copies it there.
 same_folders() {
 	[[ -d $tools/forza_bootstrap ]] || return 0
 	PYTHONPATH=$tools python3 -B - <<'END'
-import os, re, sys
+import os, re, shutil, sys
 from pathlib import Path
+from forza_bootstrap.composed_setup import _binding
 from forza_bootstrap.model import BootstrapError, canonical_json, sha256_bytes
+from forza_bootstrap.platform_check import discover_steam
 from forza_bootstrap.safeio import atomic_write_private_json, open_owned_root, read_private_json
 
 base = Path.home() / ".local/state/forza-motorsport-linux/bootstrap-v2"
 
 
-def renew(place, path, inode, device):
+def read(name):
     try:
-        info = os.lstat(path)
-    except OSError:
-        return False
-    if info.st_uid != os.getuid() or info.st_ino != place[inode] or info.st_dev == place[device]:
-        return False
-    place[device] = info.st_dev
-    return True
+        return read_private_json(folder, name)
+    except FileNotFoundError:
+        return None
+
+
+def intact(step):
+    """The plan, or None if it is not there or damaged: then it stays as it is, and the setup refuses it."""
+    plan = read(f"{step}-plan.json")
+    return plan if plan and sha256_bytes(canonical_json(plan)) == state[f"{step}_plan_sha256"] else None
 
 
 try:
-    root = open_owned_root(base)
-    token = read_private_json(root, "active.json")["transaction_id"]
+    token = read_private_json(open_owned_root(base), "active.json")["transaction_id"]
     if not re.fullmatch("[a-f0-9]{24}", token):
         raise ValueError("invalid transaction")
     folder = open_owned_root(base / token)
-    state = read_private_json(folder, "state.json")
-    changed = {}
-    for step in ("prepare", "finish"):
-        try:
-            plan = read_private_json(folder, f"{step}-plan.json")
-        except FileNotFoundError:
-            continue
-        # A record that is damaged for another reason stays as it is, and the setup refuses it.
-        if sha256_bytes(canonical_json(plan)) != state[f"{step}_plan_sha256"]:
-            continue
-        places = plan["bindings"].values() if step == "prepare" else (plan["prefix"], plan["system32"])
-        if any([renew(place, place["path"], "inode", "device") for place in places]):
-            changed[f"{step}-plan.json"] = plan
-            state[f"{step}_plan_sha256"] = sha256_bytes(canonical_json(plan))
+    state = read("state.json")
     try:
-        tool = read_private_json(folder, "tool-publication.json")
-        if any([renew(tool, tool[path], "root_inode", "root_device") for path in ("stage", "destination")]):
-            changed["tool-publication.json"] = tool
-    except FileNotFoundError:
-        pass
-    if changed:
+        steam = discover_steam(os.environ)
+    except BootstrapError:
+        sys.exit()  # The game is not installed now, and the setup says so itself.
+    changed, before = {}, dict(state)
+    if plan := intact("prepare"):
+        now = {"home": _binding(Path.home()), "steam": _binding(steam.steam_root), "library": _binding(steam.library_root), "game": _binding(steam.game_root)}
+        if plan["bindings"] != now and all(plan["bindings"][one]["path"] == now[one]["path"] for one in ("home", "steam")):
+            plan["bindings"] = now
+            changed["prepare-plan.json"] = plan
+            state["prepare_plan_sha256"] = sha256_bytes(canonical_json(plan))
+    if state["phase"] in ("INSTALLING_FINISH", "READY_TO_ATTEMPT") and (plan := intact("finish")):
+        copy = Path(plan["licensed"]["destination_logical"])
+        if [str(one) for one in steam.prefix_candidates] == [plan["prefix"]["path"]] and copy.parent.is_dir():
+            now = {"prefix": _binding(Path(plan["prefix"]["path"])), "system32": _binding(copy.parent)}
+            if {**plan, **now} != plan:
+                plan.update(now)
+                changed["finish-plan.json"] = plan
+                state["finish_plan_sha256"] = sha256_bytes(canonical_json(plan))
+        if not copy.exists():
+            state["phase"] = "INSTALLING_FINISH"
+            if (base / token / "licensed").exists():
+                shutil.rmtree(base / token / "licensed")
+    if tool := read("tool-publication.json"):
+        for path in ("stage", "destination"):
+            try:
+                info = os.lstat(tool[path])
+            except OSError:
+                continue
+            if info.st_uid == os.getuid() and info.st_ino == tool["root_inode"] and info.st_dev != tool["root_device"]:
+                tool["root_device"] = info.st_dev
+                changed["tool-publication.json"] = tool
+    if state != before:
         changed["state.json"] = state
     for name, value in changed.items():
         atomic_write_private_json(folder, name, value)
@@ -90,6 +107,7 @@ END
 run() {
 	local line launcher
 	[[ $# -gt 0 ]] || die "Steam starts the game with this. Open Forza Motorsport instead."
+	same_folders
 	# Until the setup is finished, the only start that makes sense is the setup's own, which lets Steam make its Windows folder.
 	if [[ $(phase) != READY_TO_ATTEMPT ]]; then
 		pgrep -u $UID -f "steam_game[.]py first-start" >/dev/null || {
@@ -310,6 +328,7 @@ ready() {
 
 setup() {
 	local state
+	same_folders || exit
 	state=$(phase)
 	if [[ $state == NOT_STARTED || $state == ROLLED_BACK ]]; then
 		say "This installs Forza Motorsport from your Steam account and starts it. Linux support is an experimental project by volunteers, and not every computer can run the game." \
@@ -317,12 +336,12 @@ setup() {
 		ask "Continue?" || exit 0
 	fi
 	# Before the download of the game, which is very large. The steps that are done have used the file already.
-	[[ $state == READY_TO_ATTEMPT || $state == INSTALLING_FINISH ]] || get_file
+	[[ $state == READY_TO_ATTEMPT || ($state == INSTALLING_FINISH && -s $file) ]] || get_file
 	steam install || exit
 	case $state in
 	NOT_STARTED | ROLLED_BACK | PREPARING) prepare && first_start && finish && ready ;;
 	AWAITING_STEAM_PREFIX) first_start && finish && ready ;;
-	INSTALLING_FINISH) finish && ready ;;
+	INSTALLING_FINISH) first_start && finish && ready ;;
 	READY_TO_ATTEMPT) ready ;;
 	*) die "The removal was interrupted. Run: forza-motorsport remove" ;;
 	esac

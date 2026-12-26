@@ -693,12 +693,16 @@ class SteamSettings(unittest.TestCase):
         self.assertEqual(steam.options_with("x run", "-b"), "x run %command% -b")
 
     @unittest.skipUnless(sys.platform == "linux", "needs Linux")
-    def test_forza_goes_on_after_a_restart_with_other_disk_numbers(self):
+    def test_forza_goes_on_with_other_disk_numbers_and_folders(self):
         script = Path("forza-motorsport.sh").read_text()
         start = script.index("same_folders() {")
         script = script[start:script.index("\n}\n", start) + 3]
-        stub = """import hashlib, json, os
+        stub = """import hashlib, json, os, types
 class BootstrapError(Exception): pass
+_binding = lambda path: {"path": str(path), "device": os.stat(path).st_dev, "inode": os.stat(path).st_ino}
+def discover_steam(env):
+    steam = os.path.join(env["HOME"], "Steam")
+    return types.SimpleNamespace(steam_root=steam, library_root=steam, game_root=steam + "/game", prefix_candidates=[steam + "/pfx"])
 canonical_json = lambda value: json.dumps(value, sort_keys=True).encode()
 sha256_bytes = lambda data: hashlib.sha256(data).hexdigest()
 open_owned_root = lambda path: os.open(path, os.O_RDONLY)
@@ -709,21 +713,30 @@ atomic_write_private_json = lambda fd, name, value: open(f"/proc/self/fd/{fd}/{n
         with tempfile.TemporaryDirectory() as temporary:
             home = Path(temporary)
             (home / "tools/forza_bootstrap").mkdir(parents=True)
-            for name in ("model", "safeio"):
+            for name in ("composed_setup", "model", "platform_check", "safeio"):
                 (home / f"tools/forza_bootstrap/{name}.py").write_text(stub)
             folder = home / ".local/state/forza-motorsport-linux/bootstrap-v2" / ("a" * 24)
             folder.mkdir(parents=True)
-            info = home.stat()
-            place = {"path": str(home), "device": info.st_dev + 1, "inode": info.st_ino}
-            plan = {"bindings": {"home": place, "game": {**place, "inode": info.st_ino + 1}}}
-            (folder / "prepare-plan.json").write_text(json.dumps(plan))
-            (folder / "state.json").write_text(json.dumps({"prepare_plan_sha256": digest(plan)}))
+            for name in ("game", "pfx/system32"):
+                (home / "Steam" / name).mkdir(parents=True)
+            place = lambda path, device=0, inode=0: {"path": str(path), "device": path.stat().st_dev + device, "inode": path.stat().st_ino + inode}
+            now = {"home": place(home), "steam": place(home / "Steam"), "library": place(home / "Steam"), "game": place(home / "Steam/game")}
+            prepare = {"bindings": {**now, "home": place(home, device=1), "game": place(home / "Steam/game", inode=1)}}
+            system = home / "Steam/pfx/system32"
+            finish = {"prefix": place(system.parent, inode=1), "system32": place(system, inode=1), "licensed": {"destination_logical": str(system / "x.threading")}}
+            state = {"phase": "READY_TO_ATTEMPT", "prepare_plan_sha256": digest(prepare), "finish_plan_sha256": digest(finish)}
+            for name, value in (("prepare-plan", prepare), ("finish-plan", finish), ("state", state)):
+                (folder / f"{name}.json").write_text(json.dumps(value))
+            (folder / "licensed").mkdir()
             (folder.parent / "active.json").write_text(json.dumps({"transaction_id": "a" * 24}))
             subprocess.run(["bash", "-c", f"tools={home}/tools\n{script}\nsame_folders"], check=True, env={**os.environ, "HOME": temporary})
-            after = json.loads((folder / "prepare-plan.json").read_text())
-            self.assertEqual(after["bindings"]["home"]["device"], info.st_dev)
-            self.assertEqual(after["bindings"]["game"], plan["bindings"]["game"])  # another folder: still refused
-            self.assertEqual(json.loads((folder / "state.json").read_text())["prepare_plan_sha256"], digest(after))
+            after = {name: json.loads((folder / f"{name}.json").read_text()) for name in ("prepare-plan", "finish-plan", "state")}
+            self.assertEqual(after["prepare-plan"]["bindings"], now)
+            self.assertEqual(after["finish-plan"]["system32"], place(system))
+            # The new Windows folder has no copy of Microsoft's file.
+            self.assertEqual(after["state"], {"phase": "INSTALLING_FINISH", "prepare_plan_sha256": digest(after["prepare-plan"]),
+                                              "finish_plan_sha256": digest(after["finish-plan"])})
+            self.assertFalse((folder / "licensed").exists())
 
     def test_refuses_damaged_settings(self):
         import steam_game as steam
