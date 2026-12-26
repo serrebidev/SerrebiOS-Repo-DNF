@@ -26,6 +26,7 @@ from steam_game import Stop, fetch  # noqa: E402
 # loads the mod, which Wine would replace with its own. installer is for a mod with a setup program: its options.
 # put says which part of the zip goes to which folder of the game, instead of everything to the game's own folder.
 # start is the program that Steam starts instead of exe, a launcher that nobody can use without sight.
+# cpp is for a mod that crashes with the Visual C++ library that the game brings.
 DELICIOUS = {"gigabytes": 4, "zip": r"\.zip$", "has": "data.win.orig", "installer": ("--cli", "--install", "--no-update-check")}
 GAMES = {
     "csd1-access": {"title": "Cook, Serve, Delicious!", "app": "247020", "folder": "CookServeDelicious", "exe": "CSDSteamBuild.exe",
@@ -38,21 +39,22 @@ GAMES = {
                   "mod": "skluttrell/killer-instinct-accessibility-mod", "zip": r"\.zip$", "has": "dinput8.dll",
                   "keep": ("kiaccess/kiaccess.ini",), "dll": "dinput8"},
     "kakarot-access": {"title": "Dragon Ball Z: Kakarot", "app": "851850", "folder": "DRAGON BALL Z KAKAROT", "gigabytes": 75, "exe": "AT.exe",
-                       "mod": "Ali-Bueno/dbz-kakarot-access", "zip": r"^KakarotAccess\.zip$", "has": "KakarotAccess/KakarotAccess-Launcher.exe"},
+                       "mod": "Ali-Bueno/dbz-kakarot-access", "zip": r"^KakarotAccess\.zip$", "has": "KakarotAccess/KakarotAccess-Launcher.exe", "cpp": True},
     "sc6-access": {"title": "Soulcalibur VI", "app": "544750", "folder": "SoulcaliburVI", "gigabytes": 30,
                    "mod": "buu420/soul-guide", "zip": r"-Windows\.zip$", "has": "SoulcaliburVI/Binaries/Win64/dinput8.dll", "dll": "dinput8",
                    "dotnet": "SoulcaliburAccess/Reloaded-II/Runtime/dotnet"},
     "hogwarts-access": {"title": "Hogwarts Legacy", "app": "990080", "folder": "Hogwarts Legacy", "gigabytes": 90, "exe": "HogwartsLegacy.exe",
-                        "mod": "matalvernaz/wandsong", "zip": r"^Wandsong-.*\.zip$", "has": "Phoenix/Binaries/Win64/dwmapi.dll", "dll": "dwmapi",
+                        "mod": "matalvernaz/wandsong", "zip": r"^Wandsong-.*\.zip$", "has": "Phoenix/Binaries/Win64/dwmapi.dll", "dll": "dwmapi", "cpp": True,
                         "installer": ("--install", "--offline")},
     "ff10-access": {"title": "Final Fantasy X", "app": "359870", "folder": "FINAL FANTASY FFX&FFX-2 HD Remaster", "gigabytes": 45,
                     "exe": "FFX&X-2_LAUNCHER.exe", "start": "FFX.exe", "mod": "bladestorm360/FFX-X2-Screen-Reader", "zip": r"-payload\.zip$",
                     "put": {"install/": "", "PrismRuntime/": "PrismRuntime/"}, "has": "dinput8.dll", "dll": "dinput8"},
     "ff12-access": {"title": "Final Fantasy XII The Zodiac Age", "app": "595520", "folder": "FINAL FANTASY XII THE ZODIAC AGE", "gigabytes": 40,
-                    "mod": "bladestorm360/FFXII-Screen-Reader", "zip": r"\.zip$", "put": {"": "x64/"}, "has": "x64/dinput8.dll", "dll": "dinput8"},
+                    "mod": "bladestorm360/FFXII-Screen-Reader", "zip": r"\.zip$", "put": {"": "x64/"}, "has": "x64/dinput8.dll", "dll": "dinput8",
+                    "cpp": True},
     "ff-resonance-access": {"title": "Final Fantasy Resonance", "app": "3259780", "folder": "FINAL FANTASY RESONANCE", "gigabytes": 18,
                             "mod": "derbruedi/ffrs-accessibility", "zip": r"^FFRSAccess\.zip$",
-                            "put": {"FFRSAccess/dateien/Win64/": "FFRS/Binaries/Win64/"}, "has": "FFRS/Binaries/Win64/dwmapi.dll", "dll": "dwmapi",
+                            "put": {"FFRSAccess/dateien/Win64/": "FFRS/Binaries/Win64/"}, "has": "FFRS/Binaries/Win64/dwmapi.dll", "dll": "dwmapi", "cpp": True,
                             "keep": ("FFRS/Binaries/Win64/ue4ss/UE4SS-settings.ini", "FFRS/Binaries/Win64/ue4ss/Mods/mods.txt"),
                             "write": {"FFRS/Binaries/Win64/ue4ss/Mods/FFRSAccess/enabled.txt": ""}},
     "ff7-access": {"title": "Final Fantasy VII", "app": "3837340", "folder": "FINAL FANTASY VII Steam Edition", "gigabytes": 6,
@@ -69,7 +71,7 @@ GAMES = {
     # The edition of 2013. Its mod speaks only through Windows' own voice.
     "ff8-access": {"title": "Final Fantasy VIII", "app": "39150", "folder": "FINAL FANTASY VIII", "gigabytes": 6,
                    "exe": "FF8_Launcher.exe", "start": "FF8_EN.exe",
-                   "mod": "ampage87/FFVIII-Accessibility-Mod", "zip": r"^dinput8\.dll$", "has": "dinput8.dll", "dll": "dinput8",
+                   "mod": "ampage87/FFVIII-Accessibility-Mod", "zip": r"^dinput8\.dll$", "has": "dinput8.dll", "dll": "dinput8", "cpp": True,
                    # A folder where the mod wants to write its NVDA library. With it, Linda would say half of the texts twice.
                    "voice": "ff8a11y/nvdaControllerClient.dll",
                    "needs": {"title": "Final Fantasy VIII's graphics", "mod": "julianxhokaxhiu/FFNx", "zip": r"^FFNx-Steam-.*\.zip$",
@@ -281,8 +283,11 @@ def with_mod(game, folder, command):
 def run(name, command):
     """Steam starts the game with this. A problem with the mod must not keep the game from starting."""
     game = GAMES[name]
-    if "dll" in game:  # the mod's, not Wine's own
-        os.environ["WINEDLLOVERRIDES"] = ";".join(filter(None, (os.environ.get("WINEDLLOVERRIDES"), f"{game['dll']}=n,b")))
+    # The mod's library, not Wine's own. For Visual C++ it is Wine's own: Microsoft's from before 2024, which games install,
+    # crashes when a newer program locks a mutex.
+    libraries = (os.environ.get("WINEDLLOVERRIDES"), "dll" in game and f"{game['dll']}=n,b", "cpp" in game and "msvcp140,msvcp140_1,msvcp140_2=b")
+    if any(libraries):
+        os.environ["WINEDLLOVERRIDES"] = ";".join(filter(None, libraries))
     if found := steam_game.manifest(game["app"]):
         folder = found[0] / "common" / game["folder"]
         try:

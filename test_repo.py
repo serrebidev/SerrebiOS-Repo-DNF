@@ -393,6 +393,18 @@ class GameAccess(unittest.TestCase):
             games.remove("ki-access")
             self.assertEqual(sorted(path.name for path in folder.rglob("*") if path.is_file()), ["game.exe", "kiaccess.ini"])
 
+    def test_libraries_of_the_mod_and_of_proton(self):
+        games = self.games
+        for name, before, after in (("kakarot-access", None, "msvcp140,msvcp140_1,msvcp140_2=b"), ("ki-access", None, "dinput8=n,b"),
+                                    ("ff12-access", "x=n", "x=n;dinput8=n,b;msvcp140,msvcp140_1,msvcp140_2=b"), ("csd1-access", None, None)):
+            with self.subTest(name), mock.patch.dict("os.environ"), mock.patch.object(games.steam_game, "manifest", lambda _: None), \
+                    mock.patch.object(games.os, "execvp"):
+                games.os.environ.pop("WINEDLLOVERRIDES", None)
+                if before:
+                    games.os.environ["WINEDLLOVERRIDES"] = before
+                games.run(name, ["game"])
+                self.assertEqual(games.os.environ.get("WINEDLLOVERRIDES"), after)
+
     def test_cook_serve_delicious_is_patched_again_after_an_update_of_the_game(self):
         games, runs = self.games, []
         game = games.GAMES["csd1-access"]
