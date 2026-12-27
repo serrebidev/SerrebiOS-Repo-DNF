@@ -1,3 +1,4 @@
 .etags.json
 __pycache__/
 linda-parts/
+rclone-gdrive-client.conf
