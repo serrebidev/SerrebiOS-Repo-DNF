@@ -609,6 +609,8 @@ def github():
             version = ".".join(re.findall(r"[0-9]+", tag))
         if repo == "AccessiWeather":  # nightly tags carry only a date
             version = re.search(r"[0-9]{8}", tag).group(0)
+        if repo == "Freight-Fate" and tag.startswith("alpha-"):  # testing tags carry only a timestamp
+            version = re.search(r"[0-9]+", tag).group(0)
         archive = Path("/github") / f"{owner}-{filename}"
         release_file(f"{owner}/{repo}", tag, filename, archive, digest.removeprefix("sha256:"))
         root.mkdir()
