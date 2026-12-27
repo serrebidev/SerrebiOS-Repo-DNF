@@ -95,6 +95,7 @@
 /usr/lib/systemd/user/serrebios-linda-speech-sync.service
 /usr/lib/systemd/user/serrebios-programs-update.service
 /usr/lib/systemd/user/serrebios-programs-update.timer
+/usr/lib/systemd/user/wireplumber.service.d/50-serrebios-mic.conf
 /usr/local/bin/archlinux
 /usr/local/bin/audiogame-manager
 /usr/local/bin/debian
@@ -126,6 +127,7 @@
 /usr/local/bin/serrebios-key-announce
 /usr/local/bin/serrebios-launcher
 /usr/local/bin/serrebios-linda-speech-sync
+/usr/local/bin/serrebios-mic-paths
 /usr/local/bin/serrebios-notepad
 /usr/local/bin/serrebios-panel-keys
 /usr/local/bin/serrebios-programs-update
