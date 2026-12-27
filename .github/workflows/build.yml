@@ -97,8 +97,16 @@ jobs:
         id: teamtalk
         continue-on-error: true
         run: python3 teamtalk.py "$WORK/github"
+      - name: Stage the rclone client file
+        env:
+          RCLONE_CLIENT_CONF: ${{ secrets.SERREBI_RCLONE_CLIENT_CONF }}
+        run: |
+          if [ -n "$RCLONE_CLIENT_CONF" ]; then
+            printf '%s' "$RCLONE_CLIENT_CONF" > "$WORK/github/rclone-gdrive-client.conf"
+          fi
       - name: Build
         env:
+          SERREBI_RCLONE_CLIENT_CONF: /github/rclone-gdrive-client.conf
           GH_TOKEN: ${{ github.token }}
         run: |
           timeout 600 docker build --progress=plain -t serrebi-dnf:45 . || docker build --progress=plain -t serrebi-dnf:45 .

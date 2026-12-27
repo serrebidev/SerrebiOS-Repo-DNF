@@ -831,9 +831,20 @@ def helpers():
     dest.parent.mkdir(parents=True)
     shutil.copyfile("rclone-gdrive-setup.sh", dest)
     dest.chmod(0o755)
+    # The client file is not in git. It comes from the private path
+    # SERREBI_RCLONE_CLIENT_CONF names, or from a copy kept beside the
+    # checkout, and the package is never built without it.
+    client_conf = Path(os.environ.get("SERREBI_RCLONE_CLIENT_CONF",
+                                      "/root/serrebi-private/rclone-gdrive-client.conf"))
+    if not client_conf.exists():
+        client_conf = Path("rclone-gdrive-client.conf")
+    if not client_conf.exists():
+        raise FileNotFoundError(
+            "No rclone client file: set SERREBI_RCLONE_CLIENT_CONF or place "
+            "rclone-gdrive-client.conf beside the checkout.")
     share = root / "usr/share/serrebi-rclone-gdrive"
     share.mkdir(parents=True)
-    shutil.copyfile("rclone-gdrive-client.conf", share / "client.conf")
+    shutil.copyfile(client_conf, share / "client.conf")
     unit = root / "usr/lib/systemd/user/serrebi-rclone-gdrive.service"
     unit.parent.mkdir(parents=True)
     shutil.copyfile("serrebi-rclone-gdrive.service", unit)
