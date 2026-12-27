@@ -2143,11 +2143,17 @@ def forza(fetch, wrapper, pins):
     bundle, = (name for name in assets if name.endswith(".tar.zst"))
     (share / "downloads").write_text(f"{archive['sha256']}  {archive['filename']}\n{assets[bundle]}  {bundle}\n")
     (share / "release-url").write_text(f"https://github.com/volcmen/forza-motorsport-linux/releases/download/{one['tag_name']}\n")
+    speech = root / "usr/libexec/serrebios-forza"
+    speech.mkdir(parents=True)
+    for source, name, flags in (("forza-launch.c", "forza-launch.exe", ["-municode"]),
+                                ("forza-speech.c", "forza-speech.dll", ["-shared", "-lruntimeobject"])):
+        subprocess.run(["x86_64-w64-mingw32-gcc", "-O2", "-Wall", "-s", "-static-libgcc", "-Wl,--no-insert-timestamp",
+                        "-o", str(speech / name), str(Path(__file__).parent / source), *flags], check=True)
     steam_game("forza-motorsport", "forza-motorsport.sh", "Forza Motorsport", "Install and play Forza Motorsport from Steam")
     package("serrebios-forza-motorsport", version, "Forza Motorsport setup - Plays the Steam game Forza Motorsport, app 2440510",
-            f"serrebios-steam-access {STEAM_FILES} udisks2 unzip zenity xdg-utils libnotify python3 git curl jq tar zstd file findutils procps-ng util-linux xdg-user-dirs systemd gtk3 gtk4 libadwaita SDL3 webkit2gtk4.1 "
+            f"getlinda-linda serrebios-steam-access {STEAM_FILES} udisks2 unzip zenity xdg-utils libnotify python3 git curl jq tar zstd file findutils procps-ng util-linux xdg-user-dirs systemd gtk3 gtk4 libadwaita SDL3 webkit2gtk4.1 "
             "openssl3-libs dbus-libs (gnome-keyring or kf6-kwallet)",
-            "/usr/share/forza-motorsport-linux\n/usr/bin/forza-motorsport\n/usr/share/applications/forza-motorsport.desktop")
+            "/usr/libexec/serrebios-forza\n/usr/share/forza-motorsport-linux\n/usr/bin/forza-motorsport\n/usr/share/applications/forza-motorsport.desktop")
     shutil.rmtree(work)
 
 

@@ -104,8 +104,34 @@ except (BootstrapError, OSError, ValueError, KeyError, TypeError) as error:
 END
 }
 
+# Steam's container hides /usr. Keep the Windows files outside the verified
+# setup tree so RPM updates also reach existing installations.
+speech() {
+	local i game linda client source=/usr/libexec/serrebios-forza dest=$data/speech file
+	[[ ${FORZA_LINDA:-1} != 0 ]] || return 0
+	for i in "${!command[@]}"; do
+		game=${command[i]}
+		case ${game,,} in
+		/*/forza_steamworks_release_final.exe|/*/forza_gaming.desktop.x64_release_final.exe) ;;
+		*) continue ;;
+		esac
+		linda=$(command -v linda) && linda=$(readlink -f "$linda") || return 1
+		client=${linda%/bin/linda}/lib/linda/wine/bin/nvdaControllerClient64.dll
+		[[ -s $client ]] || return 1
+		mkdir -p "$dest" || return 1
+		for file in "$source/forza-launch.exe" "$source/forza-speech.dll" "$client"; do
+			install -m700 "$file" "$dest/.${file##*/}.$$" &&
+				mv -fT "$dest/.${file##*/}.$$" "$dest/${file##*/}" || return 1
+		done
+		# Proton translates only the first executable's path.
+		command=("${command[@]:0:i}" "$dest/forza-launch.exe" "Z:${game//\//\\}" "${command[@]:i+1}")
+		return 0
+	done
+}
+
 run() {
 	local line launcher
+	local -a command=("$@")
 	[[ $# -gt 0 ]] || die "Steam starts the game with this. Open Forza Motorsport instead."
 	same_folders
 	# Until the setup is finished, the only start that makes sense is the setup's own, which lets Steam make its Windows folder.
@@ -116,6 +142,8 @@ run() {
 		}
 	else
 		line=$("$tools/scripts/print-steam-options") || die "The setup of Forza Motorsport is damaged."
+		speech || say "Linda speech files unavailable. Starting Forza without the adapter." >&2
+		set -- "${command[@]}"
 		launcher='"$@"'
 		eval "set -- env ${line/\%command%/$launcher}"
 	fi

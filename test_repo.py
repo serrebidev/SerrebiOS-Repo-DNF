@@ -589,6 +589,52 @@ class BrowserGames(unittest.TestCase):
 
 
 class SteamSettings(unittest.TestCase):
+    def test_forza_linda_launch(self):
+        script = Path("forza-motorsport.sh").read_text()
+        script = script[script.index("speech() {"):script.index("phase() {")]
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            client = home / "lib/linda/wine/bin/nvdaControllerClient64.dll"
+            client.parent.mkdir(parents=True)
+            client.write_bytes(b"Linda")
+            (home / "bin").mkdir()
+            (home / "bin/linda").touch(mode=0o755)
+            (home / "scripts").mkdir()
+            options = home / "scripts/print-steam-options"
+            options.write_text("#!/bin/sh\necho 'WINEDLLOVERRIDES=xgameruntime=b /usr/bin/printf \"%s\\\\0\" %command%'\n")
+            options.chmod(0o755)
+            for name in ("forza-launch.exe", "forza-speech.dll"):
+                (home / name).write_bytes(b"version one")
+            script = script.replace("/usr/libexec/serrebios-forza", tmp)
+            script += """
+same_folders() { :; }
+phase() { echo READY_TO_ATTEMPT; }
+say() { :; }
+data="$HOME/data folder"
+tools=$HOME
+run "$@"
+"""
+            def launch(command, enabled="1"):
+                env = dict(os.environ, HOME=tmp, PATH=tmp + "/bin:" + os.environ["PATH"], FORZA_LINDA=enabled)
+                result = subprocess.check_output(["bash", "-eu", "-c", script, "--", *command], env=env)
+                return result.decode().split("\0")[:-1]
+
+            original = ["Proton FM/proton", "waitforexitandrun", "/Steam Games/Forza_Steamworks_Release_Final.exe",
+                        "one two", "", "$HOME"]
+            dest = home / "data folder/speech"
+            self.assertEqual(launch(original, "0"), original)
+            self.assertEqual(launch(["proton", "/setup.exe"]), ["proton", "/setup.exe"])
+            self.assertFalse(dest.exists())
+            expected = original[:2] + [str(dest / "forza-launch.exe"),
+                                       r"Z:\Steam Games\Forza_Steamworks_Release_Final.exe"] + original[3:]
+            self.assertEqual(launch(original), expected)
+            self.assertEqual((dest / client.name).read_bytes(), b"Linda")
+            (home / "forza-speech.dll").write_bytes(b"updated")
+            self.assertEqual(launch(original), expected)
+            self.assertEqual((dest / "forza-speech.dll").read_bytes(), b"updated")
+            client.unlink()
+            self.assertEqual(launch(original), original)
+
     def test_defaults_let_games_speak(self):
         import steam_game as steam
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(steam, "STEAM", Path(folder)), \
