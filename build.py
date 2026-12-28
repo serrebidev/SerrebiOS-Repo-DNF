@@ -286,6 +286,13 @@ fi
         (root / path[1:]).parent.mkdir(parents=True, exist_ok=True)
         (root / path[1:]).write_text(f"[{section}]\nCPUWeight={weight}\nIOWeight={weight}\n")
         files.append(path)
+    # Memory kept for Linda counts only as far as every level above her keeps as much.
+    for unit, section in (("system/user.slice", "Slice"), ("system/user-.slice", "Slice"),
+                          ("system/user@.service", "Service"), ("user/session.slice", "Slice")):
+        path = f"/usr/lib/systemd/{unit}.d/50-serrebios-memory.conf"
+        (root / path[1:]).parent.mkdir(parents=True, exist_ok=True)
+        (root / path[1:]).write_text(f"[{section}]\nMemoryMin=536870912\n")
+        files.append(path)
     (root / launcher[1:]).write_text("""#!/bin/sh
 # Fall back to direct startup if the user manager cannot create the scope.
 # Once Linda starts, leave recovery to the session guard.
