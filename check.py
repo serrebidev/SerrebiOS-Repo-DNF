@@ -99,9 +99,9 @@ def main(output):
             if verdict.startswith("ALREADY"):  # no worse than what users have, so do not hold it back
                 continue
             broken.append(name)
-    # Only now: the checks above install packages that need each other. Evolution's and the panel's only work as one set.
-    sets = ("evolution", "mate-panel")
-    held = tuple(one for one in sets if any(name.startswith(one) for name in broken))
+    # Only now: the checks above install packages that need each other. These only work as one set.
+    sets = (("evolution",), ("mate-panel",), ("gnome-online-accounts", "serrebios-gvfs-google"))
+    held = tuple(one for names in sets if any(name.startswith(names) for name in broken) for one in names)
     for rpm in rpms:
         name = rpm.name.rsplit("-", 2)[0]
         if name in broken or name.startswith(held):

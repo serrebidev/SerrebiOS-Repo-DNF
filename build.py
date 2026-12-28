@@ -384,7 +384,9 @@ exit 0
     package("serrebios-desktop", "1", "SerrebiOS desktop tools and cloud integration",
             "util-linux-core systemd-udev python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign getlinda-linda serrebi-rclone-gdrive serrebi-web-search serrebi-teamtalk serrebi-reloq-c serrebios-steam-access serrebios-umu-launcher serrebios-ocrdesktop serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv serrebios-headsetcontrol python3-numpy pipewire-utils pulseaudio-utils intel-media-driver power-profiles-daemon microcode_ctl serrebi-caster >= 0.6.0 serrebi-scrcpy uxplay android-tools nodejs-npm uv curl tar\n"
             # Not Requires: an older system gets this voice's repository from this very update.
-            "Recommends: rhvoice-voice-slt",
+            "Recommends: rhvoice-voice-slt\n"
+            # Not Requires: a day its check fails must not hold back the desktop.
+            "Recommends: serrebios-gvfs-google",
             "\n".join(files), scriptlets)
 
 

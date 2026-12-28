@@ -216,10 +216,10 @@ class Check(unittest.TestCase):
         cached = {"glibc": True, "espeak": False, "python": True, "linda": False}
         self.assertEqual(linda.split(references, cached), (["espeak", "linda"], ["glibc", "python"]))
 
-    def test_evolution_and_the_panel_are_held_back_as_sets(self):
-        names = ["evolution", "evolution-data-server", "evolution-ews", "mason-fastgh", "mate-panel", "mate-panel-libs"]
+    def test_packages_that_need_each_other_are_held_back_as_sets(self):
+        names = ["evolution", "evolution-data-server", "evolution-ews", "gnome-online-accounts-libs", "mason-fastgh", "mate-panel", "mate-panel-libs", "serrebios-gvfs-google"]
         with tempfile.TemporaryDirectory() as folder, contextlib.chdir(folder), contextlib.redirect_stdout(io.StringIO()), \
-                mock.patch.object(check, "check", lambda rpm: (n := rpm.name.rsplit("-", 2)[0], rpm, "BROKEN x" if n in ("evolution-ews", "mate-panel-libs") else "OK")):
+                mock.patch.object(check, "check", lambda rpm: (n := rpm.name.rsplit("-", 2)[0], rpm, "BROKEN x" if n in ("evolution-ews", "mate-panel-libs", "serrebios-gvfs-google") else "OK")):
             Path("out/x86_64").mkdir(parents=True)
             for name in names:
                 Path(f"out/x86_64/{name}-2-20270101.1.fc45.x86_64.rpm").touch()

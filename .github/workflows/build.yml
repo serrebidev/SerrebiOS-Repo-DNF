@@ -136,6 +136,13 @@ jobs:
             fi
             echo "panel finished after $SECONDS seconds"
           } &
+          {
+            if ! bash googledrive.sh "$WORK/out" >"$WORK/build-googledrive.log" 2>&1; then
+              tail -n 60 "$WORK/build-googledrive.log"
+              echo "googledrive: BROKEN the build stopped" >>"$WORK/out/failed"
+            fi
+            echo "googledrive finished after $SECONDS seconds"
+          } &
           wait
           docker run --rm -v "$PWD:/repo:ro" -v "$WORK/out:/output" serrebi-dnf:45 python3 /repo/changed.py /output
       - name: Install, upgrade and start the changed packages on a clean Fedora
