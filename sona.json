@@ -16,8 +16,8 @@
   ],
   "postroom": [
     "sona-linux/postroom",
-    "29e825257a3396a3a61bb272986c51f1ec9ce5ed",
-    "20261224"
+    "43e5b3088f58f35c9db7ff38996c24821a58377a",
+    "20261228"
   ],
   "alt-f4-closer": [
     "sona-linux/alt-f4-closer",
@@ -71,8 +71,8 @@
   ],
   "sona-virtual-machines": [
     "sona-linux/sona-virtual-machines",
-    "5908b5d751b499d6ce85689eb7a0a4469f699b9c",
-    "20261227"
+    "d925bb1146f40bc41115b833c44f01485f9b2d28",
+    "20261228"
   ],
   "sonobus": [
     "sona-linux/sonobus",
