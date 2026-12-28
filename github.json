@@ -185,9 +185,9 @@
     "sha256:5acd3cc02ef7a5c99c6476e70cfe94c46cb33a4441014920ccec7b2a7af51dec"
   ],
   "matalvernaz/genericmud": [
-    "v0.33.0",
+    "v0.34.0",
     "genericMud-linux.tar.gz",
-    "sha256:e12ffaf8fa2e5ecb512f6d9f513b7b2c443c60cb07afc2606d54f94c36c22209"
+    "sha256:cea8d0ccb69fa7e147f575d97baeac60efc1e59378bcd1d7f93892aa463feb1d"
   ],
   "matalvernaz/ficary": [
     "v2.28.1",
