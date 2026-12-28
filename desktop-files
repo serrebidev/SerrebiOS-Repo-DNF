@@ -98,8 +98,8 @@
 /usr/lib/systemd/user/serrebios-distrobox-update.timer
 /usr/lib/systemd/user/serrebios-equalizer.service
 /usr/lib/systemd/user/serrebios-linda-speech-sync.path
-/usr/lib/systemd/user/serrebios-notification-history.service
 /usr/lib/systemd/user/serrebios-linda-speech-sync.service
+/usr/lib/systemd/user/serrebios-notification-history.service
 /usr/lib/systemd/user/serrebios-programs-update.service
 /usr/lib/systemd/user/serrebios-programs-update.timer
 /usr/lib/systemd/user/wireplumber.service.d/50-serrebios-mic.conf
@@ -124,8 +124,6 @@
 /usr/local/bin/serrebios-distrobox-update
 /usr/local/bin/serrebios-dns
 /usr/local/bin/serrebios-drivers
-/usr/local/bin/serrebios-notification-history
-/usr/local/bin/serrebios-update-notified
 /usr/local/bin/serrebios-enable-arch
 /usr/local/bin/serrebios-equalizer
 /usr/local/bin/serrebios-first-use
@@ -138,6 +136,7 @@
 /usr/local/bin/serrebios-linda-speech-sync
 /usr/local/bin/serrebios-mic-paths
 /usr/local/bin/serrebios-notepad
+/usr/local/bin/serrebios-notification-history
 /usr/local/bin/serrebios-panel-keys
 /usr/local/bin/serrebios-programs-update
 /usr/local/bin/serrebios-rclone
@@ -148,6 +147,7 @@
 /usr/local/bin/serrebios-timezone
 /usr/local/bin/serrebios-tool
 /usr/local/bin/serrebios-torbrowser-setup
+/usr/local/bin/serrebios-update-notified
 /usr/local/bin/serrebios-update-schedule
 /usr/local/bin/serrebios-wifi
 /usr/local/bin/serrebios-wine-init
