@@ -46,13 +46,28 @@ elif ! error=$(rclone lsd gdrive: --retries 1 2>&1 >/dev/null); then
     if [[ $remote == *"client_id = "[!$'\n']* && ! $error =~ _client ]]; then client=(); fi
 fi
 if [ ${#action[@]} -gt 0 ]; then
+    # A sign-in that still waits in another window holds the port the browser answers to.
+    pkill -u "$UID" -f '^rclone config (create|update) gdrive ' || true
     # It prints the new sign-in, which belongs in no log.
     rclone config "${action[@]}" "${client[@]}" scope drive >/dev/null
 fi
-if mountpoint -q "$HOME/GoogleDrive"; then
-    echo "Google Drive is already at $HOME/GoogleDrive."
-    exit
+unit=serrebi-rclone-gdrive.service
+if ! systemctl --user --quiet is-active $unit; then
+    if mountpoint -q "$HOME/GoogleDrive"; then
+        echo "Google Drive is already at $HOME/GoogleDrive."
+        exit
+    fi
+    if [ -n "$(ls -A "$HOME/GoogleDrive")" ]; then
+        echo "The folder GoogleDrive in your home folder already has files in it. Move them somewhere else, then try again." >&2
+        exit 1
+    fi
 fi
 systemctl --user daemon-reload
-systemctl --user enable --now serrebi-rclone-gdrive.service
+systemctl --user enable $unit
+# A running mount keeps the old sign-in.
+if [ ${#action[@]} -gt 0 ]; then verb=restart; else verb=start; fi
+if ! systemctl --user $verb $unit; then
+    journalctl --user --unit $unit --identifier rclone --lines 1 --output cat >&2
+    exit 1
+fi
 echo "Google Drive is mounted at $HOME/GoogleDrive, files on demand."

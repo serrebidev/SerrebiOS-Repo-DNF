@@ -899,21 +899,25 @@ atomic_write_private_json = lambda fd, name, value: open(f"/proc/self/fd/{fd}/{n
 
 
 class GoogleDriveSetupTest(unittest.TestCase):
-    def run_setup(self, show, error="", own=""):
+    def run_setup(self, show, error="", own="", inactive="3", leftover=False):
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
             (folder / "client.conf").write_text("client_id = id\nclient_secret = secret\n")
             (folder / "show").write_text(show)
             (folder / "error").write_text(error)
+            (folder / "home/GoogleDrive").mkdir(parents=True)
+            if leftover:
+                (folder / "home/GoogleDrive/letter.txt").touch()
             stubs = {"rclone": 'echo "rclone $*" >>"$T/log"\ncase "$1 $2" in\n"config show") cat "$T/show" ;;\n'
                                'lsd*) cat "$T/error" >&2; [ ! -s "$T/error" ] ;;\n*) echo TOKEN ;;\nesac\n',
-                     "systemctl": 'echo "systemctl $*" >>"$T/log"\n', "mountpoint": "exit 1\n"}
+                     "systemctl": 'echo "systemctl $*" >>"$T/log"\n[ "$3" != is-active ] || exit "$INACTIVE"\n',
+                     "mountpoint": "exit 1\n", "pkill": "exit 1\n"}
             for name, text in stubs.items():
                 (folder / name).write_text("#!/bin/sh\n" + text)
                 (folder / name).chmod(0o755)
             script = Path("rclone-gdrive-setup.sh").read_text().replace("/usr/share/serrebi-rclone-gdrive", str(folder))
             run = subprocess.run(["bash", "-c", script, "setup", *(["--own"] if own else [])], input=own, capture_output=True, text=True,
-                                 env={"PATH": f"{folder}:/usr/bin", "HOME": str(folder), "T": str(folder)})
+                                 env={"PATH": f"{folder}:/usr/bin", "HOME": str(folder / "home"), "T": str(folder), "INACTIVE": inactive})
             self.assertNotIn("TOKEN", run.stdout + run.stderr)
             return run.returncode, (folder / "log").read_text()
 
@@ -921,7 +925,7 @@ class GoogleDriveSetupTest(unittest.TestCase):
         code, log = self.run_setup("# couldn't find type of fs\n")
         self.assertEqual(code, 0)
         self.assertIn("config create gdrive drive client_id id", log)
-        self.assertIn("enable --now", log)
+        self.assertIn("--user restart serrebi", log)
         # A closed browser leaves a remote without a sign-in.
         code, log = self.run_setup("type = drive\n", "empty token found")
         self.assertEqual(code, 0)
@@ -929,6 +933,15 @@ class GoogleDriveSetupTest(unittest.TestCase):
         code, log = self.run_setup("type = drive\ntoken = x\n")
         self.assertEqual(code, 0)
         self.assertNotIn("client_id", log)
+
+    def test_running_mount_and_leftover_files(self):
+        # Signed out while the folder is open: the mount needs a restart to see the new sign-in.
+        code, log = self.run_setup("type = drive\ntoken = x\n", "invalid_grant", inactive="0", leftover=True)
+        self.assertEqual(code, 0)
+        self.assertIn("--user restart serrebi", log)
+        code, log = self.run_setup("type = drive\ntoken = x\n", leftover=True)
+        self.assertEqual(code, 1)
+        self.assertNotIn("enable", log)
 
     def test_own_client(self):
         _, log = self.run_setup("type = drive\nclient_id = id\ntoken = x\n", own="mine\nhush\n")
