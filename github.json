@@ -30,9 +30,9 @@
     "sha256:7c1e7b578dbc029b1fb11fd46ebdb9abb33183854f638d0381b2870347680d0b"
   ],
   "BlindRSS": [
-    "v2.12.0",
-    "BlindRSS-linux-v2.12.0.tar.gz",
-    "sha256:a47ba2d51dd82b68252382a5715151150a0457a41c27d3b41774b13c12b41821"
+    "v2.12.1",
+    "BlindRSS-linux-v2.12.1.tar.gz",
+    "sha256:44f715b3917bff980831ef252297d5c46f34344d5b77b2799fa51c6e02da05ca"
   ],
   "orca-remote": [
     "v0.10.2",
@@ -145,9 +145,9 @@
     "sha256:255627d15efcd0e37e7942ff89c17219c86ba3708fc34978e1e61d059f2378ea"
   ],
   "orinks-games/Freight-Fate@testing": [
-    "alpha-20261228053824",
-    "FreightFate-alpha-20261228053824-linux-x64.tar.gz",
-    "sha256:424a5156b324d2ccd117646ae1c4afcf76f3180b950c28a3137a39ae533b1bd2"
+    "alpha-20261228170708",
+    "FreightFate-alpha-20261228170708-linux-x64.tar.gz",
+    "sha256:726b2ce33414a031e5525ad1e7e18973970e00b945da38c84403fe280985940c"
   ],
   "orinks-games/wickets@testing": [
     "v1.10.2",
@@ -155,9 +155,9 @@
     "sha256:cab76de92b0cf9c0041c2d383d72eb68a1f92c27d593398b074f3900a8010a88"
   ],
   "whatSnap": [
-    "linux-v0.2.47",
+    "linux-v0.2.48",
     "whatSnap-linux-x86_64.tar.gz",
-    "sha256:7a84194b48cbadbca1a945c27dbd233fb89b12c824c702305c5c3d64eb570c32"
+    "sha256:fec8dfebf7a9a5fc11a81213a56573b26ac0ed038201c25be6a48a68d1250ed0"
   ],
   "FabricMC/fabric-api": [
     "0.170.1+26.4.1",
