@@ -351,6 +351,10 @@ if command -v systemctl >/dev/null; then
             firewall-cmd --add-port="$port" >/dev/null 2>&1 || :
         done
     fi
+    if [ ! -e /var/lib/serrebios/notification-history ]; then
+        systemctl --global enable serrebios-notification-history.service &&
+        mkdir -p /var/lib/serrebios && touch /var/lib/serrebios/notification-history
+    fi
     if [ ! -e /var/lib/serrebios/programs-update ]; then
         systemctl --global enable serrebios-programs-update.timer &&
         systemctl enable --now serrebios-programs-update.timer &&
@@ -360,7 +364,7 @@ fi
 exit 0
 """
     package("serrebios-desktop", "1", "SerrebiOS desktop tools and cloud integration",
-            "util-linux-core systemd-udev python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign getlinda-linda serrebi-web-search serrebi-teamtalk serrebi-reloq-c serrebios-steam-access serrebios-umu-launcher serrebios-ocrdesktop serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv serrebios-headsetcontrol python3-numpy pipewire-utils pulseaudio-utils intel-media-driver power-profiles-daemon microcode_ctl serrebi-caster >= 0.6.0 serrebi-scrcpy uxplay android-tools nodejs-npm uv curl tar",
+            "util-linux-core systemd-udev python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign getlinda-linda serrebi-web-search serrebi-teamtalk serrebi-reloq-c serrebios-steam-access serrebios-umu-launcher serrebios-ocrdesktop serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv serrebios-headsetcontrol python3-numpy pipewire-utils pulseaudio-utils intel-media-driver power-profiles-daemon microcode_ctl rhvoice-voice-slt serrebi-caster >= 0.6.0 serrebi-scrcpy uxplay android-tools nodejs-npm uv curl tar",
             "\n".join(files), scriptlets)
 
 

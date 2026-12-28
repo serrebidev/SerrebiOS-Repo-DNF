@@ -28,6 +28,7 @@
 /etc/systemd/system/discord-install.service
 /etc/systemd/system/discord-install.timer
 /etc/systemd/system/dnf5-automatic.service.d/installed-only.conf
+/etc/systemd/system/dnf5-automatic.service.d/notify.conf
 /etc/systemd/system/dnf5-automatic.timer.d/hourly.conf
 /etc/systemd/system/driver-install.service
 /etc/systemd/system/driver-install.timer
@@ -97,6 +98,7 @@
 /usr/lib/systemd/user/serrebios-distrobox-update.timer
 /usr/lib/systemd/user/serrebios-equalizer.service
 /usr/lib/systemd/user/serrebios-linda-speech-sync.path
+/usr/lib/systemd/user/serrebios-notification-history.service
 /usr/lib/systemd/user/serrebios-linda-speech-sync.service
 /usr/lib/systemd/user/serrebios-programs-update.service
 /usr/lib/systemd/user/serrebios-programs-update.timer
@@ -122,6 +124,8 @@
 /usr/local/bin/serrebios-distrobox-update
 /usr/local/bin/serrebios-dns
 /usr/local/bin/serrebios-drivers
+/usr/local/bin/serrebios-notification-history
+/usr/local/bin/serrebios-update-notified
 /usr/local/bin/serrebios-enable-arch
 /usr/local/bin/serrebios-equalizer
 /usr/local/bin/serrebios-first-use
@@ -182,6 +186,7 @@
 /usr/local/share/applications/serrebios-equalizer.desktop
 /usr/local/share/applications/serrebios-muse-cli.desktop
 /usr/local/share/applications/serrebios-muse.desktop
+/usr/local/share/applications/serrebios-notifications.desktop
 /usr/local/share/applications/serrebios-remove-apps.desktop
 /usr/local/share/applications/serrebios-speech-voice.desktop
 /usr/local/share/applications/serrebios-steam-big-picture.desktop
