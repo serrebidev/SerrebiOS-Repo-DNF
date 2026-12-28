@@ -2,6 +2,9 @@
 FROM fedora:45
 # Leave a mirror that sends less than 300 kB/s for 15 seconds. One slow mirror held a build up for 40 minutes.
 RUN printf 'minrate=300k\ntimeout=15\n' >>/etc/dnf/dnf.conf
+# serrebios-desktop needs rhvoice-voice-slt, which only this repo carries.
+RUN curl -fsSL -o /etc/pki/rpm-gpg/RPM-GPG-KEY-axelek-rhvoice https://axelek.pl/asael/rhvoice/rhvoice.asc \
+    && printf '[axelek-rhvoice]\nname=RHVoice (axelek.pl)\nbaseurl=https://axelek.pl/asael/rhvoice/rpm/\nenabled=1\nincludepkgs=rhvoice,rhvoice-all,rhvoice-language-*,rhvoice-voice-*,librhvoice*,speech-dispatcher-rhvoice\ngpgcheck=1\nrepo_gpgcheck=1\ngpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-axelek-rhvoice\n' >/etc/yum.repos.d/axelek-rhvoice.repo
 RUN dnf5 -y install https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-45.noarch.rpm \
     https://download1.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-45.noarch.rpm \
     && dnf5 -y install xorg-x11-server-Xvfb xorg-x11-xauth dbus-daemon util-linux gtk3 mesa-dri-drivers \
