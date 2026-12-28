@@ -359,6 +359,25 @@ def remove(name):
     print(f"The mod is removed. The game stays. To play it without this setup, clear the launch options of {game['title']} in its properties in Steam.")
 
 
+def sc2_recovery(folder):
+    player = folder / "user/Soulcalibur II"
+    saves, log = player / "saves", player / "logs/game.log"
+    if not saves.is_dir() or not log.is_file() or saves.resolve() != saves:
+        return
+    with log.open("rb") as stream:
+        stream.seek(max(0, log.stat().st_size - 4096))
+        if b"save:journal-unreadable" not in stream.read():
+            return
+    print("Soulcalibur II could not open its saves. Close all copies of the game before continuing.")
+    backup = player / "saves.before-recovery"
+    if backup.exists() or backup.is_symlink():
+        print(f"Your previous saves are in {backup}. Leaving both folders alone.")
+        return
+    if input("Type YES to rename saves to saves.before-recovery and start with no progress, or press Enter to retry unchanged: ") == "YES":
+        saves.rename(backup)
+        print(f"Saved the complete folder in {backup}.", flush=True)
+
+
 def port(name, arguments):
     game = PORTS[name]
     saved = Path.home() / ".config/serrebios" / name
@@ -376,12 +395,18 @@ def port(name, arguments):
         raise Stop("The Windows port is incomplete. Extract the full Soulcalibur2Recomp folder including soulcalibur2-launcher.exe.")
     saved.parent.mkdir(parents=True, exist_ok=True)
     saved.write_text(str(folder))
-    try:
-        install(game, folder)
-    except (Stop, OSError, ValueError, LookupError, zipfile.BadZipFile) as problem:
-        if not record(folder, game["record"]).get("version") or not (folder / game["has"]).is_file():
-            raise
-        print(f"Using the installed mod. Update failed: {problem}", flush=True)
+    if name == "sc2-access":
+        sc2_recovery(folder)
+    # Keep an existing manual installation under its own updater's control.
+    manual = (name == "sc2-access" and not (folder / game["record"]).exists()
+              and (folder / game["has"]).is_file() and (folder / "SC2Access/SC2Access.dll").is_file())
+    if not manual:
+        try:
+            install(game, folder)
+        except (Stop, OSError, ValueError, LookupError, zipfile.BadZipFile) as problem:
+            if not record(folder, game["record"]).get("version") or not (folder / game["has"]).is_file():
+                raise
+            print(f"Using the installed mod. Update failed: {problem}", flush=True)
 
     os.chdir(folder)
     os.environ["GAMEID"] = "umu-" + name
@@ -402,7 +427,7 @@ def port(name, arguments):
                     raise Stop(f"Cannot find {data}.")
                 os.environ["MK9_TEST_INSTALL"] = windows(data)
     elif name in ("sc2-access", "sc3-access"):
-        options = ["--no-update"]  # This command already checked for the mod. Leave the player's port alone.
+        options = [] if manual else ["--no-update"]
         if name == "sc2-access":
             # Ask Access for its Direct3D 11 fallback on first setup, avoiding the SDL GPU probe under Proton.
             os.environ.setdefault("SC2ACCESS_FAKE_NO_GPU", "1")

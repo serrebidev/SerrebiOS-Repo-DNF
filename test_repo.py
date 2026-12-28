@@ -379,6 +379,28 @@ class GameAccess(unittest.TestCase):
         self.games = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.games)
 
+    def test_sc2_recovery(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch("builtins.input", return_value="") as ask, contextlib.redirect_stdout(io.StringIO()):
+            folder = Path(tmp).resolve()
+            player = folder / "user/Soulcalibur II"
+            (player / "logs").mkdir(parents=True)
+            (player / "saves").mkdir()
+            (player / "saves/progress").write_text("original")
+            log = player / "logs/game.log"
+            log.write_text("host-crash")
+            self.games.sc2_recovery(folder)
+            ask.assert_not_called()
+            log.write_text("recomp stop: save:journal-unreadable (the save folder couldn't be opened) exit_code=2")
+            self.games.sc2_recovery(folder)
+            self.assertTrue((player / "saves/progress").is_file())
+            ask.return_value = "YES"
+            self.games.sc2_recovery(folder)
+            self.assertFalse((player / "saves").exists())
+            (player / "saves").mkdir()
+            self.games.sc2_recovery(folder)
+            self.assertTrue((player / "saves").exists())
+            self.assertEqual((player / "saves.before-recovery/progress").read_text(), "original")
+
     def test_port_mods(self):
         games = self.games
         for name, asset, launcher in (
@@ -412,6 +434,13 @@ class GameAccess(unittest.TestCase):
                     self.assertIn("--mk9_plugins=true", start.call_args.args[1])
                 if name == "sc2-access":
                     self.assertEqual(os.environ["SC2ACCESS_FAKE_NO_GPU"], "1")
+                    (folder / launcher).touch()
+                    (folder / "SC2Access").mkdir()
+                    (folder / "SC2Access/SC2Access.dll").touch()
+                    install.reset_mock()
+                    games.port(name, [])
+                    install.assert_not_called()
+                    self.assertEqual(start.call_args.args[1], ["umu-run", str(folder / launcher)])
 
     def test_copied_mods(self):
         games, version = self.games, "1"
