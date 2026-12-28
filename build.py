@@ -2054,14 +2054,15 @@ def game_access():
     source = Path(__file__).parent / "game-access.py"
     games = runpy.run_path(str(source))["GAMES"]
     for name, game in games.items():
-        steam_game(name, source.name, game["title"], f"Install and play {game['title']} from Steam with speech")
+        comment = f"Install and play {game['title']} from Steam with speech" if "app" in game else "Add speech to your Windows PC port and play with Proton"
+        steam_game(name, source.name, game["title"], comment)
         if name != "csd1-access":
             (root / "usr/bin" / name).unlink()
             (root / "usr/bin" / name).symlink_to("csd1-access")
     steam_game("steam-melonloader", "steam-melonloader.py", "MelonLoader for Steam games", "Prepare a Unity game from Steam for its accessibility mod")
     commands = [*games, "steam-melonloader"]
-    package("serrebios-game-access", "1", "Accessible Steam games - Final Fantasy, Cook Serve Delicious, Killer Instinct, Kakarot, Soulcalibur VI and Hogwarts Legacy with speech, and MelonLoader",
-            f"python3 procps-ng libnotify serrebios-steam-access serrebios-prism-bridge {STEAM_FILES}",
+    package("serrebios-game-access", "1", "Accessible games - MK9, Budokai 1 and 3 HD, Soulcalibur II and III, Final Fantasy, Cook Serve Delicious, Killer Instinct, Kakarot, Soulcalibur VI and Hogwarts Legacy with speech, and MelonLoader",
+            f"python3 procps-ng libnotify serrebios-steam-access serrebios-umu-launcher serrebios-prism-bridge {STEAM_FILES}",
             "\n".join(f"/usr/bin/{name}\n/usr/share/applications/{name}.desktop" for name in commands))
 
 

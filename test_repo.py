@@ -379,6 +379,40 @@ class GameAccess(unittest.TestCase):
         self.games = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.games)
 
+    def test_port_mods(self):
+        games = self.games
+        for name, asset, launcher in (
+            ("mk9-access", "MK9Access-1.0.30.zip", "mk9.exe"),
+            ("budokai1-access", "Budokai1Access.zip", "Play Budokai 1 Access.exe"),
+            ("budokai3-access", "Budokai3Access.zip", "Play Budokai 3 Access.exe"),
+            ("sc2-access", "SoulcaliburIIAccess.zip", "Play Soulcalibur Access.exe"),
+            ("sc3-access", "SoulCalibur3Access-0.9.17.zip", "Play SC3 Access.exe"),
+        ):
+            game = games.PORTS[name]
+            self.assertRegex(asset, game["zip"])
+            self.assertNotRegex("Budokai3Access-with-port.zip", game["zip"])
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp, mock.patch.object(Path, "home", return_value=Path(tmp)), \
+                    mock.patch.dict(os.environ), mock.patch("os.chdir"), mock.patch("os.execvp") as start, mock.patch.object(games, "install") as install:
+                folder = Path(tmp).resolve() / "My Game"
+                folder.mkdir()
+                with self.assertRaises(games.Stop):
+                    games.port(name, [str(folder)])
+                install.assert_not_called()
+                (folder / game["exe"]).touch()
+                if name == "sc2-access":
+                    with self.assertRaises(games.Stop):
+                        games.port(name, [str(folder)])
+                    (folder / "soulcalibur2-launcher.exe").touch()
+                (folder / "game_root.nxpack").touch()
+                games.port(name, [str(folder)])
+                games.port(name, [])
+                self.assertEqual(start.call_args.args[1][:2], ["umu-run", str(folder / launcher)])
+                self.assertEqual(os.environ["GAMEID"], "umu-" + name)
+                if name == "mk9-access":
+                    self.assertIn("--mk9_plugins=true", start.call_args.args[1])
+                if name == "sc2-access":
+                    self.assertEqual(os.environ["SC2ACCESS_FAKE_NO_GPU"], "1")
+
     def test_copied_mods(self):
         games, version = self.games, "1"
 

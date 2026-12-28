@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Play games from Steam with their accessibility mods: each game in GAMES has a command of its own, a link to this file.
+"""Play Steam games and standalone PC ports with their accessibility mods: each game in GAMES has a command of its own, a link to this file.
 
 Without arguments it does everything that is still missing, and starts the game: Steam's settings for the game, its
 download and the mod. Steam starts the game with: COMMAND run %command%. That also updates the mod.
@@ -82,6 +82,24 @@ for number, (roman, app) in enumerate((("", "1173770"), (" II", "1173780"), (" I
     GAMES[f"ff{number}-access"] = {"title": f"Final Fantasy{roman or ' I'} Pixel Remaster", "app": app, "folder": f"FINAL FANTASY{roman} PR", "gigabytes": 2,
                                    "mod": "bladestorm360/FFPRCore-Screen-Reader", "zip": r"Core\.Screen\.Reader.*\.zip$", "put": {"*/": ""},
                                    "has": "hid.dll", "dll": "hid"}
+# Only the mod archives. The players supply the Windows ports and their own game data.
+PORTS = {
+    "mk9-access": {"title": "Mortal Kombat 9 (Lauta)", "exe": "mk9.exe", "mod": "BlindChallengerX/MK9Access",
+                   "zip": r"^MK9Access-[\d.]+\.zip$", "has": "plugins/mk9access.dll"},
+    "sc2-access": {"title": "Soulcalibur II Recomp", "exe": "soulcalibur2.exe", "mod": "BlindChallengerX/SoulcaliburIIAccess",
+                   "zip": r"^SoulcaliburIIAccess\.zip$", "has": "Play Soulcalibur Access.exe"},
+    "sc3-access": {"title": "Soulcalibur III Recomp", "exe": "SC3 Launcher.exe", "mod": "Bartholomue/Soul-Calibur-3-Access",
+                   "zip": r"^SoulCalibur3Access-[\d.]+\.zip$", "has": "Play SC3 Access.exe", "put": {"SoulCalibur3Access/": ""}},
+}
+for number in (1, 3):
+    PORTS[f"budokai{number}-access"] = {
+        "title": f"Dragon Ball Z Budokai {number} HD", "exe": f"dbz{number}.exe", "mod": "BlindChallengerX/BudokaiAccess",
+        "zip": rf"^Budokai{number}Access\.zip$", "has": f"Play Budokai {number} Access.exe",
+    }
+for name, game in PORTS.items():
+    game["record"] = f"serrebios-{name}.json"
+GAMES.update(PORTS)
+
 DOTNET = "https://builds.dotnet.microsoft.com/dotnet/release-metadata/9.0/releases.json"
 RECORD = "serrebios-mod.json"  # in the game's folder: the mod's version and files
 ORIGINAL = ".serrebios-original"  # the game's own file that a mod replaces
@@ -341,10 +359,64 @@ def remove(name):
     print(f"The mod is removed. The game stays. To play it without this setup, clear the launch options of {game['title']} in its properties in Steam.")
 
 
+def port(name, arguments):
+    game = PORTS[name]
+    saved = Path.home() / ".config/serrebios" / name
+    folder = Path(saved.read_text()) if saved.is_file() else Path.home() / "Games" / name
+    if arguments or not (folder / game["exe"]).is_file():
+        path = arguments[0] if arguments else input(f"Enter the folder of {game['title']} containing {game['exe']}: ")
+        if not path.strip():
+            raise Stop("No game folder selected.")
+        folder = Path(path.strip().strip('"')).expanduser().resolve()
+        if folder.is_file() and folder.name == game["exe"]:
+            folder = folder.parent
+    if not (folder / game["exe"]).is_file():
+        raise Stop(f"Could not find {game['exe']} in {folder}. Supply the Windows PC port first.")
+    if name == "sc2-access" and not (folder / "soulcalibur2-launcher.exe").is_file():
+        raise Stop("The Windows port is incomplete. Extract the full Soulcalibur2Recomp folder including soulcalibur2-launcher.exe.")
+    saved.parent.mkdir(parents=True, exist_ok=True)
+    saved.write_text(str(folder))
+    try:
+        install(game, folder)
+    except (Stop, OSError, ValueError, LookupError, zipfile.BadZipFile) as problem:
+        if not record(folder, game["record"]).get("version") or not (folder / game["has"]).is_file():
+            raise
+        print(f"Using the installed mod. Update failed: {problem}", flush=True)
+
+    os.chdir(folder)
+    os.environ["GAMEID"] = "umu-" + name
+    launcher, options = game["has"], []
+    if name == "mk9-access":
+        # The upstream .cmd needs PowerShell. Pass its plugin and save options directly to Lauta.
+        launcher = game["exe"]
+        os.environ["SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS"] = "1"
+        options = ["--mk9_plugins=true", "--user_data_root=" + windows(folder / "saves")]
+        if not (folder / "mk9.toml").exists():
+            (folder / "mk9.toml").write_text('user_language = "1"\nmk9_online_language = "en"\nmk9_first_run_done = true\n')
+        if not any((folder / sub / "default.xex").is_file() or (folder / sub).with_suffix(".nxpack").is_file()
+                   for sub in ("game_root", "assets/game_root")) and "game_data_root" not in (folder / "mk9.toml").read_text():
+            path = input("Enter your Xbox 360 disc image or extracted game folder, or press Enter for the port's setup: ").strip().strip('"')
+            if path:
+                data = Path(path).expanduser().resolve()
+                if not data.exists():
+                    raise Stop(f"Cannot find {data}.")
+                os.environ["MK9_TEST_INSTALL"] = windows(data)
+    elif name in ("sc2-access", "sc3-access"):
+        options = ["--no-update"]  # This command already checked for the mod. Leave the player's port alone.
+        if name == "sc2-access":
+            # Ask Access for its Direct3D 11 fallback on first setup, avoiding the SDL GPU probe under Proton.
+            os.environ.setdefault("SC2ACCESS_FAKE_NO_GPU", "1")
+    os.execvp("umu-run", ["umu-run", str(folder / launcher), *options])
+
+
 def main():
     name, arguments = Path(sys.argv[0]).name, sys.argv[1:]
     if name not in GAMES:
         raise Stop("Start this as one of: " + ", ".join(GAMES))
+    if name in PORTS:
+        if len(arguments) > 1 or os.getuid() == 0:
+            raise Stop(f"Run as yourself: {name} [game folder]")
+        return port(name, arguments)
     if arguments[:1] == ["run"] and len(arguments) > 1:
         run(name, arguments[1:])
     if arguments not in ([], ["setup"], ["remove"]):
