@@ -21,7 +21,6 @@
 /etc/speech-dispatcher/clients/openevv.conf
 /etc/speech-dispatcher/clients/reloq.conf
 /etc/sysctl.d/99-serrebios-zram.conf
-/etc/systemd/zram-generator.conf
 /etc/systemd/system/bitwarden-install.service
 /etc/systemd/system/bitwarden-install.timer
 /etc/systemd/system/brltty.service.d/serrebios.conf
@@ -58,6 +57,7 @@
 /etc/systemd/system/user@.service.d/serrebios-greeter-speech.conf
 /etc/systemd/system/zoom-update.service
 /etc/systemd/system/zoom-update.timer
+/etc/systemd/zram-generator.conf
 /etc/udev/rules.d/61-serrebios-broadcom-wifi.rules
 /etc/udev/rules.d/70-serrebios-kraken.rules
 /etc/udev/rules.d/91-serrebios-cpu-power.rules
