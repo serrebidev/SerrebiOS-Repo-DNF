@@ -351,6 +351,10 @@ if command -v systemctl >/dev/null; then
             firewall-cmd --add-port="$port" >/dev/null 2>&1 || :
         done
     fi
+    if [ ! -e /var/lib/serrebios/speechd-socket ]; then
+        systemctl --global enable speech-dispatcher.socket &&
+        mkdir -p /var/lib/serrebios && touch /var/lib/serrebios/speechd-socket
+    fi
     if [ ! -e /var/lib/serrebios/notification-history ]; then
         systemctl --global enable serrebios-notification-history.service &&
         mkdir -p /var/lib/serrebios && touch /var/lib/serrebios/notification-history
