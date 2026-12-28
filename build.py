@@ -2369,8 +2369,6 @@ RestartSec=2min
 RestartSteps=5
 RestartMaxDelaySec=4h
 ExecStart=/usr/libexec/serrebios-linda-install
-Nice=19
-IOSchedulingClass=idle
 """)
     command = root / "usr/bin/linda"
     command.parent.mkdir()
