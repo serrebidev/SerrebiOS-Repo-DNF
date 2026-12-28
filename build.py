@@ -1928,9 +1928,9 @@ def buskarr(fetch, wrapper, pins):
     share = python_app(work, "buskarr", "buskarr", "compose.example.yaml", "README.md", "LICENSE")
     # Fedora has Node.js but not Deno, and yt-dlp takes either.
     providers = share / "buskarr/providers.py"
-    text, deno = providers.read_text(), 'DENO = "deno:" + os.environ.get("DENO_PATH", "/usr/local/bin/deno")'
+    text, deno = providers.read_text(), 'JS_RUNTIME = os.environ.get("YTDLP_JS_RUNTIME") or "deno:" + os.environ.get("DENO_PATH", "/usr/local/bin/deno")'
     assert text.count(deno) == 1
-    providers.write_text(text.replace(deno, 'DENO = "node:/usr/bin/node"'))
+    providers.write_text(text.replace(deno, 'JS_RUNTIME = "node:/usr/bin/node"'))
     command = root / "usr/bin/buskarr"
     command.parent.mkdir(parents=True)
     command.write_text("""#!/bin/sh
