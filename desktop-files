@@ -76,10 +76,12 @@
 /etc/xdg/mimeapps.list
 /etc/yum.repos.d/axelek-rhvoice.repo
 /etc/yum.repos.d/brave-browser.repo
+/etc/yum.repos.d/docker-ce.repo
 /etc/yum.repos.d/fedora-updates-main.repo
 /etc/yum.repos.d/goodix-fingerprint.repo
 /etc/yum.repos.d/google-chrome.repo
 /etc/yum.repos.d/keyd.repo
+/etc/yum.repos.d/microsoft-edge.repo
 /etc/yum.repos.d/mozilla.repo
 /etc/yum.repos.d/negativo17-drivers.repo
 /etc/yum.repos.d/openrazer.repo
