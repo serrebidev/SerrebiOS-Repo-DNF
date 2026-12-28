@@ -6,6 +6,11 @@ linda=$(readlink -f "$(command -v linda)" 2>/dev/null)
 info=${XDG_RUNTIME_DIR:-/run/user/$UID}/linda/wine-bridge.json
 pid=$(grep -oE '"pid": *[0-9]+' "$info" 2>/dev/null | grep -oE '[0-9]+')
 shims=${linda%/bin/linda}/lib/linda/wine/bin
+# A user wrapper can start Linda without having the Wine libraries beside it.
+if [[ ! -d $shims && -x /usr/bin/linda ]]; then
+	packaged=$(readlink -f /usr/bin/linda)
+	shims=${packaged%/bin/linda}/lib/linda/wine/bin
+fi
 if [[ -z $linda || -z $pid || ! -d $shims ]] || ! kill -0 "$pid" 2>/dev/null; then
 	pid=
 fi
