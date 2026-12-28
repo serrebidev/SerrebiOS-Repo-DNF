@@ -46,7 +46,7 @@ APPS = {
 FILES = {"sona-tools": ("sona-tools/sona-sound", "dictate-worker.py", "LICENSE")}
 # Our open pull requests: the fork's branch is built while it holds upstream's newest commit and more. Once upstream
 # merges it, or moves on without it, upstream's own commits are built again.
-AHEAD = {"sona-telegram": ("serrebidev", "concise-speech")}
+AHEAD = {"sona-telegram": ("serrebidev", "fix/slow-window-switch")}
 pins_path = Path(__file__).with_name("sona.json")
 pins = json.loads(pins_path.read_text()) if pins_path.exists() else {}
 changed = []
