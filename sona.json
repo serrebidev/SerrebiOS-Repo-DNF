@@ -56,8 +56,8 @@
   ],
   "sona-magnifier": [
     "sona-linux/sona-magnifier",
-    "8d8ee9312e602a2583aacc734ad951604060aadd",
-    "20261225"
+    "73990d764dee04a094a47c92f1d4256d2b85a4f9",
+    "20261228"
   ],
   "sona-sonobus": [
     "sona-linux/sonobus-window",
@@ -101,7 +101,7 @@
   ],
   "sona-telegram": [
     "serrebidev/sona-telegram",
-    "e44ab97c4462ff768e39d8cf920351dbc8ebb7fe",
+    "7d65054d8597056477356aa7206954bfd1c47953",
     "20261228"
   ],
   "sound-packs": [
