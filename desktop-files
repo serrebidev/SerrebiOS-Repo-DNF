@@ -14,6 +14,7 @@
 /etc/pipewire/pipewire-pulse.conf.d/50-serrebios-speech.conf
 /etc/pki/rpm-gpg/RPM-GPG-KEY-SerrebiOS
 /etc/pki/rpm-gpg/RPM-GPG-KEY-axelek-rhvoice
+/etc/pki/rpm-gpg/RPM-GPG-KEY-docker-ce
 /etc/pki/rpm-gpg/RPM-GPG-KEY-mozilla-release
 /etc/polkit-1/rules.d/50-mount-internal-drives.rules
 /etc/skel/.config/autostart/orca-autostart.desktop
@@ -28,6 +29,7 @@
 /etc/systemd/system/discord-install.timer
 /etc/systemd/system/dnf5-automatic.service.d/installed-only.conf
 /etc/systemd/system/dnf5-automatic.service.d/notify.conf
+/etc/systemd/system/dnf5-automatic.service.d/trust-docker.conf
 /etc/systemd/system/dnf5-automatic.timer.d/hourly.conf
 /etc/systemd/system/driver-install.service
 /etc/systemd/system/driver-install.timer
@@ -42,6 +44,7 @@
 /etc/systemd/system/serrebi-apps-update.service
 /etc/systemd/system/serrebi-apps-update.timer
 /etc/systemd/system/serrebios-broadcom-wifi@.service
+/etc/systemd/system/serrebios-cpu-power.service
 /etc/systemd/system/serrebios-greeter-speech.service
 /etc/systemd/system/serrebios-install-speech.path
 /etc/systemd/system/serrebios-install-speech.service
@@ -170,6 +173,7 @@
 /usr/local/share/applications/fastroute.desktop
 /usr/local/share/applications/fenrir.desktop
 /usr/local/share/applications/google-chrome.desktop
+/usr/local/share/applications/googledrive.desktop
 /usr/local/share/applications/icloud.desktop
 /usr/local/share/applications/linux-game-manager.desktop
 /usr/local/share/applications/minecraft-launcher.desktop
