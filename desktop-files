@@ -20,6 +20,8 @@
 /etc/skel/.config/linda/nvda.ini
 /etc/speech-dispatcher/clients/openevv.conf
 /etc/speech-dispatcher/clients/reloq.conf
+/etc/sysctl.d/99-serrebios-zram.conf
+/etc/systemd/zram-generator.conf
 /etc/systemd/system/bitwarden-install.service
 /etc/systemd/system/bitwarden-install.timer
 /etc/systemd/system/brltty.service.d/serrebios.conf

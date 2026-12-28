@@ -298,7 +298,8 @@ systemd-run --user --scope --quiet --slice=session.slice -p CPUWeight=800 \
         path = f"/usr/local/bin/{command}"
         (root / path.lstrip("/")).symlink_to(program)
         files.append(path)
-    files = ["%config(noreplace) " + path if path.startswith(("/etc/dconf/", "/etc/keyd/", "/etc/yum.repos.d/"))
+    files = ["%config(noreplace) " + path if path.startswith(("/etc/dconf/", "/etc/keyd/", "/etc/yum.repos.d/",
+                                                              "/etc/sysctl.d/", "/etc/systemd/zram-generator.conf"))
              else path for path in files]
     # The in-place system tweaks kiwi/config-hook.sh makes at image build, so a
     # dnf upgrade delivers them too and nobody needs a new image for them.
@@ -323,6 +324,9 @@ if [ -f /etc/nix/nix.conf ]; then
     fi
 fi
 command -v dconf >/dev/null && dconf update || true
+# The zram settings in this file apply now. Its size and algorithm change at the next start,
+# and a file the user edited is kept, so this reads back what is really there.
+[ -f /etc/sysctl.d/99-serrebios-zram.conf ] && sysctl -q -p /etc/sysctl.d/99-serrebios-zram.conf || true
 %posttrans
 if command -v systemctl >/dev/null; then
     systemctl daemon-reload >/dev/null 2>&1 || :
