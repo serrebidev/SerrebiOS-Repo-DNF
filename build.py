@@ -283,7 +283,10 @@ fi
     (root / launcher[1:]).write_text("""#!/bin/sh
 # Fall back to direct startup if the user manager cannot create the scope.
 # Once Linda starts, leave recovery to the session guard.
-systemd-run --user --scope --quiet --slice=session.slice -p CPUWeight=800 \
+# The weights only order work that competes, and MemoryMin only keeps Linda's own
+# pages resident. A build beside her keeps every cycle and byte nobody else wants.
+systemd-run --user --scope --quiet --slice=session.slice -p CPUWeight=800 -p IOWeight=1000 \
+    -p MemoryMin=536870912 -p OOMScoreAdjust=-500 \
     /bin/sh -c '/usr/local/bin/linda; exit 0' || exec /usr/local/bin/linda
 """)
     (root / launcher[1:]).chmod(0o755)
