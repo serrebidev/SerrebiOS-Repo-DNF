@@ -61,8 +61,11 @@ def target(number):
     user = person(number)
     if user and os.path.exists(socket := f"/run/user/{user}/pulse/native"):
         return socket
-    with open("/proc/asound/pcm") as file:
-        return card(file.read())
+    try:
+        with open("/proc/asound/pcm") as file:
+            return card(file.read())
+    except FileNotFoundError:  # no sound card yet
+        return "default"
 
 
 def start(output):

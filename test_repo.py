@@ -898,5 +898,53 @@ atomic_write_private_json = lambda fd, name, value: open(f"/proc/self/fd/{fd}/{n
         self.assertEqual(card(""), "default")
 
 
+class GoogleDriveSetupTest(unittest.TestCase):
+    def run_setup(self, show, error="", own=""):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            (folder / "client.conf").write_text("client_id = id\nclient_secret = secret\n")
+            (folder / "show").write_text(show)
+            (folder / "error").write_text(error)
+            stubs = {"rclone": 'echo "rclone $*" >>"$T/log"\ncase "$1 $2" in\n"config show") cat "$T/show" ;;\n'
+                               'lsd*) cat "$T/error" >&2; [ ! -s "$T/error" ] ;;\n*) echo TOKEN ;;\nesac\n',
+                     "systemctl": 'echo "systemctl $*" >>"$T/log"\n', "mountpoint": "exit 1\n"}
+            for name, text in stubs.items():
+                (folder / name).write_text("#!/bin/sh\n" + text)
+                (folder / name).chmod(0o755)
+            script = Path("rclone-gdrive-setup.sh").read_text().replace("/usr/share/serrebi-rclone-gdrive", str(folder))
+            run = subprocess.run(["bash", "-c", script, "setup", *(["--own"] if own else [])], input=own, capture_output=True, text=True,
+                                 env={"PATH": f"{folder}:/usr/bin", "HOME": str(folder), "T": str(folder)})
+            self.assertNotIn("TOKEN", run.stdout + run.stderr)
+            return run.returncode, (folder / "log").read_text()
+
+    def test_signs_in_only_when_needed(self):
+        code, log = self.run_setup("# couldn't find type of fs\n")
+        self.assertEqual(code, 0)
+        self.assertIn("config create gdrive drive client_id id", log)
+        self.assertIn("enable --now", log)
+        # A closed browser leaves a remote without a sign-in.
+        code, log = self.run_setup("type = drive\n", "empty token found")
+        self.assertEqual(code, 0)
+        self.assertIn("config update gdrive client_id id", log)
+        code, log = self.run_setup("type = drive\ntoken = x\n")
+        self.assertEqual(code, 0)
+        self.assertNotIn("client_id", log)
+
+    def test_own_client(self):
+        _, log = self.run_setup("type = drive\nclient_id = id\ntoken = x\n", own="mine\nhush\n")
+        self.assertIn("config update gdrive client_id mine client_secret hush", log)
+        _, log = self.run_setup("type = drive\nclient_id = mine\ntoken = x\n", "invalid_grant")
+        self.assertIn("config update gdrive scope drive", log)
+        _, log = self.run_setup("type = drive\nclient_id = \ntoken = x\n", "invalid_grant")
+        self.assertIn("config update gdrive client_id id", log)
+
+    def test_other_errors_change_nothing(self):
+        for show, error in (("type = drive\n", "no such host"), ("type = dropbox\n", "")):
+            code, log = self.run_setup(show, error)
+            self.assertEqual(code, 1)
+            self.assertNotIn("client_id", log)
+            self.assertNotIn("systemctl", log)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -4,9 +4,13 @@ Wants=network-online.target
 After=network-online.target
 
 [Service]
-Type=simple
-ExecStart=/usr/bin/rclone mount gdrive: %h/GoogleDrive --vfs-cache-mode off
+Type=notify
+ExecStartPre=/usr/bin/mkdir -p %h/GoogleDrive
+# Many programs cannot save without the write cache. Google documents have no file to download, so they are links
+# that open in the browser.
+ExecStart=/usr/bin/rclone mount gdrive: %h/GoogleDrive --vfs-cache-mode writes --vfs-write-back 0s --drive-export-formats link.html
 ExecStop=/usr/bin/fusermount3 -uz %h/GoogleDrive
+SuccessExitStatus=143
 Restart=on-failure
 RestartSec=10
 

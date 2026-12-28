@@ -340,6 +340,7 @@ command -v dconf >/dev/null && dconf update || true
 if command -v systemctl >/dev/null; then
     systemctl daemon-reload >/dev/null 2>&1 || :
     systemctl try-restart dnf5-automatic.timer >/dev/null 2>&1 || :
+    systemctl start --no-block serrebios-cpu-power.service >/dev/null 2>&1 || :
     systemctl enable serrebios-greeter-speech.service >/dev/null 2>&1 || :
     systemctl disable serrebi-apps-update.timer >/dev/null 2>&1 || :
     systemctl disable source-app-update@sona-tools.timer source-app-update@postroom.timer source-app-update@sona-media-center.timer source-app-update@sona-mud.timer >/dev/null 2>&1 || :
@@ -374,7 +375,9 @@ fi
 exit 0
 """
     package("serrebios-desktop", "1", "SerrebiOS desktop tools and cloud integration",
-            "util-linux-core systemd-udev python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign getlinda-linda serrebi-web-search serrebi-teamtalk serrebi-reloq-c serrebios-steam-access serrebios-umu-launcher serrebios-ocrdesktop serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv serrebios-headsetcontrol python3-numpy pipewire-utils pulseaudio-utils intel-media-driver power-profiles-daemon microcode_ctl rhvoice-voice-slt serrebi-caster >= 0.6.0 serrebi-scrcpy uxplay android-tools nodejs-npm uv curl tar",
+            "util-linux-core systemd-udev python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign getlinda-linda serrebi-rclone-gdrive serrebi-web-search serrebi-teamtalk serrebi-reloq-c serrebios-steam-access serrebios-umu-launcher serrebios-ocrdesktop serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv serrebios-headsetcontrol python3-numpy pipewire-utils pulseaudio-utils intel-media-driver power-profiles-daemon microcode_ctl serrebi-caster >= 0.6.0 serrebi-scrcpy uxplay android-tools nodejs-npm uv curl tar\n"
+            # Not Requires: an older system gets this voice's repository from this very update.
+            "Recommends: rhvoice-voice-slt",
             "\n".join(files), scriptlets)
 
 
