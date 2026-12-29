@@ -145,9 +145,9 @@
     "sha256:255627d15efcd0e37e7942ff89c17219c86ba3708fc34978e1e61d059f2378ea"
   ],
   "orinks-games/Freight-Fate@testing": [
-    "alpha-20261229054753",
-    "FreightFate-alpha-20261229054753-linux-x64.tar.gz",
-    "sha256:23b6dd9544d140b263dd0b3274b92ffa85302010e15062c391b6e5206bb702fe"
+    "2.0-tester-20261229",
+    "FreightFate-2.0-tester-20261229-linux-x64.tar.gz",
+    "sha256:180f3de2d682b0bb5e0728bcb9f1e526de07ac023d4917012ec5afc0d30762da"
   ],
   "orinks-games/wickets@testing": [
     "v1.10.3",
