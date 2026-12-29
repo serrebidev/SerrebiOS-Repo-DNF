@@ -190,9 +190,9 @@
     "sha256:cea8d0ccb69fa7e147f575d97baeac60efc1e59378bcd1d7f93892aa463feb1d"
   ],
   "matalvernaz/ficary": [
-    "v2.28.1",
+    "v2.28.2",
     "ficary-linux-x86_64.tar.gz",
-    "sha256:0313a2cb4c9810236bc72b47cfe177f4f04c4976351c8950d165fa6cdb7ccfc7"
+    "sha256:d2ca401ed4b265d5a030ba5eb7471a13e955dffa017f46f455e59aac5b19403e"
   ],
   "matalvernaz/claude-web": [
     "v0.7.1",
