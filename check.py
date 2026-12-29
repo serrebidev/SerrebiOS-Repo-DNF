@@ -66,8 +66,8 @@ files=$(rpm -ql "$name" | grep -v '^/opt/' | sort | comm -23 - /tmp/old.files | 
 [ -z "${owners:-}" ] || { echo "BROKEN contains files that belong to Fedora packages: $owners"; exit; }
 now=$(start)
 if [ -z "$now" ]; then echo OK
-elif [ -z "$old" ] || [ "$old" = "not installed" ]; then echo "BROKEN $now"
-else echo "ALREADY $now"
+elif [ "$old" = "$now" ]; then echo "ALREADY $now"
+else echo "BROKEN $now"
 fi
 """
 
@@ -79,8 +79,10 @@ def check(rpm):
                "serrebi-check:45", "bash", "-c", INSIDE, "check", name, new]
     try:
         run = subprocess.run(command, capture_output=True, text=True, timeout=1500)
-        lines = run.stdout.strip().splitlines()
-        return name, rpm, " ".join(lines)[:900] or f"BROKEN the check itself failed: {run.stderr[-500:]}"
+        verdict = run.stdout.strip()
+        if run.returncode or not (verdict == "OK" or verdict.startswith(("ALREADY ", "BROKEN "))):
+            return name, rpm, f"BROKEN check exited {run.returncode}: {verdict[:300]} {run.stderr[-500:]}"
+        return name, rpm, " ".join(verdict.splitlines())[:900]
     except subprocess.TimeoutExpired:
         return name, rpm, "BROKEN the check took longer than 25 minutes"
 
@@ -100,7 +102,7 @@ def main(output):
                 continue
             broken.append(name)
     # Only now: the checks above install packages that need each other. These only work as one set.
-    sets = (("evolution",), ("mate-panel",), ("gnome-online-accounts", "serrebios-gvfs-google"))
+    sets = (("evolution",), ("mate-panel", "libwnck3", "mate-media"), ("gnome-online-accounts", "serrebios-gvfs-google"))
     held = tuple(one for names in sets if any(name.startswith(names) for name in broken) for one in names)
     for rpm in rpms:
         name = rpm.name.rsplit("-", 2)[0]

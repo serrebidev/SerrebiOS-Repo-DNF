@@ -10,6 +10,9 @@ from pathlib import Path
 
 # Everything a user would notice, without the release number, build time and signature.
 QUERY = ("%{SUMMARY}\n[%{REQUIRENEVRS}\n][%{PROVIDENAME}\n]"
+         "[Recommends: %{RECOMMENDNEVRS}\n][Suggests: %{SUGGESTNEVRS}\n]"
+         "[Supplements: %{SUPPLEMENTNEVRS}\n][Enhances: %{ENHANCENEVRS}\n]"
+         "[Conflicts: %{CONFLICTNEVRS}\n][Obsoletes: %{OBSOLETENEVRS}\n]"
          "[%{FILENAMES} %{FILEMODES:octal} %{FILELINKTOS} %{FILEDIGESTS}\n]")
 output = Path(sys.argv[1])
 PANEL = ("mate-panel", "mate-panel-libs", "libwnck3", "mate-media")

@@ -211,13 +211,21 @@ class Added(unittest.TestCase):
 
 
 class Check(unittest.TestCase):
+    def test_incomplete_check_cannot_report_success(self):
+        for code, text in [(1, "OK"), (0, "starting"), (125, "ALREADY failed")]:
+            with self.subTest(code=code, text=text), mock.patch.object(subprocess, "run",
+                    return_value=subprocess.CompletedProcess([], code, text, "interrupted")):
+                verdict = check.check(Path("app-1-2.fc45.x86_64.rpm"))[2]
+                self.assertTrue(verdict.startswith("BROKEN"), verdict)
+
+
     def test_linda_packages_only_what_the_nix_cache_does_not_have(self):
         references = {"glibc": [], "espeak": ["glibc"], "python": ["glibc"], "linda": ["espeak", "python"]}
         cached = {"glibc": True, "espeak": False, "python": True, "linda": False}
         self.assertEqual(linda.split(references, cached), (["espeak", "linda"], ["glibc", "python"]))
 
     def test_packages_that_need_each_other_are_held_back_as_sets(self):
-        names = ["evolution", "evolution-data-server", "evolution-ews", "gnome-online-accounts-libs", "mason-fastgh", "mate-panel", "mate-panel-libs", "serrebios-gvfs-google"]
+        names = ["evolution", "evolution-data-server", "evolution-ews", "gnome-online-accounts-libs", "mason-fastgh", "mate-panel", "mate-panel-libs", "mate-media", "libwnck3", "serrebios-gvfs-google"]
         with tempfile.TemporaryDirectory() as folder, contextlib.chdir(folder), contextlib.redirect_stdout(io.StringIO()), \
                 mock.patch.object(check, "check", lambda rpm: (n := rpm.name.rsplit("-", 2)[0], rpm, "BROKEN x" if n in ("evolution-ews", "mate-panel-libs", "serrebios-gvfs-google") else "OK")):
             Path("out/x86_64").mkdir(parents=True)
@@ -231,6 +239,26 @@ class Check(unittest.TestCase):
 
 
 class Changed(unittest.TestCase):
+    def test_recommendations_alone_can_trigger_a_desktop_update(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch("sys.argv", ["changed.py", folder]), \
+                contextlib.redirect_stdout(io.StringIO()):
+            output = Path(folder)
+            (output / "x86_64").mkdir()
+            script = shutil.copyfile("changed.py", output / "changed.py")
+            rpm = output / "x86_64/serrebios-desktop-1-2.fc45.x86_64.rpm"
+            for recommends, changed in [(b"voice", True), (b"voice", False), (b"voice drive", True)]:
+                def query(command, text=False):
+                    if text:
+                        return "serrebios-desktop 1"
+                    return recommends if "RECOMMENDNEVRS" in command[-2] else b"same"
+
+                rpm.touch()
+                with mock.patch.object(subprocess, "check_output", query):
+                    runpy.run_path(str(script))
+                self.assertEqual(rpm.exists(), changed)
+                rpm.unlink(missing_ok=True)
+
+
     def test_an_app_that_was_not_built_again_stays_published(self):
         def rpm(command, text=False):
             return "new 2" if text else b"contents"
