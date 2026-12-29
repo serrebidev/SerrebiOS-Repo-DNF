@@ -145,9 +145,9 @@
     "sha256:255627d15efcd0e37e7942ff89c17219c86ba3708fc34978e1e61d059f2378ea"
   ],
   "orinks-games/Freight-Fate@testing": [
-    "alpha-20261228170708",
-    "FreightFate-alpha-20261228170708-linux-x64.tar.gz",
-    "sha256:726b2ce33414a031e5525ad1e7e18973970e00b945da38c84403fe280985940c"
+    "alpha-20261229054753",
+    "FreightFate-alpha-20261229054753-linux-x64.tar.gz",
+    "sha256:23b6dd9544d140b263dd0b3274b92ffa85302010e15062c391b6e5206bb702fe"
   ],
   "orinks-games/wickets@testing": [
     "v1.10.3",
@@ -220,8 +220,8 @@
     "sha256:70997b717873236879c997141d52d30f767aad8f5c0bdb230559262a7c675593"
   ],
   "Jackett/Jackett": [
-    "v0.25.307",
+    "v0.25.350",
     "Jackett.Binaries.LinuxAMDx64.tar.gz",
-    "sha256:d0e286d5bc9d6abc5c6bf5cea0f23eb404deab48a704a4f82068692256d69b9c"
+    "sha256:90f3a4f0eb9e48541421e213319719f3285fb8561d3fc4cf1f0be3c7819ded67"
   ]
 }
