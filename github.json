@@ -97,7 +97,7 @@
   "trypsynth/paperback": [
     "latest",
     "paperback-x64.tar.gz",
-    "sha256:e2dd408e9a7a89df86982af22f178b1bfaf3596f134fd5411e43934ebdd99336"
+    "sha256:c92080e4c776eca073900990ec9c45fb2dd6bae33a5a6ab8b52a57bbb333b382"
   ],
   "trypsynth/podfeed": [
     "v0.3.0",
@@ -147,7 +147,7 @@
   "orinks-games/Freight-Fate@testing": [
     "2.0-tester-20261229",
     "FreightFate-2.0-tester-20261229-linux-x64.tar.gz",
-    "sha256:180f3de2d682b0bb5e0728bcb9f1e526de07ac023d4917012ec5afc0d30762da"
+    "sha256:81b7d4f4c0b298a3d262490f247d59c34e75e185186322c0bb163edd375d69dd"
   ],
   "orinks-games/wickets@testing": [
     "v1.10.3",
