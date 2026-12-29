@@ -155,9 +155,9 @@
     "sha256:394250de6154a1dfe88c8354440ad5330e56d7f51a7211fd2386e9a016c13bb1"
   ],
   "whatSnap": [
-    "linux-v0.2.49",
+    "linux-v0.2.50",
     "whatSnap-linux-x86_64.tar.gz",
-    "sha256:7bbed139c3977af679036e5a4b1e9e9fdf1d7e746051ee110121cc2ce4b40fc1"
+    "sha256:0858db056a7f78092e42646a6f58df93d3121ba0132efc6035926cd294c8917f"
   ],
   "FabricMC/fabric-api": [
     "0.170.1+26.4.1",
