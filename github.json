@@ -87,7 +87,7 @@
   "trypsynth/codestats": [
     "nightly",
     "cs-x86_64-unknown-linux-gnu",
-    "sha256:d91062cfec43e612e7a786460801dbd6e6231ea45eb89d4199916546cd0cc6cd"
+    "sha256:ab2c2762bced2077969cdad4be11cfaf24a9573291cc9025a17a369a86dac4da"
   ],
   "trypsynth/gitkeep": [
     "v0.5.2",
