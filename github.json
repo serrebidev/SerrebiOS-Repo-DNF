@@ -135,9 +135,9 @@
     "sha256:26e6227516f8e9c9d1035c66ef0e20a89f549b606d93c9f13ea5a4a2afdf1db0"
   ],
   "orinks-games/wickets": [
-    "v1.10.2",
-    "wickets-1.10.2-linux-x64.tar.gz",
-    "sha256:cab76de92b0cf9c0041c2d383d72eb68a1f92c27d593398b074f3900a8010a88"
+    "v1.10.3",
+    "wickets-1.10.3-linux-x64.tar.gz",
+    "sha256:394250de6154a1dfe88c8354440ad5330e56d7f51a7211fd2386e9a016c13bb1"
   ],
   "orinks/saltwake@testing": [
     "v0.3.0-beta.1",
@@ -150,9 +150,9 @@
     "sha256:726b2ce33414a031e5525ad1e7e18973970e00b945da38c84403fe280985940c"
   ],
   "orinks-games/wickets@testing": [
-    "v1.10.2",
-    "wickets-1.10.2-linux-x64.tar.gz",
-    "sha256:cab76de92b0cf9c0041c2d383d72eb68a1f92c27d593398b074f3900a8010a88"
+    "v1.10.3",
+    "wickets-1.10.3-linux-x64.tar.gz",
+    "sha256:394250de6154a1dfe88c8354440ad5330e56d7f51a7211fd2386e9a016c13bb1"
   ],
   "whatSnap": [
     "linux-v0.2.49",
