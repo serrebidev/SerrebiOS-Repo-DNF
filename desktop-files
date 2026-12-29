@@ -6,6 +6,7 @@
 /etc/dnf/repos.override.d/50-serrebios-sources.repo
 /etc/environment.d/90-accessibility.conf
 /etc/fenrirscreenreader/settings/settings.toml
+/etc/gamemode.ini
 /etc/keyd/serrebios.conf
 /etc/ld.so.conf.d/fauxdacious.conf
 /etc/modprobe.d/broadcom-wl-blacklist.conf
@@ -74,6 +75,7 @@
 /etc/xdg/autostart/serrebios-panel-keys.desktop
 /etc/xdg/autostart/serrebios-session-guard.desktop
 /etc/xdg/autostart/serrebios-tailscale.desktop
+/etc/xdg/autostart/serrebios-wine-clipboard.desktop
 /etc/xdg/autostart/sona-bt-pair.desktop
 /etc/xdg/mate-mimeapps.list
 /etc/xdg/mimeapps.list
@@ -155,6 +157,7 @@
 /usr/local/bin/serrebios-update-notified
 /usr/local/bin/serrebios-update-schedule
 /usr/local/bin/serrebios-wifi
+/usr/local/bin/serrebios-wine-clipboard
 /usr/local/bin/serrebios-wine-init
 /usr/local/bin/source-app-update
 /usr/local/bin/teamtalk
