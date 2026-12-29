@@ -326,7 +326,7 @@ if [ -f /etc/speech-dispatcher/speechd.conf ]; then
     grep -Eq '^[[:space:]]*DefaultModule[[:space:]]' /etc/speech-dispatcher/speechd.conf || echo 'DefaultModule reloq' >>/etc/speech-dispatcher/speechd.conf || true
     grep -Eq '^[[:space:]]*DefaultRate[[:space:]]' /etc/speech-dispatcher/speechd.conf || echo 'DefaultRate 22' >>/etc/speech-dispatcher/speechd.conf || true
 fi
-if [ -f /etc/brltty.conf ] && ! grep -q 'Auth=keyfile:/etc/brlapi.key' /etc/brltty.conf; then
+if [ -f /etc/brltty.conf ] && ! grep -Eiq '^[[:space:]]*api-parameters[[:space:]]+([^#]*,)?[[:space:]]*auth[[:space:]]*=' /etc/brltty.conf; then
     echo 'api-parameters Auth=keyfile:/etc/brlapi.key+user:1000+user:lightdm+polkit' >>/etc/brltty.conf || true
 fi
 if [ -f /usr/share/selinux/packages/serrebios-brltty.cil ] && command -v semodule >/dev/null; then

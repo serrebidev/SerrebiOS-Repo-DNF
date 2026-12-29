@@ -211,6 +211,23 @@ class Added(unittest.TestCase):
 
 
 class Check(unittest.TestCase):
+    def test_braille_auth_ignores_examples_and_preserves_local_settings(self):
+        source = Path("build.py").read_text()
+        start = source.index("if [ -f /etc/brltty.conf ]")
+        script = source[start:source.index("\nfi", start) + 3].replace("/etc/brltty.conf", "brltty.conf")
+        with tempfile.TemporaryDirectory() as folder:
+            conf = Path(folder) / "brltty.conf"
+            example = "#api-parameters Auth=keyfile:/etc/brlapi.key\n"
+            conf.write_text(example)
+            for _ in range(2):
+                subprocess.run(["sh", "-ec", script], cwd=folder, check=True)
+            self.assertEqual(conf.read_text(), example + "api-parameters Auth=keyfile:/etc/brlapi.key+user:1000+user:lightdm+polkit\n")
+            for value in ("  api-parameters Auth=group:braille", "api-parameters Host=:0,auth=polkit"):
+                conf.write_text(value + "\n")
+                subprocess.run(["sh", "-ec", script], cwd=folder, check=True)
+                self.assertEqual(conf.read_text(), value + "\n")
+
+
     def test_incomplete_check_cannot_report_success(self):
         for code, text in [(1, "OK"), (0, "starting"), (125, "ALREADY failed")]:
             with self.subTest(code=code, text=text), mock.patch.object(subprocess, "run",
