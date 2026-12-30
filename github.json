@@ -50,9 +50,9 @@
     "sha256:676ad629aa2d5827c223e6624d3623d020e5b83a5b21b641b43133beaae86f2c"
   ],
   "facebook-cli": [
-    "v0.1.5-blindfb.135",
+    "v0.1.5-blindfb.136",
     "fb-x86_64-linux.tar.gz",
-    "sha256:02316b067d58769d2fbedd4d101abebcbbae92c99e30c284311065b8c7f1dbe7"
+    "sha256:6184db27eb80e8d189487a6f4787f020184f49f9e8d0075bb5db613a640fb4ab"
   ],
   "FastSM": [
     "latest",
@@ -110,9 +110,9 @@
     "sha256:0736abc2fa6cff23165f7bc8d64161582594018d02365ff664d5f33ea859ed8e"
   ],
   "orinks/AccessiWeather": [
-    "nightly-20261222",
-    "AccessiWeather-nightly-20261222-linux.tar.gz",
-    "sha256:6cb2d37a7d2bff391594b1f2fdaaff1c70182fed2497bc59c636865f7e4c3c81"
+    "nightly-20261230",
+    "AccessiWeather-nightly-20261230-linux.tar.gz",
+    "sha256:cbacb81869cc3cdfe0c9c324a25dee8ddbb4f93b8f11f45dca9329ee90ec8840"
   ],
   "orinks/saltwake": [
     "v0.2.2",
