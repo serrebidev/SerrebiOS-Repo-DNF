@@ -77,7 +77,7 @@
   "masonasons/FastPlay": [
     "latest",
     "FastPlay-linux-x64.tar.gz",
-    "sha256:88ab7c4b3d54d7ffae55ffdad98e273262f289679d72969ce5f93c4ec6d8a097"
+    "sha256:1ddb2ec6cb3f10a85128a881581338e0e0c737dc64aeb31f6087733d4389a03b"
   ],
   "masonasons/phonon-linux": [
     "latest",
@@ -145,9 +145,9 @@
     "sha256:255627d15efcd0e37e7942ff89c17219c86ba3708fc34978e1e61d059f2378ea"
   ],
   "orinks-games/Freight-Fate@testing": [
-    "2.0-tester-20261229",
-    "FreightFate-2.0-tester-20261229-linux-x64.tar.gz",
-    "sha256:79e7570435ad8a5f13294fc0bce19541af591d6b4f6ded293355d67a14b2198a"
+    "2.0-tester-20261230",
+    "FreightFate-2.0-tester-20261230-linux-x64.tar.gz",
+    "sha256:988dd0e89767697c2865003549d6cddfb5150099cba52ad5ad7b4ae57da5823f"
   ],
   "orinks-games/wickets@testing": [
     "v1.10.3",
