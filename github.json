@@ -30,9 +30,9 @@
     "sha256:7c1e7b578dbc029b1fb11fd46ebdb9abb33183854f638d0381b2870347680d0b"
   ],
   "BlindRSS": [
-    "v2.12.2",
-    "BlindRSS-linux-v2.12.2.tar.gz",
-    "sha256:35a80ed6f0241bd1ed36ed4cc0c2398c474ca2af0e3119108229cbd6df874887"
+    "v2.12.3",
+    "BlindRSS-linux-v2.12.3.tar.gz",
+    "sha256:884c0345faf0d2b846cf23fa406bd5f5a3069db4b040c54b0d5917a3d4b80c07"
   ],
   "orca-remote": [
     "v0.10.2",
