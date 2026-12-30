@@ -66,8 +66,8 @@
   ],
   "sona-studio": [
     "sona-linux/sona-studio",
-    "13a72f2744dc1f8cab85a8410be74efe27dd8c35",
-    "20261220"
+    "8dc08432b5c51f84bd34b9a3f3c1f309dd07ae0f",
+    "20261230"
   ],
   "sona-virtual-machines": [
     "sona-linux/sona-virtual-machines",
@@ -100,9 +100,9 @@
     "20261218"
   ],
   "sona-telegram": [
-    "serrebidev/sona-telegram",
-    "d62f6a328158b84b16c81ecb2e63acbbfb3986e0",
-    "20261229"
+    "sona-linux/sona-telegram",
+    "892623a8246f645205bbf7d37823833765627361",
+    "20261230"
   ],
   "sound-packs": [
     "sona-linux/sound-packs",
