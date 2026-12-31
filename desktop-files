@@ -1,5 +1,6 @@
 /etc/NetworkManager/dispatcher.d/50-nextdns
 /etc/X11/xinit/xinitrc.d/90-accessibility.sh
+/etc/X11/xinit/xinitrc.d/91-panel-mail.sh
 /etc/anaconda/conf.d/90-firefox-installer.conf
 /etc/dconf/db/distro.d/50-serrebios-keys
 /etc/dnf/automatic.conf

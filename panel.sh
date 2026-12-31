@@ -24,6 +24,9 @@ docker run --rm -e RELEASE -v "$work:/work:z" -v "$PWD/panel-patches:/patches:ro
     printf "minrate=300k\ntimeout=15\n" >>/etc/dnf/dnf.conf
     dnf5 -qy install rpm-build dnf5-plugins
     rpm -i /work/*.src.rpm
+    # The mail button: SerrebiOS has Evolution, not Thunderbird.
+    sed -i "s/mozilla-thunderbird.desktop/org.gnome.Evolution.desktop/" /root/rpmbuild/SOURCES/mate-panel_fedora*.layout
+    grep -q org.gnome.Evolution.desktop /root/rpmbuild/SOURCES/mate-panel_fedora-40.layout
     cd /root/rpmbuild/SPECS
     for package in mate-panel libwnck3 mate-media; do
         cp "/patches/$package.patch" /root/rpmbuild/SOURCES/
