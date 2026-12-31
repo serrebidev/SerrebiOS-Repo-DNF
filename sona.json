@@ -6,7 +6,7 @@
   ],
   "sona-media-center": [
     "sona-linux/sona-media-center",
-    "058240840486f4a8bc3bf4232a0d1c1ea4baf173",
+    "70f5e0a94c15a5fc982b62fc396979860c008650",
     "20261231"
   ],
   "sona-mud": [
@@ -16,8 +16,8 @@
   ],
   "postroom": [
     "sona-linux/postroom",
-    "43e5b3088f58f35c9db7ff38996c24821a58377a",
-    "20261228"
+    "54d3401ac714bf46dbf07ceb8fb3122e51226041",
+    "20261231"
   ],
   "alt-f4-closer": [
     "sona-linux/alt-f4-closer",
@@ -101,7 +101,7 @@
   ],
   "sona-telegram": [
     "sona-linux/sona-telegram",
-    "e956572c396707705808f81bfa848f5924068659",
+    "44d12a658ee30e018d2c41e03670c4cc24b96081",
     "20261231"
   ],
   "sound-packs": [
