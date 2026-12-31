@@ -9,6 +9,7 @@ import json
 import os
 import re
 import sys
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -17,11 +18,19 @@ pin_path = Path(__file__).with_name("agnow.json")
 session = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
 login = json.dumps({"username": os.environ["AGNOW_USERNAME"], "password": os.environ["AGNOW_PASSWORD"]}).encode()
 session.open(urllib.request.Request(site + "login", login, {"Content-Type": "application/json"}), timeout=60).close()
-with session.open(site + "linuxclient", timeout=60) as reply:
-    version = json.load(reply)["version"]
+pinned = json.loads(pin_path.read_text())["version"]
+try:
+    with session.open(site + "linuxclient", timeout=60) as reply:
+        version = json.load(reply)["version"]
+except urllib.error.HTTPError as error:
+    if error.code != 404:
+        raise
+    # The site's own download page reads this as: no Linux version is published.
+    print(f"SAME, no Linux version is published: keeping {pinned}")
+    raise SystemExit
 if not re.fullmatch(r"[0-9]+(\.[0-9]+)*", version):
     raise SystemExit(f"unexpected AGNow version: {version!r}")
-if version == json.loads(pin_path.read_text())["version"]:
+if [int(part) for part in version.split(".")] <= [int(part) for part in pinned.split(".")]:
     print("SAME")
 else:
     name = f"agnow-linux-{version}.tar.gz"

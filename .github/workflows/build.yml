@@ -187,7 +187,7 @@ jobs:
       - name: Report a failed AGNow check
         if: always() && steps.agnow.outcome == 'failure'
         run: |
-          echo "::error::Could not check AGNow. The other packages were built. Check the AGNOW_USERNAME and AGNOW_PASSWORD secrets."
+          echo "::error::Could not check AGNow. The other packages were built. The Check AGNow step says why: the AGNOW_USERNAME and AGNOW_PASSWORD secrets, or a changed site."
           exit 1
       - name: Report a failed MewPark check
         if: always() && steps.mewpark.outcome == 'failure'
