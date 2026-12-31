@@ -315,7 +315,8 @@ systemd-run --user --scope --quiet --slice=session.slice -p CPUWeight=800 -p IOW
         (root / path.lstrip("/")).symlink_to(program)
         files.append(path)
     files = ["%config(noreplace) " + path if path.startswith(("/etc/dconf/", "/etc/keyd/", "/etc/yum.repos.d/",
-                                                              "/etc/sysctl.d/", "/etc/systemd/zram-generator.conf"))
+                                                              "/etc/sysctl.d/", "/etc/systemd/zram-generator.conf",
+                                                              "/etc/brave/", "/etc/firefox/", "/etc/opt/"))
              else path for path in files]
     # The in-place system tweaks kiwi/config-hook.sh makes at image build, so a
     # dnf upgrade delivers them too and nobody needs a new image for them.
