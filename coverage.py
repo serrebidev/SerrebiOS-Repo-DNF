@@ -53,7 +53,7 @@ def stale(pins):
                 uploaded = next(a["updated_at"] for a in release["assets"] if a["name"] == filename)
                 newer = json.loads(gh(f"repos/{repo}/commits?per_page=100&since={uploaded}"))
             if lagging(newer) >= 2:
-                print(f"{full}: the {tag} download lacks {len(newer)} newer commits. Build it from source in sourceapps.json")
+                print(f"{full}: the {tag} download lacks newer commits. Build it from source in sourceapps.json")
 
 
 def main():

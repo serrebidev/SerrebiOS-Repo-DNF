@@ -22,7 +22,7 @@ git reset -q --hard origin/main
 { python3 update.py; python3 sona.py; python3 sourceapps.py; python3 sourceapps.py linda.json; } 2>&1 >/dev/null | tee $state/waiting >&2
 bash sync-whatsnap.sh >$state/whatsnap || echo "whatSnap: sync-whatsnap.sh FAILED" | tee -a $state/waiting >&2
 gh api repos/serrebidev/SerrebiOS/contents/overlay/usr/local/bin/serrebi-apps-update -H "Accept: application/vnd.github.raw" >$state/updater
-python3 bundled.py $state/updater $state/bundled.json
+python3 bundled.py $state/updater $state/bundled.json 2>&1 >/dev/null | tee -a $state/waiting >&2
 overlay=$(gh api repos/serrebidev/SerrebiOS/git/trees/main --jq '.tree[] | select(.path == "overlay") | .sha')
 [ -n "$overlay" ]
 attempt="$(date +%F) $overlay $(cat github.json agnow.json mewpark.json teamtalk.json sona.json sourceapps.json linda.json $state/bundled.json ./*.py hearthstone-stage.sh umu-run.sh ./*.c ./*.h forza-motorsport.sh steam.sh game-window.sh shadow-rine.sh mtg-arena.sh media-server.sh rclone-gdrive-setup.sh serrebi-rclone-gdrive.service serrebi-rclone@.service build.sh evolution.sh panel.sh panel-patches/* googledrive.sh gvfs-google.* gnome-online-accounts-gtk.patch installer.sh installer-disks.patch vantage-patches/* Dockerfile Dockerfile.check | sha256sum | cut -d' ' -f1)"
@@ -38,6 +38,8 @@ if [ "${last%.*}" -ge "$today" ]; then release=${last%.*}.$((${last#*.} + 1)); e
 echo "$attempt" >$state/last-attempt
 # report-problems.sh sends this if the script stops early. The end replaces it.
 echo "Build packages: the newest build or its publishing failed" >$state/broken
+# A restart of the server is no failure: build again after it. A build stopped by its time limit is one.
+trap '[ "$(systemctl is-system-running)" != stopping ] || { rm -f $state/last-attempt; : >$state/broken; }; exit 1' TERM
 
 echo "building $release"
 # gh prints the address of the new run, which ends in its number.
@@ -126,7 +128,11 @@ fi
 python3 added.py >$state/added.txt && install -m 644 $state/added.txt $web/repodata/added.txt
 # A run fails for a broken package, which is named, or for AGNow, MewPark and TeamTalk, whose sites refuse the check now and then.
 if [ -f $state/new/published.json ]; then
-    cat $state/new/failed >$state/broken 2>/dev/null || : >$state/broken
+    # An ALREADY package is published, so it is not checked again until it changes. Its problem stays until then.
+    touch $state/already $state/new/failed
+    awk -F: 'NR == FNR { changed[$0]; next } !($1 in changed)' <(printf '%s\n' "${names[@]%-*}") $state/already |
+        cat - $state/new/failed >$state/broken
+    grep ': ALREADY ' $state/broken >$state/already || true
     sed -i -E '/^[0-9]+ [0-9]+ Build packages/d' $state/sent 2>/dev/null || true
     # report-problems.sh sends these if they last.
     gh run view "$run" --repo $repo --json jobs --jq '.jobs[].steps[] | select(.conclusion == "failure") | .name |

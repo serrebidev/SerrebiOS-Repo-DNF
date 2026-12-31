@@ -200,6 +200,7 @@ class Coverage(unittest.TestCase):
                 mock.patch("builtins.print") as said:
             coverage.stale({"one/App": ["latest", "a.tar.gz", ""], "one/Stable": ["v1", "a.tar.gz", ""]})
         self.assertEqual(said.call_count, 1)
+        self.assertNotRegex(said.call_args.args[0], r" \d+ ")  # the same words each day, or it never counts as lasting
         self.assertEqual(coverage.lagging([commit("ci: faster"), commit("Merge pull request #1")]), 0)
 
 
@@ -1124,6 +1125,24 @@ esac""",
         self.write("broken", "")
         self.day += 1
         self.assertIn("login on serrebiradio.com expired", self.report("login"))
+
+    def test_a_problem_of_a_published_package_stays_until_it_changes(self):
+        script = Path("publish-update.sh").read_text()
+        start = script.index("    touch $state/already")
+        end = "$state/already || true\n"
+        script = script[start:script.index(end, start) + len(end)]
+        (self.state / "new").mkdir()
+
+        def build(names, failed):
+            self.write("new/failed", failed)
+            subprocess.run(["bash", "-euo", "pipefail", "-c", f"state={self.state} names=({names})\n{script}"], check=True)
+            return (self.state / "broken").read_text()
+
+        line = "app-x: ALREADY no window\n"
+        self.assertEqual(build("app-x-1.0", line), line)
+        self.assertEqual(build("", "other: BROKEN y\n"), line + "other: BROKEN y\n")
+        self.assertEqual(build("other-2", ""), line)
+        self.assertEqual(build("app-x-1.1", ""), "")
 
     def test_a_failed_check_is_sent_only_when_it_lasts(self):
         self.write("checks", "MewPark: CHECK FAILED\n")
