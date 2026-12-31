@@ -15,16 +15,22 @@ QUERY = ("%{SUMMARY}\n[%{REQUIRENEVRS}\n][%{PROVIDENAME}\n]"
          "[Conflicts: %{CONFLICTNEVRS}\n][Obsoletes: %{OBSOLETENEVRS}\n]"
          "[%{FILENAMES} %{FILEMODES:octal} %{FILELINKTOS} %{FILEDIGESTS}\n]")
 output = Path(sys.argv[1])
+
+
+def older(new, old):
+    return subprocess.check_output(["rpm", "--eval", f"%{{lua:print(rpm.vercmp('{new}', '{old}'))}}"], text=True).strip() == "-1"
+
+
 PANEL = ("mate-panel", "mate-panel-libs", "libwnck3", "mate-media")
 DRIVE = ("gnome-online-accounts", "gnome-online-accounts-gtk", "gnome-online-accounts-libs", "serrebios-gvfs-google")
 published_path = Path(__file__).with_name("published.json")
 published = json.loads(published_path.read_text()) if published_path.exists() else {}
 current = {}
 for rpm in sorted(output.glob("x86_64/*.rpm")):
-    name, version = subprocess.check_output(["rpm", "-qp", "--nosignature", "--qf", "%{NAME} %{VERSION}", rpm], text=True).split()
+    name, version, epoch = subprocess.check_output(
+        ["rpm", "-qp", "--nosignature", "--qf", "%{NAME} %{VERSION} %{EPOCHNUM}", rpm], text=True).split()
     contents = subprocess.check_output(["rpm", "-qp", "--nosignature", "--qf", QUERY, rpm])
-    if name == "serrebios-desktop":
-        contents += subprocess.check_output(["rpm", "-qp", "--nosignature", "--scripts", rpm])
+    contents += subprocess.check_output(["rpm", "-qp", "--nosignature", "--scripts", rpm])
     # Evolution's packages name each other's release, so only the commits they come from tell whether they changed.
     # Linda's also differs in every build of the same commit.
     key = output / ("evolution-key" if name.startswith("evolution") else "panel-key" if name in PANEL else
@@ -32,6 +38,12 @@ for rpm in sorted(output.glob("x86_64/*.rpm")):
     digest = key.read_text().strip() if key.exists() else hashlib.sha256(contents).hexdigest()
     current[name] = f"{version} {digest}"
     if published.get(name) == current[name]:
+        rpm.unlink()
+    elif name in published and older(version, published[name].split()[0]) and epoch == "0":
+        # DNF never installs it, so whoever has the published one would get no more updates.
+        with (output / "failed").open("a") as failed:
+            failed.write(f"{name}: BROKEN version {version} is older than the published {published[name].split()[0]}\n")
+        current[name] = published[name]
         rpm.unlink()
     else:
         print("changed:", name, version)

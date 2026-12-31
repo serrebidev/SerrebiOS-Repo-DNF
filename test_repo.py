@@ -267,7 +267,7 @@ class Changed(unittest.TestCase):
             for recommends, changed in [(b"voice", True), (b"voice", False), (b"voice drive", True)]:
                 def query(command, text=False):
                     if text:
-                        return "serrebios-desktop 1"
+                        return "serrebios-desktop 1 0"
                     return recommends if "RECOMMENDNEVRS" in command[-2] else b"same"
 
                 rpm.touch()
@@ -279,7 +279,7 @@ class Changed(unittest.TestCase):
 
     def test_an_app_that_was_not_built_again_stays_published(self):
         def rpm(command, text=False):
-            return "new 2" if text else b"contents"
+            return "new 2 0" if text else b"contents"
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(subprocess, "check_output", rpm), \
                 mock.patch("sys.argv", ["changed.py", folder]), contextlib.redirect_stdout(io.StringIO()):
             output = Path(folder)
@@ -291,6 +291,27 @@ class Changed(unittest.TestCase):
             (output / "moved-key").write_text("def")
             runpy.run_path(str(script))
             self.assertEqual(sorted(json.loads((output / "published.json").read_text())), ["new", "same"])
+
+    @unittest.skipUnless(shutil.which("rpm"), "needs rpm")
+    def test_an_older_version_is_held_back_and_named(self):
+        real = subprocess.check_output
+        for version, epoch, kept in (("2.0", 0, False), ("2.0", 1, True), ("20261231000000", 0, True)):
+            def rpm(command, text=False):
+                if "--eval" in command:
+                    return real(command, text=text)
+                return f"app {version} {epoch}" if text else b"contents"
+            with tempfile.TemporaryDirectory() as folder, mock.patch.object(subprocess, "check_output", rpm), \
+                    mock.patch("sys.argv", ["changed.py", folder]), contextlib.redirect_stdout(io.StringIO()):
+                output = Path(folder)
+                (output / "x86_64").mkdir()
+                file = output / "x86_64/app-1-1.x86_64.rpm"
+                file.touch()
+                script = shutil.copyfile("changed.py", output / "changed.py")
+                (output / "published.json").write_text('{"app": "20261229054753 abc"}')
+                runpy.run_path(str(script))
+                self.assertEqual(file.exists(), kept)
+                self.assertEqual((output / "failed").exists(), not kept)
+                self.assertEqual(json.loads((output / "published.json").read_text())["app"].endswith(" abc"), not kept)
 
 
 class Civ5(unittest.TestCase):

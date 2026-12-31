@@ -546,7 +546,7 @@ def server(source, title, version, program, port, comment, options):
     for updater_file in (dest / "bin").glob("JackettUpdater*"):
         updater_file.unlink()
     shutil.rmtree(dest / "bin" / f"{program}.Update", ignore_errors=True)
-    (dest / "package_info").write_text(f"PackageVersion={version}-{release}\nPackageAuthor=SerrebiOS\nReleaseVersion={version}\n"
+    (dest / "package_info").write_text(f"PackageVersion={version}\nPackageAuthor=SerrebiOS\nReleaseVersion={version}\n"
                                        "UpdateMethod=External\nUpdateMethodMessage=SerrebiOS updates it.\n")
     start = root / "usr/libexec" / f"serrebios-{key}"
     start.parent.mkdir(parents=True)
@@ -642,8 +642,8 @@ def github():
             version = ".".join(re.findall(r"[0-9]+", tag))
         if repo == "AccessiWeather":  # nightly tags carry only a date
             version = re.search(r"[0-9]{8}", tag).group(0)
-        if repo == "Freight-Fate" and tag.startswith("alpha-"):  # testing tags carry only a timestamp
-            version = re.search(r"[0-9]+", tag).group(0)
+        if repo == "Freight-Fate" and variant:  # alpha-20261229054753 and 2.0-tester-20261231 take turns, so only the time can rise
+            version = re.search(r"[0-9]{8,14}", tag).group(0).ljust(14, "0")
         archive = Path("/github") / f"{owner}-{filename}"
         release_file(f"{owner}/{repo}", tag, filename, archive, digest.removeprefix("sha256:"))
         root.mkdir()
@@ -1261,6 +1261,8 @@ exec /usr/bin/python3 -B /usr/share/sona-studio/{name} "$@"
         root.rename(whole)
         (root / "usr/share").mkdir(parents=True)
         shutil.move(whole / "usr/share/surge-xt", root / "usr/share/surge-xt")
+        # Its changelog names each nightly, and everyone would download all the sounds again for it.
+        shutil.rmtree(root / "usr/share/surge-xt/doc", ignore_errors=True)
         package("serrebios-surge-xt-data", "1", "Surge XT sounds - Factory sounds of the synthesizer plugin", "filesystem", "/usr/share/surge-xt")
         (root / plugin).parent.mkdir(parents=True)
         shutil.move(whole / plugin, root / plugin)
