@@ -386,9 +386,11 @@ fi
 exit 0
 """
     package("serrebios-desktop", "1", "SerrebiOS desktop tools and cloud integration",
-            "util-linux-core systemd-udev ntfs-3g python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign getlinda-linda serrebi-rclone-gdrive serrebi-web-search serrebi-teamtalk serrebi-reloq-c serrebios-steam-access serrebios-umu-launcher serrebios-ocrdesktop serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv serrebios-headsetcontrol python3-numpy pipewire-utils pulseaudio-utils intel-media-driver power-profiles-daemon microcode_ctl serrebi-caster >= 0.6.0 serrebi-scrcpy uxplay android-tools nodejs-npm uv curl tar\n"
+            "util-linux-core systemd-udev ntfs-3g python3 python3-gobject gtk3 python3-caja caja rclone fuse3 zenity mate-terminal python3-requests python3-rpm minisign getlinda-linda serrebi-rclone-gdrive serrebi-web-search serrebi-teamtalk serrebi-reloq-c serrebios-steam-access serrebios-umu-launcher serrebios-ocrdesktop serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv serrebios-headsetcontrol python3-numpy python3-pyudev plocate libcanberra-gtk3 sound-theme-freedesktop /usr/bin/ffmpeg pipewire-utils pulseaudio-utils intel-media-driver power-profiles-daemon microcode_ctl serrebi-caster >= 0.6.0 serrebi-scrcpy uxplay android-tools nodejs-npm uv curl tar\n"
             # Not Requires: an older system gets this voice's repository from this very update.
             "Recommends: rhvoice-voice-slt\n"
+            # More sound packs for System Sounds.
+            "Recommends: chase-sound-packs\n"
             # Not Requires: a day its check fails must not hold back the desktop.
             "Recommends: serrebios-gvfs-google",
             "\n".join(files), scriptlets)
@@ -2219,25 +2221,32 @@ def whisper(fetch, wrapper, pins):
     url, sha, version = pins["whisper"]
     work = fetch("whisper", url, sha)
     subprocess.run(["cmake", "-S", ".", "-B", "build", "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
-                    "-DGGML_NATIVE=OFF", "-DGGML_BACKEND_DL=ON", "-DGGML_CPU_ALL_VARIANTS=ON",
+                    "-DGGML_NATIVE=OFF", "-DGGML_BACKEND_DL=ON", "-DGGML_CPU_ALL_VARIANTS=ON", "-DGGML_VULKAN=ON",
                     "-DWHISPER_BUILD_TESTS=OFF", "-DWHISPER_BUILD_SERVER=OFF",
                     "-DCMAKE_BUILD_RPATH_USE_ORIGIN=ON", "-DCMAKE_BUILD_RPATH=$ORIGIN",
                     "-DCMAKE_LIBRARY_OUTPUT_DIRECTORY=" + str(work / "build/bin")], cwd=work, check=True)
     targets = subprocess.check_output(["ninja", "-C", "build", "-t", "targets", "all"], cwd=work, text=True)
     cpus = sorted(set(re.findall(r"^(ggml-cpu-[a-z0-9_]*): phony$", targets, flags=re.M)))
-    subprocess.run(["ninja", "-C", "build", "-j4", "whisper-cli", *cpus], cwd=work, check=True)
+    subprocess.run(["ninja", "-C", "build", "-j4", "whisper-cli", "ggml-vulkan", *cpus], cwd=work, check=True)
     dest = root / "opt/whisper"
     (dest / "lib").mkdir(parents=True)
     for path in sorted((work / "build/bin").glob("*")):
-        if path.name == "whisper-cli" or ".so" in path.name:
+        if path.name == "whisper-cli" or ".so" in path.name and "vulkan" not in path.name:
             shutil.copy2(path, dest / "lib" / path.name)
             # CMake leaves "$ORIGIN:", and its empty end would load libraries from the folder the user is in.
             subprocess.run(["patchelf", "--set-rpath", "$ORIGIN", str(dest / "lib" / path.name)], check=True)
+    # Whisper loads every backend beside it. This one is apart, so that only programs that name it in
+    # GGML_BACKEND_PATH, such as Transcribe Audio, use the graphics card. Dictation is timed for the processor.
+    (dest / "gpu").mkdir()
+    vulkan = dest / "gpu/libggml-vulkan.so"
+    shutil.copy2(work / "build/bin/libggml-vulkan.so", vulkan)
+    subprocess.run(["patchelf", "--set-rpath", "$ORIGIN/../lib", str(vulkan)], check=True)
+    subprocess.run(["strip", "--strip-unneeded", "-R", ".note.gnu.build-id", str(vulkan)], check=True)
     shutil.copy2(work / "LICENSE", dest / "LICENSE")
     wrapper(root / "usr/local/bin/whisper-cli", "exec /opt/whisper/lib/whisper-cli")
     (dest / ".revision").write_text(sha + "\n")
-    package("serrebios-whisper", version, "Whisper - Offline speech recognition for dictation",
-            "libstdc++ libgomp",
+    package("serrebios-whisper", version, "Whisper - Offline speech recognition for dictation and Transcribe Audio",
+            "libstdc++ libgomp vulkan-loader",
             "/opt/whisper\n/usr/local/bin/whisper-cli")
     shutil.rmtree(work)
 

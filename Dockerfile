@@ -12,7 +12,7 @@ RUN printf 'retry = 5\nretry-all-errors\n' >/root/.curlrc
 # and the X11 input headers for AntiMicroX, and Clang, SCons, PHP and the ATK headers for OSARA, and D-Bus, OpenSSL, glibmm, hidapi for HeadsetControl, session management and picture formats for PortkeyDrop. The SerrebiOS image itself
 # carries none of this.
 # The Sona apps need the X11, font, OpenAL and plugin headers for SonoBus and Sona Studio, Godot for Space Battles and
-# WordNet for Fun with Language. Prism's bridge needs Wine's compiler and MinGW.
+# WordNet for Fun with Language. Whisper's graphics card support needs the Vulkan headers and glslc. Prism's bridge needs Wine's compiler and MinGW.
 RUN dnf -y install rpm-build rpm-sign createrepo_c gnupg2 diffutils binutils minisign python3 cpio git curl jq \
     dnf5-plugins nasm patchelf gcc gcc-c++ make golang cmake ninja-build meson autoconf automake libtool gettext-devel desktop-file-utils pkgconf-pkg-config \
     libevdev-devel libvterm-devel alsa-lib-devel libX11-devel \
@@ -23,6 +23,7 @@ RUN dnf -y install rpm-build rpm-sign createrepo_c gnupg2 diffutils binutils min
     speech-dispatcher-devel libsndfile-devel pulseaudio-libs-devel \
     libXinerama-devel libXrandr-devel libXcursor-devel libXcomposite-devel freetype-devel fontconfig-devel openal-soft-devel rnnoise-devel ladspa-devel clap-devel \
     wine-devel mingw64-gcc mingw32-gcc \
+    glslc vulkan-headers vulkan-loader-devel spirv-headers-devel \
     unzip godot wordnet hunspell-en-US python3-pyphen python3-numpy \
     'pkgconfig(sdl2)' 'pkgconfig(dbus-glib-1)' 'pkgconfig(gtk+-3.0)' 'pkgconfig(gdk-x11-3.0)' \
     'pkgconfig(gdk-pixbuf-2.0)' 'pkgconfig(glib-2.0)' 'pkgconfig(json-glib-1.0)' \
