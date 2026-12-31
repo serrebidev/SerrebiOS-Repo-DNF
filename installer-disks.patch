@@ -1,0 +1,284 @@
+diff --git a/src/components/review/DiskConfirmation.jsx b/src/components/review/DiskConfirmation.jsx
+new file mode 100644
+index 0000000..7d1bdd0
+--- /dev/null
++++ b/src/components/review/DiskConfirmation.jsx
+@@ -0,0 +1,90 @@
++/*
++ * Copyright (C) 2026 SerrebiOS contributors
++ * SPDX-License-Identifier: LGPL-2.1-or-later
++ */
++import cockpit from "cockpit";
++
++import React, { useContext } from "react";
++import { Button } from "@patternfly/react-core/dist/esm/components/Button/index.js";
++import { List, ListItem } from "@patternfly/react-core/dist/esm/components/List/index.js";
++import { Modal, ModalBody, ModalFooter, ModalHeader, ModalVariant } from "@patternfly/react-core/dist/esm/components/Modal/index.js";
++import { Title } from "@patternfly/react-core/dist/esm/components/Title/index.js";
++import { Stack } from "@patternfly/react-core/dist/esm/layouts/Stack/index.js";
++
++import { getDiskContentsText, getDiskFate, getDiskSerialText } from "../../helpers/disk-identity.js";
++
++import { StorageContext } from "../../contexts/Common.jsx";
++
++import { useOriginalDevices, usePlannedActions, usePlannedDevices } from "../../hooks/Storage.jsx";
++
++const _ = cockpit.gettext;
++const idPrefix = "anaconda-disk-confirmation";
++
++/* The last question before anything is written. It names every disk, because two disks can be the same model and size. */
++export const DiskConfirmation = ({ onClose, onConfirm }) => {
++    const { diskSelection } = useContext(StorageContext);
++    const devices = useOriginalDevices();
++    const plannedDevices = usePlannedDevices();
++    const actions = usePlannedActions();
++
++    const disks = [...new Set([...diskSelection.selectedDisks, ...diskSelection.usableDisks])].filter(disk => devices[disk]);
++    const fates = disks.reduce((acc, disk) => {
++        const fate = getDiskFate({ actions, devices, disk, plannedDevices });
++        // A chosen disk is never called untouched.
++        const shown = fate === "untouched" && diskSelection.selectedDisks.includes(disk) ? "change" : fate;
++        acc[shown].push(disk);
++        return acc;
++    }, { change: [], erase: [], untouched: [] });
++    const erases = fates.erase.length > 0;
++
++    const section = (fate, title) => fates[fate].length > 0 && (
++        <div id={`${idPrefix}-${fate}`}>
++            <Title headingLevel="h2" size="md">{title}</Title>
++            <List>
++                {fates[fate].map(disk => (
++                    <ListItem key={disk}>
++                        {[
++                            cockpit.format("$0 ($1)", devices[disk].description.v, devices[disk].name.v),
++                            cockpit.format_bytes(devices[disk].size.v),
++                            getDiskSerialText(devices, disk),
++                            getDiskContentsText(devices, disk),
++                        ].join(". ")}
++                    </ListItem>
++                ))}
++            </List>
++        </div>
++    );
++
++    return (
++        <Modal
++          aria-describedby={idPrefix + "-body"}
++          aria-labelledby={idPrefix + "-title"}
++          elementToFocus={`#${idPrefix}-cancel`}
++          id={idPrefix}
++          isOpen
++          onClose={onClose}
++          variant={ModalVariant.medium}
++        >
++            <ModalHeader
++              labelId={idPrefix + "-title"}
++              title={erases ? _("Erase and install?") : _("Install now?")}
++              titleIconVariant="warning"
++            />
++            <ModalBody id={idPrefix + "-body"}>
++                <Stack hasGutter>
++                    {section("erase", _("Everything will be erased on:"))}
++                    {section("change", _("Changed, but not erased completely:"))}
++                    {section("untouched", _("Will stay untouched:"))}
++                </Stack>
++            </ModalBody>
++            <ModalFooter>
++                <Button id={idPrefix + "-confirm"} onClick={onConfirm} variant={erases ? "danger" : "primary"}>
++                    {erases ? _("Yes, erase and install") : _("Yes, install")}
++                </Button>
++                <Button id={idPrefix + "-cancel"} onClick={onClose} variant="secondary">
++                    {_("Cancel")}
++                </Button>
++            </ModalFooter>
++        </Modal>
++    );
++};
+diff --git a/src/components/review/ReviewConfiguration.jsx b/src/components/review/ReviewConfiguration.jsx
+index 34d4366..579bc25 100644
+--- a/src/components/review/ReviewConfiguration.jsx
++++ b/src/components/review/ReviewConfiguration.jsx
+@@ -45,6 +45,7 @@ import { usePageComplete as useStorageInstallationPageComplete } from "../storag
+ import { AccountsReviewDescription } from "../users/index.js";
+ import { usePageComplete as useUsersPageComplete } from "../users/usePageComplete.jsx";
+ import { ReviewDescriptionListItem } from "./Common.jsx";
++import { DiskConfirmation } from "./DiskConfirmation.jsx";
+ import { HostnameRow } from "./Hostname.jsx";
+ 
+ import "./ReviewConfiguration.scss";
+@@ -335,6 +336,7 @@ const CustomFooter = ({ goToProgressPage, pageValidationOk }) => {
+     const scenarioConfirmationLabel = useConfirmationCheckboxLabel();
+     const installationIsClean = scenarioConfirmationLabel === "";
+     const [isConfirmed, setIsConfirmed] = useState(false);
++    const [isAskingAboutDisks, setIsAskingAboutDisks] = useState(false);
+ 
+     const confirmationCheckbox = (
+         !installationIsClean &&
+@@ -352,11 +354,18 @@ const CustomFooter = ({ goToProgressPage, pageValidationOk }) => {
+     }, [setIsFormValid, isConfirmed, installationIsClean, pageValidationOk]);
+ 
+     return (
+-        <AnacondaWizardFooter
+-          footerHelperText={confirmationCheckbox}
+-          nextButtonText={buttonLabel}
+-          nextButtonVariant={!installationIsClean ? "warning" : "primary"}
+-          onNext={() => goToProgressPage()}
+-        />
++        <>
++            {isAskingAboutDisks &&
++            <DiskConfirmation
++              onClose={() => setIsAskingAboutDisks(false)}
++              onConfirm={() => goToProgressPage()}
++            />}
++            <AnacondaWizardFooter
++              footerHelperText={confirmationCheckbox}
++              nextButtonText={buttonLabel}
++              nextButtonVariant={!installationIsClean ? "warning" : "primary"}
++              onNext={() => setIsAskingAboutDisks(true)}
++            />
++        </>
+     );
+ };
+diff --git a/src/components/storage/StorageReview.jsx b/src/components/storage/StorageReview.jsx
+index a68cdc2..5ab620c 100644
+--- a/src/components/storage/StorageReview.jsx
++++ b/src/components/storage/StorageReview.jsx
+@@ -9,6 +9,7 @@ import { HelperText, HelperTextItem } from "@patternfly/react-core/dist/esm/comp
+ import { List, ListItem } from "@patternfly/react-core/dist/esm/components/List/index.js";
+ import { Stack } from "@patternfly/react-core/dist/esm/layouts/Stack/index.js";
+ 
++import { getDiskSerialText } from "../../helpers/disk-identity.js";
+ import {
+     checkDeviceOnStorageType,
+     getDeviceAncestors,
+@@ -238,7 +239,7 @@ const DeviceRow = ({ disk, isReviewScreen }) => {
+ 
+     return (
+         <div>
+-            <span id={`disk-${disk}`}>{cockpit.format_bytes(deviceData.size.v)} {disk} {"(" + deviceData.description.v + ")"}</span>
++            <span id={`disk-${disk}`}>{cockpit.format_bytes(deviceData.size.v)} {disk} {"(" + deviceData.description.v + ")"} {getDiskSerialText(originalDevices, disk)}</span>
+             <ListingTable
+               aria-label={_("Device tree for $0", disk)}
+               className={"pf-m-no-border-rows " + idPrefix + "-table"}
+diff --git a/src/components/storage/installation-method/InstallationDestination.jsx b/src/components/storage/installation-method/InstallationDestination.jsx
+index 0a420b3..e0d79bc 100644
+--- a/src/components/storage/installation-method/InstallationDestination.jsx
++++ b/src/components/storage/installation-method/InstallationDestination.jsx
+@@ -26,6 +26,7 @@ import { resetPartitioning } from "../../../apis/storage_partitioning.js";
+ 
+ import { getDiskSelectionAction } from "../../../actions/storage-actions.js";
+ 
++import { getDiskContentsText, getDiskSerialText } from "../../../helpers/disk-identity.js";
+ import { debug as loggerDebug } from "../../../helpers/log.js";
+ import { getDeviceChildren, selectDefaultDisks } from "../../../helpers/storage.js";
+ import { checkIfArraysAreEqual } from "../../../helpers/utils.js";
+@@ -145,6 +146,12 @@ const LocalDisksSelect = ({
+                                                   devices[disk]?.type.v
+                                               )}
+                                           </FlexItem>
++                                          <FlexItem>
++                                              {getDiskSerialText(devices, disk)}
++                                          </FlexItem>
++                                          <FlexItem>
++                                              {getDiskContentsText(devices, disk)}
++                                          </FlexItem>
+                                           <FlexItem>
+                                               <DeviceExistingInstallation device={disk} />
+                                           </FlexItem>
+@@ -278,6 +285,12 @@ export const InstallationDestination = ({
+                                     devices[disk]?.type.v
+                                 )}
+                             </FlexItem>
++                            <FlexItem className={idPrefix + "-target-disk-serial"}>
++                                {getDiskSerialText(devices, disk)}
++                            </FlexItem>
++                            <FlexItem className={idPrefix + "-target-disk-contents"}>
++                                {getDiskContentsText(devices, disk)}
++                            </FlexItem>
+                             <FlexItem className={idPrefix + "-target-disk-existing-os"}>
+                                 <DeviceExistingInstallation device={disk} />
+                             </FlexItem>
+diff --git a/src/helpers/disk-identity.js b/src/helpers/disk-identity.js
+new file mode 100644
+index 0000000..e61fb95
+--- /dev/null
++++ b/src/helpers/disk-identity.js
+@@ -0,0 +1,78 @@
++/*
++ * Copyright (C) 2026 SerrebiOS contributors
++ * SPDX-License-Identifier: LGPL-2.1-or-later
++ */
++
++import cockpit from "cockpit";
++
++import { getDeviceAncestors, getDeviceChildren } from "./storage.js";
++
++const _ = cockpit.gettext;
++
++const getPartitions = (devices, disk) => {
++    const children = [...new Set(getDeviceChildren({ device: disk, deviceData: devices }))];
++    const partitions = children.filter(child => devices[child]?.type.v === "partition");
++    return partitions.length > 0 ? partitions : children;
++};
++
++/* The number printed on the disk. udev puts the vendor and model in front of it, the namespace of an NVMe disk or the
++ * address of a USB disk behind it, and gives the model alone for a disk without a number. */
++export const getDiskSerial = (devices, disk) => {
++    const attrs = devices[disk]?.attrs?.v || {};
++    const serial = (attrs.serial || "").trim().replace(/-\d+:\d+$/, "");
++    const model = (attrs.model || "").trim().replace(/\s+/g, "_");
++
++    if (model && serial.endsWith(model)) {
++        return "";
++    }
++    const at = serial.indexOf(model + "_");
++    if (!model || at < 0) {
++        return serial;
++    }
++    const number = serial.slice(at + model.length + 1);
++    return devices[disk].name.v.startsWith("nvme") ? number.replace(/_\d+$/, "") : number;
++};
++
++export const getDiskSerialText = (devices, disk) => {
++    const serial = getDiskSerial(devices, disk);
++    return serial ? cockpit.format(_("Serial number: $0"), serial) : _("This disk reports no serial number");
++};
++
++/* The partitions by label. Small ones without a label, as Windows makes for itself, tell nothing about a disk. */
++export const getDiskContentsText = (devices, disk) => {
++    const partitions = getPartitions(devices, disk);
++    const label = device => devices[device].formatData?.attrs?.v?.label;
++    const telling = partitions.filter(device => label(device) || devices[device].size.v >= 1e9);
++
++    if (partitions.length === 0) {
++        return devices[disk]?.formatData?.type.v
++            ? cockpit.format(_("No partitions, but it holds data: $0"), label(disk) || devices[disk].formatData.type.v)
++            : _("No partitions");
++    }
++
++    return cockpit.format(_("Partitions: $0"), (telling.length > 0 ? telling : partitions).map(device => cockpit.format(
++        "$0 ($1$2)",
++        label(device) || _("no label"),
++        devices[device].formatData?.type.v ? devices[device].formatData.type.v + ", " : "",
++        cockpit.format_bytes(devices[device].size.v)
++    )).join("; "));
++};
++
++/* What the installation does to a disk: "erase", "change" or "untouched". This follows the planned actions and not
++ * the selection, because LVM, RAID and btrfs can reach over several disks. */
++export const getDiskFate = ({ actions, devices, disk, plannedDevices }) => {
++    const partitions = getPartitions(devices, disk);
++    const isDestroyed = device => actions.some(
++        action => action["action-type"].v === "destroy" && action["device-id"].v === device
++    );
++
++    if (partitions.length > 0 ? partitions.every(isDestroyed) : isDestroyed(disk)) {
++        return "erase";
++    }
++
++    const isOnDisk = device => device === disk ||
++        getDeviceAncestors(devices, device).includes(disk) ||
++        getDeviceAncestors(plannedDevices, device).includes(disk);
++
++    return actions.some(action => isOnDisk(action["device-id"].v)) ? "change" : "untouched";
++};

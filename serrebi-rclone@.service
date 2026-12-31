@@ -1,0 +1,17 @@
+[Unit]
+Description=Mount the rclone account %I at ~/Cloud/%I, files on demand
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=notify
+ExecStartPre=:/usr/bin/mkdir -p "%h/Cloud/%I"
+# The same options as in serrebi-rclone-gdrive.service. The colon keeps a dollar sign in a name as it is.
+ExecStart=:/usr/bin/rclone mount "%I:" "%h/Cloud/%I" --vfs-cache-mode writes --vfs-write-back 0s --drive-export-formats link.html
+ExecStopPost=-:/usr/bin/fusermount3 -uzq "%h/Cloud/%I"
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

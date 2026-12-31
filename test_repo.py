@@ -944,7 +944,7 @@ atomic_write_private_json = lambda fd, name, value: open(f"/proc/self/fd/{fd}/{n
 
 
 class GoogleDriveSetupTest(unittest.TestCase):
-    def run_setup(self, show, error="", own="", inactive="3", leftover=False):
+    def run_setup(self, show, error="", own="", inactive="3", leftover=False, name="", refuse=False):
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
             (folder / "client.conf").write_text("client_id = id\nclient_secret = secret\n")
@@ -954,17 +954,43 @@ class GoogleDriveSetupTest(unittest.TestCase):
             if leftover:
                 (folder / "home/GoogleDrive/letter.txt").touch()
             stubs = {"rclone": 'echo "rclone $*" >>"$T/log"\ncase "$1 $2" in\n"config show") cat "$T/show" ;;\n'
-                               'lsd*) cat "$T/error" >&2; [ ! -s "$T/error" ] ;;\n*) echo TOKEN ;;\nesac\n',
+                               'lsd*) cat "$T/error" >&2; [ ! -s "$T/error" ] ;;\n"config create") echo TOKEN; [ ! -e "$T/refuse" ] ;;\n*) echo TOKEN ;;\nesac\n',
                      "systemctl": 'echo "systemctl $*" >>"$T/log"\n[ "$3" != is-active ] || exit "$INACTIVE"\n',
                      "mountpoint": "exit 1\n", "pkill": "exit 1\n"}
-            for name, text in stubs.items():
-                (folder / name).write_text("#!/bin/sh\n" + text)
-                (folder / name).chmod(0o755)
+            if refuse:
+                (folder / "refuse").touch()
+            for stub, text in stubs.items():
+                (folder / stub).write_text("#!/bin/sh\n" + text)
+                (folder / stub).chmod(0o755)
             script = Path("rclone-gdrive-setup.sh").read_text().replace("/usr/share/serrebi-rclone-gdrive", str(folder))
-            run = subprocess.run(["bash", "-c", script, "setup", *(["--own"] if own else [])], input=own, capture_output=True, text=True,
+            run = subprocess.run(["bash", "-c", script, "setup", *(["--own"] if own else []), *(["--name", name] if name else [])], input=own, capture_output=True, text=True,
                                  env={"PATH": f"{folder}:/usr/bin", "HOME": str(folder / "home"), "T": str(folder), "INACTIVE": inactive})
             self.assertNotIn("TOKEN", run.stdout + run.stderr)
-            return run.returncode, (folder / "log").read_text()
+            self.folders = sorted(str(p.relative_to(folder / "home")) for p in (folder / "home").rglob("*"))
+            log = folder / "log"
+            return run.returncode, log.read_text() if log.exists() else ""
+
+    def test_more_accounts(self):
+        code, log = self.run_setup("# couldn't find type of fs\n", name="Work mail")
+        self.assertEqual(code, 0)
+        self.assertIn("config create Work mail drive client_id id", log)
+        self.assertIn("prompt=select_account", log)
+        self.assertIn(r"--user enable serrebi-rclone@Work\x20mail.service", log)
+        self.assertNotIn("serrebi-rclone-gdrive.service", log)
+        self.assertIn("Cloud/Work mail", self.folders)
+        # A sign-in that was cancelled leaves no account and no folder.
+        code, log = self.run_setup("# couldn't find type of fs\n", name="Work mail", refuse=True)
+        self.assertEqual(code, 1)
+        self.assertIn("config delete Work mail", log)
+        self.assertNotIn("systemctl", log)
+        self.assertNotIn("Cloud/Work mail", self.folders)
+        # The first account keeps what it has, so that the next try can finish it.
+        code, log = self.run_setup("# couldn't find type of fs\n", refuse=True)
+        self.assertEqual(code, 1)
+        self.assertNotIn("config delete", log)
+        for bad in ("../up", "-x", "a/b", "..", "end "):
+            code, log = self.run_setup("", name=bad)
+            self.assertEqual((code, log), (1, ""), bad)
 
     def test_signs_in_only_when_needed(self):
         code, log = self.run_setup("# couldn't find type of fs\n")

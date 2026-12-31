@@ -23,17 +23,18 @@ python3 bundled.py $state/updater $state/bundled.json
 bash report-problems.sh || echo "problem report failed" >&2
 overlay=$(gh api repos/serrebidev/SerrebiOS/git/trees/main --jq '.tree[] | select(.path == "overlay") | .sha')
 [ -n "$overlay" ]
-attempt="$(date +%F) $overlay $(cat github.json agnow.json mewpark.json teamtalk.json sona.json sourceapps.json linda.json $state/bundled.json ./*.py hearthstone-stage.sh umu-run.sh ./*.c ./*.h forza-motorsport.sh steam.sh game-window.sh shadow-rine.sh mtg-arena.sh media-server.sh rclone-gdrive-setup.sh serrebi-rclone-gdrive.service build.sh evolution.sh panel.sh panel-patches/* googledrive.sh gvfs-google.* gnome-online-accounts-gtk.patch vantage-patches/* Dockerfile Dockerfile.check | sha256sum | cut -d' ' -f1)"
+attempt="$(date +%F) $overlay $(cat github.json agnow.json mewpark.json teamtalk.json sona.json sourceapps.json linda.json $state/bundled.json ./*.py hearthstone-stage.sh umu-run.sh ./*.c ./*.h forza-motorsport.sh steam.sh game-window.sh shadow-rine.sh mtg-arena.sh media-server.sh rclone-gdrive-setup.sh serrebi-rclone-gdrive.service serrebi-rclone@.service build.sh evolution.sh panel.sh panel-patches/* googledrive.sh gvfs-google.* gnome-online-accounts-gtk.patch installer.sh installer-disks.patch vantage-patches/* Dockerfile Dockerfile.check | sha256sum | cut -d' ' -f1)"
 git checkout -q github.json teamtalk.json sona.json sourceapps.json linda.json
 [ "$attempt" != "$(cat $state/last-attempt 2>/dev/null)" ] || exit 0
-echo "$attempt" >$state/last-attempt
-# report-problems.sh sends this if the script stops early. The end replaces it.
-echo "Build packages: the newest build or its publishing failed" >$state/broken
-
 # The number must always rise, or an unchanged version would not count as an update.
 today=$(date +%Y%m%d)
 last=$(gh release list --repo $repo --limit 1000 --json tagName --jq '.[].tagName' | sort -V | tail -n 1)
 if [ "${last%.*}" -ge "$today" ]; then release=${last%.*}.$((${last#*.} + 1)); else release=$today.1; fi
+
+# Only now: an attempt that is written down is not tried again today.
+echo "$attempt" >$state/last-attempt
+# report-problems.sh sends this if the script stops early. The end replaces it.
+echo "Build packages: the newest build or its publishing failed" >$state/broken
 
 echo "building $release"
 # gh prints the address of the new run, which ends in its number.
@@ -47,10 +48,16 @@ for _ in {1..320}; do
     [[ $status != completed* ]] || break
 done
 [ "$status" = "completed success" ] || result=1
-rm -rf $state/new $state/next
-mkdir -p $state/new $state/next/out/x86_64
+rm -rf $state/next
+mkdir -p $state/next/out/x86_64
 # A failed build has no packages. A failed AGNow check does, so those are still published.
-gh run download "$run" --repo $repo --name packages --dir $state/new || result=1
+# One lost connection must not throw away a finished build.
+for try in {1..5}; do
+    rm -rf $state/new; mkdir -p $state/new
+    ! gh run download "$run" --repo $repo --name packages --dir $state/new || break
+    [ "$try" -lt 5 ] || { result=1; rm -rf $state/new; mkdir -p $state/new; break; }
+    sleep 30
+done
 
 cd $state/new
 shopt -s nullglob

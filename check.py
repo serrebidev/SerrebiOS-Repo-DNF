@@ -29,7 +29,8 @@ start() {
             echo "Linda does not install: $(tail -n 5 $log | tr '\n' ' ')"
         return 0
     fi
-    [ "$name" != serrebios-desktop ] || return 0  # its menu entries open programs people may not have installed
+    # The entries of the desktop open programs people may not have installed, and the installer's need its own session.
+    case $name in serrebios-desktop|anaconda-webui) return 0 ;; esac
     for file in $(rpm -ql "$name" | grep '/applications/.*[.]desktop$'); do
         command=$(sed -n 's/^Exec=//p' "$file" | head -n 1 | sed 's/ %[a-zA-Z]//g')
         code=0
