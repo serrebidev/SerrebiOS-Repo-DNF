@@ -9,14 +9,14 @@ linda.json has the same form: python3 sourceapps.py linda.json
 A fourth value is the number of an upstream GitHub pull request to include while
 it is open: the pin is then the newest commit with it merged, as GitHub merges it.
 For Linda it can be several, as {number: commit}. The pin is then upstream's newest
-commit, and linda.py merges the newest commits of those that are still open.
+commit, and linda.py merges the newest commits of those that are still open. They
+never hold that commit back.
 """
 import http.client
 import json
 import re
 import subprocess
 import sys
-import tempfile
 import time
 import urllib.request
 from pathlib import Path
@@ -51,14 +51,17 @@ def merged_with(url, number):
     raise ValueError(f"GitHub has not merged pull request {number} yet")
 
 
-def open_pulls(url, sha, pinned, pulls):
-    """The newest commits of the pull requests that are still open, once they are known to merge with sha."""
-    found = {number: github(url, f"pulls/{number}") for number in pulls}
-    heads = {number: pull["head"]["sha"] for number, pull in found.items() if pull["state"] == "open"}
-    if heads and (sha, heads) != (pinned, pulls):
-        from linda import merge
-        with tempfile.TemporaryDirectory() as folder:
-            merge(url, sha, heads, Path(folder, "source"))
+def open_pulls(url, pulls):
+    """The newest commits of the pull requests that are still open. One that GitHub does not answer for stays as it is."""
+    heads = {}
+    for number, head in pulls.items():
+        try:
+            pull = github(url, f"pulls/{number}")
+            if pull["state"] == "open":
+                heads[number] = pull["head"]["sha"]
+        except (OSError, LookupError, ValueError, http.client.HTTPException) as error:
+            print(f"pull request {number}: {error}", file=sys.stderr)
+            heads[number] = head
     return heads
 
 
@@ -82,7 +85,7 @@ for app, (url, pinned, _version, *pull) in list(pins.items()):
             sha = subprocess.check_output(["git", "ls-remote", url, "HEAD"], text=True, timeout=60).split()[0]
         assert re.fullmatch(r"[0-9a-f]{40}", sha)
         if several:
-            heads = open_pulls(url, sha, pinned, several)
+            heads = open_pulls(url, several)
             pull = [heads] if heads else []
         if sha == pinned and pull == ([several] if several else pull):
             continue

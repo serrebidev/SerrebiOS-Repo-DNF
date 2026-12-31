@@ -144,17 +144,19 @@ class PullRequest(unittest.TestCase):
 
 
 class PullRequests(unittest.TestCase):
-    def pins_after(self, pulls, merge):
+    def pins_after(self, pulls):
         """What sourceapps.py leaves in linda.json, which has upstream's newest commit and pull requests 7 and 8."""
         saved = []
 
         def answer(request, timeout):
             number = request.full_url.rsplit("/", 1)[1]
+            if number in "78" and number not in pulls:
+                raise OSError("no answer")
             data = pulls.get(number, {"commit": {"committer": {"date": "2026-12-24T01:00:00Z"}}})
             return contextlib.nullcontext(io.StringIO(json.dumps(data)))
         pins = {"linda": ["https://github.com/o/r", "a" * 40, "20261224", {"7": "7" * 40, "8": "8" * 40}]}
         with mock.patch("sys.argv", ["sourceapps.py", "linda.json"]), mock.patch("urllib.request.urlopen", answer), \
-                mock.patch("subprocess.check_output", return_value="a" * 40 + "\tHEAD\n"), mock.patch("linda.merge", merge), \
+                mock.patch("subprocess.check_output", return_value="a" * 40 + "\tHEAD\n"), \
                 mock.patch.object(Path, "read_text", lambda self: json.dumps(pins)), \
                 mock.patch.object(Path, "write_text", lambda self, text: saved.append(text)), \
                 contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
@@ -164,16 +166,36 @@ class PullRequests(unittest.TestCase):
     def test_each_is_followed_until_it_is_merged_or_closed(self):
         def pull(state, sha):
             return {"state": state, "head": {"sha": sha * 40}}
-        merge = mock.Mock()
-        self.assertIsNone(self.pins_after({"7": pull("open", "7"), "8": pull("open", "8")}, merge))
-        merge.assert_not_called()
-        self.assertEqual(self.pins_after({"7": pull("open", "9"), "8": pull("open", "8")}, merge),
+        self.assertIsNone(self.pins_after({"7": pull("open", "7"), "8": pull("open", "8")}))
+        self.assertEqual(self.pins_after({"7": pull("open", "9"), "8": pull("open", "8")}),
                          ["a" * 40, "20261224", {"7": "9" * 40, "8": "8" * 40}])
-        self.assertEqual(self.pins_after({"7": pull("closed", "7"), "8": pull("open", "8")}, merge),
+        self.assertEqual(self.pins_after({"7": pull("closed", "7"), "8": pull("open", "8")}),
                          ["a" * 40, "20261224", {"8": "8" * 40}])
-        self.assertEqual(self.pins_after({"7": pull("closed", "7"), "8": pull("closed", "8")}, merge), ["a" * 40, "20261224"])
-        conflict = mock.Mock(side_effect=subprocess.CalledProcessError(1, "git merge"))
-        self.assertIsNone(self.pins_after({"7": pull("open", "9"), "8": pull("open", "8")}, conflict))
+        self.assertEqual(self.pins_after({"7": pull("closed", "7"), "8": pull("closed", "8")}), ["a" * 40, "20261224"])
+        self.assertEqual(self.pins_after({"8": pull("open", "9")}), ["a" * 40, "20261224", {"7": "7" * 40, "8": "9" * 40}])
+
+    def test_one_that_conflicts_is_left_out(self):
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as said:
+            repo, git = Path(folder, "repo"), ["git", "-C", str(Path(folder, "repo")), "-c", "user.name=t", "-c", "user.email=t@t"]
+
+            def commit(name, text):
+                (repo / name).write_text(text)
+                subprocess.run([*git, "add", name], check=True)
+                subprocess.run([*git, "commit", "-q", "-m", name], check=True)
+                return subprocess.check_output([*git, "rev-parse", "HEAD"], text=True).strip()
+
+            def pull(name, text):
+                subprocess.run([*git, "checkout", "-q", "--detach", base], check=True)
+                return commit(name, text)
+            subprocess.run(["git", "init", "-q", str(repo)], check=True)
+            subprocess.run([*git, "config", "uploadpack.allowAnySHA1InWant", "true"], check=True)
+            base = commit("a", "old")
+            pulls = {"1": pull("b", "one"), "2": pull("a", "two"), "3": pull("c", "three"), "4": "f" * 40}
+            newest = pull("a", "new")
+            work = Path(folder, "work")
+            linda.merge(f"file://{repo}", newest, pulls, work)
+            self.assertEqual({path.name: path.read_text() for path in work.iterdir() if path.is_file()}, {"a": "new", "b": "one", "c": "three"})
+            self.assertEqual([number for number in pulls if f"pull request {number}," in said.getvalue()], ["2", "4"])
 
 
 class Hearthstone(unittest.TestCase):

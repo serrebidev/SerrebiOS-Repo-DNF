@@ -1,6 +1,7 @@
 """Build Linda from the commit in linda.json, and collect what her package needs.
 
-With pull requests after the version there, {number: commit}, she is built with those merged, in that order.
+With pull requests after the version there, {number: commit}, she is built with those merged, in that order. None may
+keep her from upstream's newest commit: one that conflicts is left out, and all are if she does not build with them.
 Runs on the build host, with Docker. Usage: python3 linda.py OUTPUT_DIRECTORY
 Linda is a Nix program of about 440 parts. Nix's public cache has nearly all of them, so the package carries only the
 others, and serrebios-linda-install fetches the rest. Does nothing while the published package is from the same commit.
@@ -49,18 +50,24 @@ def split(references, cached):
 
 
 def merge(url, sha, pulls, work):
-    """Check out sha in work with the pull requests merged. The same pins always give the same commit."""
+    """Check out sha in work and merge the pull requests that do not conflict. The same pins always give the same commit."""
     git = ["git", "-C", str(work)]
     subprocess.run(["git", "init", "-q", str(work)], check=True)
     # Deep enough for where each pull request left upstream. NVDA's whole history takes minutes.
-    subprocess.run([*git, "fetch", "-q", "--depth=300", url, sha, *pulls.values()], check=True, timeout=600)
+    fetch = [*git, "fetch", "-q", "--depth=300", url]
+    subprocess.run([*fetch, sha], check=True, timeout=600)
     subprocess.run([*git, "checkout", "-q", "--detach", sha], check=True, timeout=600)
     date = subprocess.check_output([*git, "log", "-1", "--format=%cI"], text=True).strip()
     who = {f"GIT_{role}_{what}": value for role in ("AUTHOR", "COMMITTER")
            for what, value in (("NAME", "SerrebiOS"), ("EMAIL", "serrebios@localhost"), ("DATE", date))}
     for number, head in pulls.items():
-        subprocess.run([*git, "merge", "-q", "--no-ff", "-m", f"Merge pull request {number}", head],
-                       check=True, timeout=600, env={**os.environ, **who}, stdout=sys.stderr)
+        try:
+            subprocess.run([*fetch, head], check=True, timeout=600)
+            subprocess.run([*git, "merge", "-q", "--no-ff", "-m", f"Merge pull request {number}", head],
+                           check=True, timeout=600, env={**os.environ, **who})
+        except subprocess.SubprocessError:
+            print(f"::warning::Linda is built without pull request {number}, which does not merge")
+            subprocess.run([*git, "reset", "-q", "--hard"], check=True)
 
 
 def key(sha, pulls=None):
@@ -83,21 +90,25 @@ def main(output):
     if (PARTS / "linda.closure.zst").exists():
         # Nix uses a part again only if nothing it is made from has changed. Without these it builds every part.
         subprocess.run(["zstd", "-q", "-d", "-f", str(PARTS / "linda.closure.zst"), "-o", str(last)])
-    flake = f'{url.replace("https://github.com/", "github:")}/{sha}'
+    build = "nix build --no-link --print-out-paths"
+    upstream = f'{build} {url.replace("https://github.com/", "github:")}/{sha} >/out/path'
     if pulls:
         merge(url, sha, pulls, output / "source")
-        flake = "git+file:///tmp/source?shallow=1"
+        # The copy is because Nix refuses a repository of another user.
+        upstream = f"""cp -r --no-preserve=ownership /out/source /tmp/source
+{build} 'git+file:///tmp/source?shallow=1' >/out/path || {{ touch /out/plain; {upstream}; }}"""
     # Linda's tests expect the user that Nix's sandbox gives them; the sandbox needs --privileged.
     nix(f"""printf 'experimental-features = nix-command flakes\\nsandbox = true\\nmax-jobs = auto\\n' >>/etc/nix/nix.conf
 if [ -e /parts/last.closure ]; then
     nix-store --realise $(cat /parts/needs) >/dev/null && nix-store --import </parts/last.closure >/dev/null || echo "Building every part"
 fi
-# A copy, because Nix refuses a repository of another user.
-[ ! -e /out/source ] || cp -r --no-preserve=ownership /out/source /tmp/source
-nix build --no-link --print-out-paths {flake} >/out/path
+{upstream}
 for part in $(nix-store -qR $(cat /out/path)); do echo $part $(nix-store -q --references $part); done >/out/references""", output)
     last.unlink(missing_ok=True)
     shutil.rmtree(output / "source", ignore_errors=True)
+    if (output / "plain").exists():
+        print("::warning::Linda does not build with her pull requests, so this is upstream alone")
+        pulls = {}  # The key then differs from the pins, so the next build tries them again.
     references = {}
     for line in (output / "references").read_text().splitlines():
         part, *others = line.split()
