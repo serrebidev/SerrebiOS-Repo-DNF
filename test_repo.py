@@ -143,6 +143,39 @@ class PullRequest(unittest.TestCase):
             self.assertIsNone(self.pin_after({"state": "open", "mergeable": mergeable, "merge_commit_sha": "b" * 40}))
 
 
+class PullRequests(unittest.TestCase):
+    def pins_after(self, pulls, merge):
+        """What sourceapps.py leaves in linda.json, which has upstream's newest commit and pull requests 7 and 8."""
+        saved = []
+
+        def answer(request, timeout):
+            number = request.full_url.rsplit("/", 1)[1]
+            data = pulls.get(number, {"commit": {"committer": {"date": "2026-12-24T01:00:00Z"}}})
+            return contextlib.nullcontext(io.StringIO(json.dumps(data)))
+        pins = {"linda": ["https://github.com/o/r", "a" * 40, "20261224", {"7": "7" * 40, "8": "8" * 40}]}
+        with mock.patch("sys.argv", ["sourceapps.py", "linda.json"]), mock.patch("urllib.request.urlopen", answer), \
+                mock.patch("subprocess.check_output", return_value="a" * 40 + "\tHEAD\n"), mock.patch("linda.merge", merge), \
+                mock.patch.object(Path, "read_text", lambda self: json.dumps(pins)), \
+                mock.patch.object(Path, "write_text", lambda self, text: saved.append(text)), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            runpy.run_path("sourceapps.py")
+        return json.loads(saved[0])["linda"][1:] if saved else None
+
+    def test_each_is_followed_until_it_is_merged_or_closed(self):
+        def pull(state, sha):
+            return {"state": state, "head": {"sha": sha * 40}}
+        merge = mock.Mock()
+        self.assertIsNone(self.pins_after({"7": pull("open", "7"), "8": pull("open", "8")}, merge))
+        merge.assert_not_called()
+        self.assertEqual(self.pins_after({"7": pull("open", "9"), "8": pull("open", "8")}, merge),
+                         ["a" * 40, "20261224", {"7": "9" * 40, "8": "8" * 40}])
+        self.assertEqual(self.pins_after({"7": pull("closed", "7"), "8": pull("open", "8")}, merge),
+                         ["a" * 40, "20261224", {"8": "8" * 40}])
+        self.assertEqual(self.pins_after({"7": pull("closed", "7"), "8": pull("closed", "8")}, merge), ["a" * 40, "20261224"])
+        conflict = mock.Mock(side_effect=subprocess.CalledProcessError(1, "git merge"))
+        self.assertIsNone(self.pins_after({"7": pull("open", "9"), "8": pull("open", "8")}, conflict))
+
+
 class Hearthstone(unittest.TestCase):
     def test_apply_fetches_the_current_patch_and_falls_back_to_the_staged_one(self):
         spec = importlib.util.spec_from_file_location("access", "hearthstone-access.py")

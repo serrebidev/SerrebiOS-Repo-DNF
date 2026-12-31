@@ -1,11 +1,13 @@
 """Build Linda from the commit in linda.json, and collect what her package needs.
 
+With pull requests after the version there, {number: commit}, she is built with those merged, in that order.
 Runs on the build host, with Docker. Usage: python3 linda.py OUTPUT_DIRECTORY
 Linda is a Nix program of about 440 parts. Nix's public cache has nearly all of them, so the package carries only the
 others, and serrebios-linda-install fetches the rest. Does nothing while the published package is from the same commit.
 """
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -46,15 +48,33 @@ def split(references, cached):
     return own, sorted({r for path in own for r in references[path] if cached[r]})
 
 
-def key(sha):
-    """Her commit and how build.py packages her, so that a change to either is published."""
+def merge(url, sha, pulls, work):
+    """Check out sha in work with the pull requests merged. The same pins always give the same commit."""
+    git = ["git", "-C", str(work)]
+    subprocess.run(["git", "init", "-q", str(work)], check=True)
+    # Deep enough for where each pull request left upstream. NVDA's whole history takes minutes.
+    subprocess.run([*git, "fetch", "-q", "--depth=300", url, sha, *pulls.values()], check=True, timeout=600)
+    subprocess.run([*git, "checkout", "-q", "--detach", sha], check=True, timeout=600)
+    date = subprocess.check_output([*git, "log", "-1", "--format=%cI"], text=True).strip()
+    who = {f"GIT_{role}_{what}": value for role in ("AUTHOR", "COMMITTER")
+           for what, value in (("NAME", "SerrebiOS"), ("EMAIL", "serrebios@localhost"), ("DATE", date))}
+    for number, head in pulls.items():
+        subprocess.run([*git, "merge", "-q", "--no-ff", "-m", f"Merge pull request {number}", head],
+                       check=True, timeout=600, env={**os.environ, **who}, stdout=sys.stderr)
+
+
+def key(sha, pulls=None):
+    """Her commit, her pull requests and how build.py packages her, so that a change to any is published."""
     recipe = re.search(r"^def linda\(\):.*?(?=^for step in )", Path(__file__).with_name("build.py").read_text(), re.S | re.M).group()
+    if pulls:
+        recipe += json.dumps(pulls)
     return f"{sha}-{hashlib.sha256(recipe.encode()).hexdigest()[:16]}"
 
 
 def main(output):
-    url, sha = json.loads(Path("linda.json").read_text())["linda"][:2]
-    if json.loads(Path("published.json").read_text()).get("getlinda-linda", "").endswith(" " + key(sha)):
+    url, sha, _version, *pulls = json.loads(Path("linda.json").read_text())["linda"]
+    pulls = pulls[0] if pulls and isinstance(pulls[0], dict) else {}
+    if json.loads(Path("published.json").read_text()).get("getlinda-linda", "").endswith(" " + key(sha, pulls)):
         print("Linda has not changed")
         return
     output.mkdir(parents=True, exist_ok=True)
@@ -63,14 +83,21 @@ def main(output):
     if (PARTS / "linda.closure.zst").exists():
         # Nix uses a part again only if nothing it is made from has changed. Without these it builds every part.
         subprocess.run(["zstd", "-q", "-d", "-f", str(PARTS / "linda.closure.zst"), "-o", str(last)])
+    flake = f'{url.replace("https://github.com/", "github:")}/{sha}'
+    if pulls:
+        merge(url, sha, pulls, output / "source")
+        flake = "git+file:///tmp/source?shallow=1"
     # Linda's tests expect the user that Nix's sandbox gives them; the sandbox needs --privileged.
     nix(f"""printf 'experimental-features = nix-command flakes\\nsandbox = true\\nmax-jobs = auto\\n' >>/etc/nix/nix.conf
 if [ -e /parts/last.closure ]; then
     nix-store --realise $(cat /parts/needs) >/dev/null && nix-store --import </parts/last.closure >/dev/null || echo "Building every part"
 fi
-nix build --no-link --print-out-paths {url.replace("https://github.com/", "github:")}/{sha} >/out/path
+# A copy, because Nix refuses a repository of another user.
+[ ! -e /out/source ] || cp -r --no-preserve=ownership /out/source /tmp/source
+nix build --no-link --print-out-paths {flake} >/out/path
 for part in $(nix-store -qR $(cat /out/path)); do echo $part $(nix-store -q --references $part); done >/out/references""", output)
     last.unlink(missing_ok=True)
+    shutil.rmtree(output / "source", ignore_errors=True)
     references = {}
     for line in (output / "references").read_text().splitlines():
         part, *others = line.split()
@@ -85,7 +112,7 @@ for part in $(nix-store -qR $(cat /out/path)); do echo $part $(nix-store -q --re
     subprocess.run(["zstd", "-q", "-19", "-T0", "--rm", "-f", str(output / "linda.closure")], check=True)
     for name in ("needs", "linda.closure.zst"):
         shutil.copyfile(output / name, PARTS / name)
-    (output / "key").write_text(key(sha) + "\n")
+    (output / "key").write_text(key(sha, pulls) + "\n")
     print(f"{len(own)} of {len(references)} parts are Linda's own,",
           (output / "linda.closure.zst").stat().st_size >> 20, "MiB compressed")
 

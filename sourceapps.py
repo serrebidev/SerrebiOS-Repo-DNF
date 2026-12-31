@@ -8,12 +8,15 @@ commit an upgrade. Prints CHANGED when any pin moved, SAME otherwise.
 linda.json has the same form: python3 sourceapps.py linda.json
 A fourth value is the number of an upstream GitHub pull request to include while
 it is open: the pin is then the newest commit with it merged, as GitHub merges it.
+For Linda it can be several, as {number: commit}. The pin is then upstream's newest
+commit, and linda.py merges the newest commits of those that are still open.
 """
 import http.client
 import json
 import re
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 from pathlib import Path
@@ -48,6 +51,17 @@ def merged_with(url, number):
     raise ValueError(f"GitHub has not merged pull request {number} yet")
 
 
+def open_pulls(url, sha, pinned, pulls):
+    """The newest commits of the pull requests that are still open, once they are known to merge with sha."""
+    found = {number: github(url, f"pulls/{number}") for number in pulls}
+    heads = {number: pull["head"]["sha"] for number, pull in found.items() if pull["state"] == "open"}
+    if heads and (sha, heads) != (pinned, pulls):
+        from linda import merge
+        with tempfile.TemporaryDirectory() as folder:
+            merge(url, sha, heads, Path(folder, "source"))
+    return heads
+
+
 def commit_date(url, sha):
     if "github.com" in url:
         return github(url, f"commits/{sha}")["commit"]["committer"]["date"][:10].replace("-", "")
@@ -61,12 +75,16 @@ def commit_date(url, sha):
 
 for app, (url, pinned, _version, *pull) in list(pins.items()):
     try:
-        sha = merged_with(url, pull[0]) if pull else None
+        several = pull[0] if pull and isinstance(pull[0], dict) else None
+        sha = merged_with(url, pull[0]) if pull and several is None else None
         if sha is None:
             pull = []
             sha = subprocess.check_output(["git", "ls-remote", url, "HEAD"], text=True, timeout=60).split()[0]
         assert re.fullmatch(r"[0-9a-f]{40}", sha)
-        if sha == pinned:
+        if several:
+            heads = open_pulls(url, sha, pinned, several)
+            pull = [heads] if heads else []
+        if sha == pinned and pull == ([several] if several else pull):
             continue
         new = [url, sha, commit_date(url, sha), *pull]
     except (OSError, LookupError, ValueError, http.client.HTTPException, subprocess.SubprocessError) as error:
