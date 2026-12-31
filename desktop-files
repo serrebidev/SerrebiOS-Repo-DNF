@@ -103,7 +103,13 @@
 /usr/lib/firmware/serrebios-hda.fw
 /usr/lib/systemd/resolved.conf.d/50-nextdns.conf
 /usr/lib/systemd/system-preset/80-serrebios.preset
+/usr/lib/systemd/system/user@.service.d/50-serrebios-oom.conf
 /usr/lib/systemd/user-preset/80-serrebios.preset
+/usr/lib/systemd/user.conf.d/50-serrebios-oom.conf
+/usr/lib/systemd/user/at-spi-dbus-bus.service.d/50-serrebios-oom.conf
+/usr/lib/systemd/user/dbus-broker.service.d/50-serrebios-oom.conf
+/usr/lib/systemd/user/pipewire-pulse.service.d/50-serrebios-oom.conf
+/usr/lib/systemd/user/pipewire.service.d/50-serrebios-oom.conf
 /usr/lib/systemd/user/serrebios-distrobox-update.service
 /usr/lib/systemd/user/serrebios-distrobox-update.timer
 /usr/lib/systemd/user/serrebios-equalizer.service
@@ -112,7 +118,9 @@
 /usr/lib/systemd/user/serrebios-notification-history.service
 /usr/lib/systemd/user/serrebios-programs-update.service
 /usr/lib/systemd/user/serrebios-programs-update.timer
+/usr/lib/systemd/user/speech-dispatcher.service.d/50-serrebios-oom.conf
 /usr/lib/systemd/user/wireplumber.service.d/50-serrebios-mic.conf
+/usr/lib/systemd/user/wireplumber.service.d/50-serrebios-oom.conf
 /usr/lib/udev/rules.d/91-serrebios-usb-sleep.rules
 /usr/local/bin/archlinux
 /usr/local/bin/audiogame-manager
