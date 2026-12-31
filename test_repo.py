@@ -1030,5 +1030,107 @@ class GoogleDriveSetupTest(unittest.TestCase):
             self.assertNotIn("systemctl", log)
 
 
+class ProblemReports(unittest.TestCase):
+    """report-problems.sh with a pretend muse.ai, mail program and clock."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.home = Path(folder.name)
+        self.state = self.home / "state"
+        self.state.mkdir()
+        (self.home / "bin").mkdir()
+        self.write("alert-email", "owner")
+        self.write("muse-thread", "chat1\n")
+        self.day = 1000
+        for name, script in {
+            "muse-cli": """echo "$*" >>"$HOME/log"
+case $1 in
+    session-start) echo '{"session_id": "chat2"}' ;;
+    send) case ${MUSE:-} in
+        login) echo "auth error: api/session -> 401" >&2; exit 3 ;;
+        deleted) [ "$3" = chat2 ] || { echo '{"message":"session not found"}' >&2; exit 3; } ;; esac ;;
+    status) [ "${MUSE:-}" != login ] ;;
+esac""",
+            "mail": """{ echo "MAIL $*"; cat; } >>"$HOME/log" """,
+            "date": """case $1 in +%s) echo $((DAY * 86400)) ;; *) echo "day $DAY" ;; esac""",
+            "python3": "exit 0",
+        }.items():
+            (self.home / "bin" / name).write_text("#!/bin/bash\n" + script + "\n")
+            (self.home / "bin" / name).chmod(0o755)
+
+    def write(self, name, text):
+        (self.state / name).write_text(text)
+
+    def report(self, muse="", ok=True):
+        """What one run sends and mails."""
+        log = self.home / "log"
+        log.write_text("")
+        env = dict(os.environ, HOME=str(self.home), STATE=str(self.state), DAY=str(self.day), MUSE=muse,
+                   PATH=f"{self.home}/bin:{os.environ['PATH']}")
+        result = subprocess.run(["bash", "report-problems.sh"], env=env, capture_output=True, text=True)
+        self.assertEqual(result.returncode == 0, ok, result.stderr)
+        return log.read_text()
+
+    def test_a_problem_is_sent_once_with_the_instructions_first(self):
+        self.write("sent", "2026-W53\nold: BROKEN\n")
+        self.write("broken", "app: BROKEN x\n")
+        first = self.report()
+        self.assertIn("--thread chat1", first)
+        self.assertLess(first.index("standing instructions"), first.index("app: BROKEN x"))
+        self.assertNotIn("send", self.report())
+        self.write("broken", "app: BROKEN x\nother: BROKEN y\n")
+        second = self.report()
+        self.assertIn("other: BROKEN y", second)
+        self.assertNotIn("app: BROKEN x", second)
+        self.assertNotIn("## How to repair", second)
+
+    def test_a_problem_is_sent_again_when_it_returns_or_stays(self):
+        self.write("broken", "app: BROKEN x\n")
+        self.report()
+        self.write("broken", "")
+        self.day += 1
+        self.report()
+        self.write("broken", "app: BROKEN x\n")
+        self.day += 1
+        self.assertIn("app: BROKEN x", self.report())
+        sent = []
+        for _ in range(8):
+            self.day += 1
+            sent.append("send" in self.report())
+        self.assertEqual(sent, [False] * 6 + [True, False])
+
+    def test_the_owner_hears_of_a_problem_that_stays(self):
+        self.write("broken", "app: BROKEN x\n")
+        mails = []
+        for _ in range(6):
+            mails.append(self.report().count("MAIL") + self.report().count("MAIL"))
+            self.day += 1
+        self.assertEqual(mails, [0, 0, 0, 1, 0, 0])
+
+    def test_a_deleted_chat_is_replaced(self):
+        self.write("broken", "app: BROKEN x\n")
+        log = self.report("deleted")
+        self.assertIn("## How to repair", log[log.index("--thread chat2"):])
+        self.assertNotIn("MAIL", log)
+        self.assertEqual((self.state / "muse-thread").read_text(), "chat2\n")
+        self.assertNotIn("send", self.report("deleted"))
+
+    def test_an_expired_login_is_mailed_with_the_problems_and_tried_again(self):
+        self.write("broken", "app: BROKEN x\n")
+        self.assertIn("MAIL", self.report("login", ok=False))
+        self.assertNotIn("MAIL", self.report("login", ok=False))
+        self.assertIn("app: BROKEN x", self.report())
+        self.write("broken", "")
+        self.day += 1
+        self.assertIn("login on serrebiradio.com expired", self.report("login"))
+
+    def test_a_failed_check_is_sent_only_when_it_lasts(self):
+        self.write("checks", "MewPark: CHECK FAILED\n")
+        self.assertNotIn("send", self.report())
+        self.day += 1
+        self.assertIn("MewPark: CHECK FAILED", self.report())
+
+
 if __name__ == "__main__":
     unittest.main()

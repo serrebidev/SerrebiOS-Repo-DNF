@@ -8,6 +8,9 @@ repo=serrebidev/SerrebiOS-Repo-DNF
 forge=https://git.serrebiradio.com/api/v1/repos/serrebi/SerrebiOS-Repo-DNF
 state=/var/lib/serrebios-dnf web=/var/www/serrebios-dnf
 export GNUPGHOME=/root/.gnupg-serrebios DNF_ETAG_CACHE=$state/etags.json
+# Report problems however this script ends. Until it knows whether to build, an end counts as stopped early.
+trap 'bash "'"$PWD"'/report-problems.sh" || echo "problem report failed" >&2' EXIT
+echo "publish-update.sh: STOPPED before it could build" >$state/stopped
 GH_TOKEN=$(gh auth token); export GH_TOKEN
 forgejo() { curl -fsS -H @<(printf 'Authorization: token %s' "$(cat /root/forgejo-muse-token.txt)") "$@"; }
 
@@ -17,14 +20,14 @@ git fetch -q origin main
 git reset -q --hard origin/main
 # Each script keeps the old pin of an app it cannot read and names it on stderr.
 { python3 update.py; python3 sona.py; python3 sourceapps.py; python3 sourceapps.py linda.json; } 2>&1 >/dev/null | tee $state/waiting >&2
-bash sync-whatsnap.sh >$state/whatsnap || echo "whatSnap sync failed" >&2
+bash sync-whatsnap.sh >$state/whatsnap || echo "whatSnap: sync-whatsnap.sh FAILED" | tee -a $state/waiting >&2
 gh api repos/serrebidev/SerrebiOS/contents/overlay/usr/local/bin/serrebi-apps-update -H "Accept: application/vnd.github.raw" >$state/updater
 python3 bundled.py $state/updater $state/bundled.json
-bash report-problems.sh || echo "problem report failed" >&2
 overlay=$(gh api repos/serrebidev/SerrebiOS/git/trees/main --jq '.tree[] | select(.path == "overlay") | .sha')
 [ -n "$overlay" ]
 attempt="$(date +%F) $overlay $(cat github.json agnow.json mewpark.json teamtalk.json sona.json sourceapps.json linda.json $state/bundled.json ./*.py hearthstone-stage.sh umu-run.sh ./*.c ./*.h forza-motorsport.sh steam.sh game-window.sh shadow-rine.sh mtg-arena.sh media-server.sh rclone-gdrive-setup.sh serrebi-rclone-gdrive.service serrebi-rclone@.service build.sh evolution.sh panel.sh panel-patches/* googledrive.sh gvfs-google.* gnome-online-accounts-gtk.patch installer.sh installer-disks.patch vantage-patches/* Dockerfile Dockerfile.check | sha256sum | cut -d' ' -f1)"
 git checkout -q github.json teamtalk.json sona.json sourceapps.json linda.json
+: >$state/stopped
 [ "$attempt" != "$(cat $state/last-attempt 2>/dev/null)" ] || exit 0
 # The number must always rise, or an unchanged version would not count as an update.
 today=$(date +%Y%m%d)
@@ -124,8 +127,10 @@ python3 added.py >$state/added.txt && install -m 644 $state/added.txt $web/repod
 # A run fails for a broken package, which is named, or for AGNow, MewPark and TeamTalk, whose sites refuse the check now and then.
 if [ -f $state/new/published.json ]; then
     cat $state/new/failed >$state/broken 2>/dev/null || : >$state/broken
-    sed -i '/^Build packages/d' $state/sent 2>/dev/null || true
+    sed -i -E '/^[0-9]+ [0-9]+ Build packages/d' $state/sent 2>/dev/null || true
+    # report-problems.sh sends these if they last.
+    gh run view "$run" --repo $repo --json jobs --jq '.jobs[].steps[] | select(.conclusion == "failure") | .name |
+        capture("^Report a failed (?<app>.*) check$") | "\(.app): CHECK FAILED in the newest build"' >$state/checks || true
 fi
 rm -rf $state/new $state/next
-bash report-problems.sh || echo "problem report failed" >&2
 exit $result
