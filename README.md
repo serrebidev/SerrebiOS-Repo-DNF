@@ -99,7 +99,7 @@ An app whose newest release has no Linux file yet keeps its pin until the file a
 
 Run the tests with `python3 -m unittest`.
 
-AGNow's download needs an account. [agnow.py](agnow.py) signs in with the repository secrets AGNOW_USERNAME and AGNOW_PASSWORD. MewPark's needs a Brynify account: [mewpark.py](mewpark.py) uses BRYNIFY_USERNAME and BRYNIFY_PASSWORD. If that stops working, the workflow run fails with a message, but the other packages are still published.
+AGNow's download needs an account. [agnow.py](agnow.py) signs in with the repository secrets AGNOW_USERNAME and AGNOW_PASSWORD. MewPark's needs a Brynify account: [mewpark.py](mewpark.py) uses BRYNIFY_USERNAME and BRYNIFY_PASSWORD, and takes the newest Linux version of any channel the account can see. While the page lists none, the version already here stays. If the sign-in stops working, the workflow run fails with a message, but the other packages are still published.
 
 On the server, the checkout is /opt/serrebios-dnf, the signed packages and state are in /var/lib/serrebios-dnf, and the key is in /root/.gnupg-serrebios. Read the log with `journalctl -u serrebios-dnf`. To start a build at once, delete /var/lib/serrebios-dnf/last-attempt and run `systemctl start serrebios-dnf`.
 

@@ -192,7 +192,7 @@ jobs:
       - name: Report a failed MewPark check
         if: always() && steps.mewpark.outcome == 'failure'
         run: |
-          echo "::error::Could not check MewPark. The other packages were built. Check the BRYNIFY_USERNAME and BRYNIFY_PASSWORD secrets."
+          echo "::error::Could not check MewPark. The other packages were built. The Check MewPark step says why: the BRYNIFY_USERNAME and BRYNIFY_PASSWORD secrets, or a changed downloads page."
           exit 1
       - name: Report a failed TeamTalk check
         if: always() && steps.teamtalk.outcome == 'failure'
