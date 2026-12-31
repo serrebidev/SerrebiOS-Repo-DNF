@@ -88,6 +88,31 @@ def check(rpm):
         return name, rpm, "BROKEN the check took longer than 25 minutes"
 
 
+# The Steam files each package needs or provides: the new packages, then the published ones.
+STEAM = r"""
+install -m644 /repo/serrebios.repo /etc/yum.repos.d/
+install -Dm644 /repo/RPM-GPG-KEY-SerrebiOS /etc/pki/rpm-gpg/RPM-GPG-KEY-SerrebiOS
+for rpm in /new/*.rpm; do rpm -qp --nosignature --qf '@new %{NAME}\n[%{PROVIDENEVRS}\n][%{REQUIRENEVRS}\n]' "$rpm" || exit; done
+dnf5 -qy --repo=serrebios --setopt=serrebios.skip_if_unavailable=False repoquery --latest-limit=1 --qf '@old %{name}\n%{provides}\n%{requires}\n'
+"""
+
+
+def steam(listing, broken):
+    """The new Steam packages to hold back because one with other Steam files would stay beside them.
+
+    A game needs exactly the Steam files it was made with, so DNF cannot install a mixture.
+    """
+    new, old, name = {}, {}, None
+    for line in listing.splitlines():
+        if line.startswith("@"):
+            age, name = line[1:].split()
+            files = new if age == "new" else old
+        elif line.startswith("serrebios-steam-files("):
+            files[name] = line.strip()
+    new = {name: needs for name, needs in new.items() if name not in broken}
+    return sorted(new) if len(set({**old, **new}.values())) > 1 else []
+
+
 def main(output):
     rpms = sorted(output.glob("x86_64/*.rpm"))
     before = json.loads(Path("published.json").read_text())
@@ -102,6 +127,14 @@ def main(output):
             if verdict.startswith("ALREADY"):  # no worse than what users have, so do not hold it back
                 continue
             broken.append(name)
+    if rpms:
+        listing = subprocess.run(["docker", "run", "--rm", "--security-opt", "label=disable", "-v", f"{Path.cwd()}:/repo:ro",
+                                  "-v", f"{rpms[0].parent.resolve()}:/new:ro", "serrebi-check:45", "bash", "-c", STEAM],
+                                 stdout=subprocess.PIPE, text=True, timeout=600, check=True).stdout
+        held = steam(listing, broken)
+        if held:
+            print("held back with the other Steam packages:", *held)
+            broken += held
     # Only now: the checks above install packages that need each other. These only work as one set.
     sets = (("evolution",), ("mate-panel", "libwnck3", "mate-media"), ("gnome-online-accounts", "serrebios-gvfs-google"))
     held = tuple(one for names in sets if any(name.startswith(names) for name in broken) for one in names)

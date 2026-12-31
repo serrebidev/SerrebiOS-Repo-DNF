@@ -8,8 +8,19 @@ repo=serrebidev/SerrebiOS-Repo-DNF
 forge=https://git.serrebiradio.com/api/v1/repos/serrebi/SerrebiOS-Repo-DNF
 state=/var/lib/serrebios-dnf web=/var/www/serrebios-dnf
 export GNUPGHOME=/root/.gnupg-serrebios DNF_ETAG_CACHE=$state/etags.json
+here=$PWD
+finish() {
+    # A build that gave nothing, or whose publishing stopped, is tried again, twice a day. After that it is a problem.
+    if grep -q '^Build packages' $state/broken 2>/dev/null &&
+        [ "$(grep -cx "$(date +%F)" $state/retries 2>/dev/null || true)" != 2 ]; then
+        date +%F >>$state/retries
+        rm -f $state/last-attempt
+        : >$state/broken
+    fi
+    bash "$here/report-problems.sh" || echo "problem report failed" >&2
+}
 # Report problems however this script ends. Until it knows whether to build, an end counts as stopped early.
-trap 'bash "'"$PWD"'/report-problems.sh" || echo "problem report failed" >&2' EXIT
+trap finish EXIT
 echo "publish-update.sh: STOPPED before it could build" >$state/stopped
 GH_TOKEN=$(gh auth token); export GH_TOKEN
 forgejo() { curl -fsS -H @<(printf 'Authorization: token %s' "$(cat /root/forgejo-muse-token.txt)") "$@"; }

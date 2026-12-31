@@ -20,7 +20,7 @@ Never run build.yml on main yourself: the server would not publish that build. N
 
 - `NAME: BROKEN ...`: the package does not build, install or start. Users keep its last working version.
 - `NAME: ALREADY ...`: the published version has this problem too. The line stays until a new version of the package passes.
-- `Build packages: the newest build or its publishing failed`: the build gave no packages, or the server stopped while publishing. The server's journal says which.
+- `Build packages: the newest build or its publishing failed`: three times today the build gave no packages, or the server stopped while publishing. The server's journal says which.
 - `publish-update.sh: STOPPED ...`: the server's script fails before it can build, on two days. Its journal has the error. Repair the cause, not the check.
 - `AGNow`, `MewPark` or `TeamTalk: CHECK FAILED ...`: the newest version could not be read, on two days. The step "Check NAME" in the newest run says why. Test the login before blaming it. A page without a Linux file is no failure, and the pin stays. BearWare's error 454 is temporary.
 - `no single file like X`: look at the app's newest release. If its Linux file was renamed, correct the pin in github.json. If its Linux build failed, repair that when it is the owner's app.

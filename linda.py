@@ -4,7 +4,9 @@ Runs on the build host, with Docker. Usage: python3 linda.py OUTPUT_DIRECTORY
 Linda is a Nix program of about 440 parts. Nix's public cache has nearly all of them, so the package carries only the
 others, and serrebios-linda-install fetches the rest. Does nothing while the published package is from the same commit.
 """
+import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -44,9 +46,15 @@ def split(references, cached):
     return own, sorted({r for path in own for r in references[path] if cached[r]})
 
 
+def key(sha):
+    """Her commit and how build.py packages her, so that a change to either is published."""
+    recipe = re.search(r"^def linda\(\):.*?(?=^for step in )", Path(__file__).with_name("build.py").read_text(), re.S | re.M).group()
+    return f"{sha}-{hashlib.sha256(recipe.encode()).hexdigest()[:16]}"
+
+
 def main(output):
     url, sha = json.loads(Path("linda.json").read_text())["linda"][:2]
-    if json.loads(Path("published.json").read_text()).get("getlinda-linda", "").endswith(" " + sha):
+    if json.loads(Path("published.json").read_text()).get("getlinda-linda", "").endswith(" " + key(sha)):
         print("Linda has not changed")
         return
     output.mkdir(parents=True, exist_ok=True)
@@ -77,7 +85,7 @@ for part in $(nix-store -qR $(cat /out/path)); do echo $part $(nix-store -q --re
     subprocess.run(["zstd", "-q", "-19", "-T0", "--rm", "-f", str(output / "linda.closure")], check=True)
     for name in ("needs", "linda.closure.zst"):
         shutil.copyfile(output / name, PARTS / name)
-    (output / "key").write_text(sha + "\n")
+    (output / "key").write_text(key(sha) + "\n")
     print(f"{len(own)} of {len(references)} parts are Linda's own,",
           (output / "linda.closure.zst").stat().st_size >> 20, "MiB compressed")
 

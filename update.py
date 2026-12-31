@@ -108,15 +108,15 @@ def newest(full, tag, filename, digest):
     return [release["tag_name"], asset["name"], asset["digest"]]
 
 
-# Forks packaged only until upstream's own releases have the Linux file.
-UPSTREAM = {"whatSnap": "aryanchoudharypro/whatSnap"}
+# Forks packaged only until upstream has the Linux file, and the release and file to look for there.
+UPSTREAM = {"whatSnap": ("aryanchoudharypro/whatSnap", "latest", "whatSnap.tar.gz")}
 
 
 def main():
-    for fork, upstream in UPSTREAM.items():
+    for fork, (upstream, tag, filename) in UPSTREAM.items():
         if fork in pins:
             try:
-                pins[upstream] = newest(upstream, *pins[fork])
+                pins[upstream] = newest(upstream, tag, filename, pins[fork][2])
             except (OSError, LookupError, ValueError, http.client.HTTPException):
                 continue  # not there yet
             changed.append(f"{fork}: {pins.pop(fork)[0]} -> {upstream} {pins[upstream][0]}")

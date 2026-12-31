@@ -149,7 +149,7 @@ def unchanged(name, source, recipe):
 
 LIBRARIES = {"caster": " /usr/bin/ffmpeg pipewire-utils pulseaudio-utils speech-dispatcher-utils avahi-tools glib2", "scrcpy": " android-tools",
              "accessible-iptv": " sdl2-compat", "blindrss": " sdl2-compat webkit2gtk4.1", "paperback": " webkit2gtk4.1",
-             "whatsnap": " rpm dnf5 polkit", "blindrss-classic": " libwayland-server", "fastsm": " libwayland-server",
+             "blindrss-classic": " libwayland-server", "fastsm": " libwayland-server",
              "fastplay": " openssl3-libs speech-dispatcher-libs",
              "blindpilot": " webkit2gtk4.1", "plexible": " libglvnd-opengl", "tone-generator": " portaudio",
              # The names BlindFB's own launcher looks for. It does not start without them.
@@ -348,7 +348,11 @@ if command -v systemctl >/dev/null; then
     systemctl daemon-reload >/dev/null 2>&1 || :
     systemctl try-restart dnf5-automatic.timer >/dev/null 2>&1 || :
     systemctl start --no-block serrebios-cpu-power.service >/dev/null 2>&1 || :
-    systemctl enable serrebios-greeter-speech.service >/dev/null 2>&1 || :
+    # Each of these is turned on once, so that whoever turns it off keeps it off.
+    if [ ! -e /var/lib/serrebios/greeter-speech ]; then
+        systemctl enable serrebios-greeter-speech.service >/dev/null 2>&1 &&
+        mkdir -p /var/lib/serrebios && touch /var/lib/serrebios/greeter-speech
+    fi
     systemctl disable serrebi-apps-update.timer >/dev/null 2>&1 || :
     systemctl disable source-app-update@sona-tools.timer source-app-update@postroom.timer source-app-update@sona-media-center.timer source-app-update@sona-mud.timer >/dev/null 2>&1 || :
     systemctl disable fauxdacious-update.timer openevv-update.timer source-app-update@fenrir.timer source-app-update@fastroute.timer source-app-update@whisper.timer >/dev/null 2>&1 || :
@@ -613,8 +617,8 @@ def github():
     cli = {"codestats": "cs", "gitkeep": "gitkeep", "podfeed": "podfeed"}
     versions = {"FastSM": "0.5.0", "FastGH": "0.2.0",
                 "FastChat": "1", "FastEdit": "1", "FastPlay": "1", "phonon-linux": "1",
-                # Both follow the build of every change, which has no number of its own.
-                "paperback": "1.3.0", "codestats": "1.1.2"}
+                # These follow the build of every change, which has no number of its own.
+                "paperback": "1.3.0", "codestats": "1.1.2", "whatSnap": "0.2.0"}
     prefixes = {"serrebidev": "serrebi", "masonasons": "mason", "OnjLouis": "onj", "trypsynth": "trypsynth",
                 "orinks": "orinks", "orinks-games": "orinks", "getlinda": "getlinda",
                 "blindgoofball": "serrebi", "aryanchoudharypro": "serrebi", "FabricMC": "serrebi", "hozosch": "serrebi",
@@ -683,7 +687,8 @@ def github():
             shutil.copyfile(archive, binary)
             binary.chmod(0o755)
             package(f"{prefix}-{repo}", version, f"{cli[repo]} command line tool by {owner}",
-                    "glibc", f"/usr/bin/{cli[repo]}")
+                    # Fedora's clearsilver has another cs.
+                    "glibc" + ("\nConflicts: clearsilver python3-cs" if repo == "codestats" else ""), f"/usr/bin/{cli[repo]}")
         elif repo in servers:
             server(updater["unpack"](archive, root), repo, version, *servers[repo])
         elif repo == "facebook-cli":
@@ -832,7 +837,7 @@ def github():
                 menu.write_text(f"[Desktop Entry]\nType=Application\nName={title}\nComment={comment}\nExec=/usr/bin/{key}\n{terminal}Categories={category}\n")
             package(f"{prefix}-" + key, version, f"{title} - {comment}", GUI + LIBRARIES.get(key, ""),
                     files,
-                    # Upstream's whatSnap can have a lower number than the fork's previews it replaces.
+                    # Upstream's whatSnap has a lower number than the fork's previews it replaced.
                     epoch=int(owner == "aryanchoudharypro"))
 
     for full, pin in json.loads(Path("github.json").read_text()).items():
@@ -1499,7 +1504,7 @@ def fastroute(fetch, wrapper, pins):
     wrapper(root / "usr/local/bin/frplay", "exec /opt/fastroute/frplay")
     (dest / ".revision").write_text(sha + "\n")
     package("serrebios-fastroute", version, "FastRoute - Route, process and record audio between applications and devices",
-            "gtk3 pipewire-libs ffmpeg-libs libcurl libX11",
+            "gtk3 pipewire-libs ffmpeg-libs libcurl libX11 pcre2-utf32 libSM libICE sdl2-compat libnotify",
             "/opt/fastroute\n/usr/local/bin/fastroute\n/usr/local/bin/frplay")
     shutil.rmtree(work)
 
@@ -2140,10 +2145,14 @@ WantedBy=timers.target
         # The server cannot be installed inside this installation, so the service waits until DNF is free.
         package(unit, "1", f"{title} - Installs it from its maker and keeps it updated", "curl python3 xdg-utils libnotify systemd rpm dnf5",
                 "\n".join("/" + path for path in files), f"""
+%post
+# Only a new installation turns the timer on, so that whoever turns it off keeps it off.
+[ $1 != 1 ] || [ ! -d /run/systemd/system ] || systemctl enable {unit}.timer || :
 %posttrans
 [ -d /run/systemd/system ] || exit 0
 systemctl daemon-reload
-systemctl enable --now {unit}.timer
+systemctl -q is-enabled {unit}.timer || exit 0
+systemctl start {unit}.timer
 systemctl start --no-block {unit}.service
 %preun
 [ $1 != 0 ] || [ ! -d /run/systemd/system ] || systemctl disable --now {unit}.timer || :
@@ -2222,11 +2231,13 @@ def whisper(fetch, wrapper, pins):
     for path in sorted((work / "build/bin").glob("*")):
         if path.name == "whisper-cli" or ".so" in path.name:
             shutil.copy2(path, dest / "lib" / path.name)
+            # CMake leaves "$ORIGIN:", and its empty end would load libraries from the folder the user is in.
+            subprocess.run(["patchelf", "--set-rpath", "$ORIGIN", str(dest / "lib" / path.name)], check=True)
     shutil.copy2(work / "LICENSE", dest / "LICENSE")
     wrapper(root / "usr/local/bin/whisper-cli", "exec /opt/whisper/lib/whisper-cli")
     (dest / ".revision").write_text(sha + "\n")
     package("serrebios-whisper", version, "Whisper - Offline speech recognition for dictation",
-            "libstdc++",
+            "libstdc++ libgomp",
             "/opt/whisper\n/usr/local/bin/whisper-cli")
     shutil.rmtree(work)
 
