@@ -175,7 +175,7 @@ class PullRequests(unittest.TestCase):
         self.assertEqual(self.pins_after({"8": pull("open", "9")}), ["a" * 40, "20261224", {"7": "7" * 40, "8": "9" * 40}])
 
     def test_one_that_conflicts_is_left_out(self):
-        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as said:
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
             repo, git = Path(folder, "repo"), ["git", "-C", str(Path(folder, "repo")), "-c", "user.name=t", "-c", "user.email=t@t"]
 
             def commit(name, text):
@@ -193,9 +193,8 @@ class PullRequests(unittest.TestCase):
             pulls = {"1": pull("b", "one"), "2": pull("a", "two"), "3": pull("c", "three"), "4": "f" * 40}
             newest = pull("a", "new")
             work = Path(folder, "work")
-            linda.merge(f"file://{repo}", newest, pulls, work)
+            self.assertEqual(linda.merge(f"file://{repo}", newest, pulls, work), ["2", "4"])
             self.assertEqual({path.name: path.read_text() for path in work.iterdir() if path.is_file()}, {"a": "new", "b": "one", "c": "three"})
-            self.assertEqual([number for number in pulls if f"pull request {number}," in said.getvalue()], ["2", "4"])
 
 
 class Hearthstone(unittest.TestCase):

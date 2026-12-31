@@ -50,7 +50,9 @@ def split(references, cached):
 
 
 def merge(url, sha, pulls, work):
-    """Check out sha in work and merge the pull requests that do not conflict. The same pins always give the same commit."""
+    """Check out sha in work and merge the pull requests that do not conflict. The same pins always give the same commit.
+    Returns the numbers of those left out."""
+    left_out = []
     git = ["git", "-C", str(work)]
     subprocess.run(["git", "init", "-q", str(work)], check=True)
     # Deep enough for where each pull request left upstream. NVDA's whole history takes minutes.
@@ -66,8 +68,9 @@ def merge(url, sha, pulls, work):
             subprocess.run([*git, "merge", "-q", "--no-ff", "-m", f"Merge pull request {number}", head],
                            check=True, timeout=600, env={**os.environ, **who})
         except subprocess.SubprocessError:
-            print(f"::warning::Linda is built without pull request {number}, which does not merge")
+            left_out.append(number)
             subprocess.run([*git, "reset", "-q", "--hard"], check=True)
+    return left_out
 
 
 def key(sha, pulls=None):
@@ -92,8 +95,11 @@ def main(output):
         subprocess.run(["zstd", "-q", "-d", "-f", str(PARTS / "linda.closure.zst"), "-o", str(last)])
     build = "nix build --no-link --print-out-paths"
     upstream = f'{build} {url.replace("https://github.com/", "github:")}/{sha} >/out/path'
+    # build.yml reports these, and report-problems.sh has muse.ai repair them.
+    problems = []
     if pulls:
-        merge(url, sha, pulls, output / "source")
+        problems = [f"Linda: PR #{number} does not merge, so she is built without it"
+                    for number in merge(url, sha, pulls, output / "source")]
         # The copy is because Nix refuses a repository of another user.
         upstream = f"""cp -r --no-preserve=ownership /out/source /tmp/source
 {build} 'git+file:///tmp/source?shallow=1' >/out/path || {{ touch /out/plain; {upstream}; }}"""
@@ -107,7 +113,7 @@ for part in $(nix-store -qR $(cat /out/path)); do echo $part $(nix-store -q --re
     last.unlink(missing_ok=True)
     shutil.rmtree(output / "source", ignore_errors=True)
     if (output / "plain").exists():
-        print("::warning::Linda does not build with her pull requests, so this is upstream alone")
+        problems.append("Linda: does not build with her PRs, so this is upstream alone")
         pulls = {}  # The key then differs from the pins, so the next build tries them again.
     references = {}
     for line in (output / "references").read_text().splitlines():
@@ -124,6 +130,7 @@ for part in $(nix-store -qR $(cat /out/path)); do echo $part $(nix-store -q --re
     for name in ("needs", "linda.closure.zst"):
         shutil.copyfile(output / name, PARTS / name)
     (output / "key").write_text(key(sha, pulls) + "\n")
+    (output / "problems").write_text("".join(line + "\n" for line in problems))
     print(f"{len(own)} of {len(references)} parts are Linda's own,",
           (output / "linda.closure.zst").stat().st_size >> 20, "MiB compressed")
 

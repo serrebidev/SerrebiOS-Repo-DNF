@@ -78,6 +78,7 @@ jobs:
             echo "getlinda-linda: BROKEN does not build" >>"$WORK/out/failed"
           elif gh run download ${{ github.run_id }} --repo ${{ github.repository }} --name linda --dir "$WORK/github/linda"; then
             cp "$WORK/github/linda/linda.json" .
+            cat "$WORK/github/linda/problems" >>"$WORK/out/failed"
           fi
       - name: Check AGNow
         id: agnow
