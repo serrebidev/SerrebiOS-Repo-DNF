@@ -83,9 +83,9 @@ class Pins(unittest.TestCase):
 
     def test_whatsnap_moves_upstream_once_it_has_the_linux_file(self):
         name, upstream = "whatSnap-linux-x86_64.tar.gz", "aryanchoudharypro/whatSnap"
-        for files, owner, tag in ((["whatSnap.zip"], "whatSnap", "linux-v0.2.9"), ([name], upstream, "0.2.1")):
+        for files, owner, tag in ((["whatSnap.zip"], "whatSnap", "linux-v0.2.9"), (["whatSnap.tar.gz"], upstream, "latest")):
             pins = {"whatSnap": ["linux-v0.2.8", name, "x"]}
-            self.run_main(pins, lambda url, headers: release("0.2.1", *files) if upstream in url
+            self.run_main(pins, lambda url, headers: release("latest", *files) if upstream in url
                           else release("linux-v0.2.9", name))
             self.assertEqual({k: v[0] for k, v in pins.items()}, {owner: tag})
 
@@ -242,9 +242,28 @@ class Check(unittest.TestCase):
         cached = {"glibc": True, "espeak": False, "python": True, "linda": False}
         self.assertEqual(linda.split(references, cached), (["espeak", "linda"], ["glibc", "python"]))
 
+    def test_a_change_to_how_linda_is_packaged_is_published(self):
+        before = linda.key("a" * 40)
+        self.assertNotEqual(before, linda.key("b" * 40))
+        text = Path("build.py").read_text()
+        for old, same in (("Linda is now $path", False), ("def steam():", True)):
+            self.assertIn(old, text)
+            with mock.patch.object(Path, "read_text", return_value=text.replace(old, old + "#")):
+                self.assertEqual(linda.key("a" * 40) == before, same)
+
+    def test_steam_packages_are_published_only_with_the_same_steam_files(self):
+        old = "@old serrebios-steam-access\nserrebios-steam-files(1)\n@old game\nserrebios-steam-files(1)\n@old other\nglibc\n"
+        new = "@new serrebios-steam-access\nserrebios-steam-files(2)\n@new game\nserrebios-steam-files(2)\n@new other\nglibc\n"
+        self.assertEqual(check.steam(new + old, []), [])
+        self.assertEqual(check.steam(new + old, ["game"]), ["serrebios-steam-access"])
+        self.assertEqual(check.steam("@new game\nserrebios-steam-files(2)\n" + old, []), ["game"])  # the other did not build
+        self.assertEqual(check.steam("@new game\nserrebios-steam-files(1)\n" + old, []), [])
+        self.assertEqual(check.steam("@new other\nglibc\n" + old, ["other"]), [])
+
     def test_packages_that_need_each_other_are_held_back_as_sets(self):
         names = ["evolution", "evolution-data-server", "evolution-ews", "gnome-online-accounts-libs", "mason-fastgh", "mate-panel", "mate-panel-libs", "mate-media", "libwnck3", "serrebios-gvfs-google"]
         with tempfile.TemporaryDirectory() as folder, contextlib.chdir(folder), contextlib.redirect_stdout(io.StringIO()), \
+                mock.patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "")), \
                 mock.patch.object(check, "check", lambda rpm: (n := rpm.name.rsplit("-", 2)[0], rpm, "BROKEN x" if n in ("evolution-ews", "mate-panel-libs", "serrebios-gvfs-google") else "OK")):
             Path("out/x86_64").mkdir(parents=True)
             for name in names:

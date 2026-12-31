@@ -12,7 +12,7 @@ from pathlib import Path
 from update import ROLLING
 
 # Not apps for this repository.
-IGNORE = {"SerrebiOS-Repo-DNF", "SerrebiOS", "linda"}  # Linda comes from her newest source, in linda.json
+IGNORE = {"SerrebiOS-Repo-DNF", "SerrebiOS", "linda", "whatSnap"}  # Linda comes from her newest source, in linda.json, and whatSnap from upstream
 QUERY = """query($endCursor: String) { user(login: "serrebidev") {
   repositories(first: 100, after: $endCursor, ownerAffiliations: OWNER, privacy: PUBLIC, isArchived: false) {
     pageInfo { hasNextPage endCursor }

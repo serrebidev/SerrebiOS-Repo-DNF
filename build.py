@@ -149,7 +149,7 @@ def unchanged(name, source, recipe):
 
 LIBRARIES = {"caster": " /usr/bin/ffmpeg pipewire-utils pulseaudio-utils speech-dispatcher-utils avahi-tools glib2", "scrcpy": " android-tools",
              "accessible-iptv": " sdl2-compat", "blindrss": " sdl2-compat webkit2gtk4.1", "paperback": " webkit2gtk4.1",
-             "whatsnap": " rpm dnf5 polkit", "blindrss-classic": " libwayland-server", "fastsm": " libwayland-server",
+             "blindrss-classic": " libwayland-server", "fastsm": " libwayland-server",
              "fastplay": " openssl3-libs speech-dispatcher-libs",
              "blindpilot": " webkit2gtk4.1", "plexible": " libglvnd-opengl", "tone-generator": " portaudio",
              # The names BlindFB's own launcher looks for. It does not start without them.
@@ -613,8 +613,8 @@ def github():
     cli = {"codestats": "cs", "gitkeep": "gitkeep", "podfeed": "podfeed"}
     versions = {"FastSM": "0.5.0", "FastGH": "0.2.0",
                 "FastChat": "1", "FastEdit": "1", "FastPlay": "1", "phonon-linux": "1",
-                # Both follow the build of every change, which has no number of its own.
-                "paperback": "1.3.0", "codestats": "1.1.2"}
+                # These follow the build of every change, which has no number of its own.
+                "paperback": "1.3.0", "codestats": "1.1.2", "whatSnap": "0.2.0"}
     prefixes = {"serrebidev": "serrebi", "masonasons": "mason", "OnjLouis": "onj", "trypsynth": "trypsynth",
                 "orinks": "orinks", "orinks-games": "orinks", "getlinda": "getlinda",
                 "blindgoofball": "serrebi", "aryanchoudharypro": "serrebi", "FabricMC": "serrebi", "hozosch": "serrebi",
@@ -832,7 +832,7 @@ def github():
                 menu.write_text(f"[Desktop Entry]\nType=Application\nName={title}\nComment={comment}\nExec=/usr/bin/{key}\n{terminal}Categories={category}\n")
             package(f"{prefix}-" + key, version, f"{title} - {comment}", GUI + LIBRARIES.get(key, ""),
                     files,
-                    # Upstream's whatSnap can have a lower number than the fork's previews it replaces.
+                    # Upstream's whatSnap has a lower number than the fork's previews it replaced.
                     epoch=int(owner == "aryanchoudharypro"))
 
     for full, pin in json.loads(Path("github.json").read_text()).items():
