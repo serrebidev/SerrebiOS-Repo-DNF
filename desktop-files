@@ -111,6 +111,7 @@
 /usr/lib/systemd/user/serrebios-programs-update.service
 /usr/lib/systemd/user/serrebios-programs-update.timer
 /usr/lib/systemd/user/wireplumber.service.d/50-serrebios-mic.conf
+/usr/lib/udev/rules.d/91-serrebios-usb-sleep.rules
 /usr/local/bin/archlinux
 /usr/local/bin/audiogame-manager
 /usr/local/bin/debian
@@ -130,6 +131,7 @@
 /usr/local/bin/serrebios-desktop
 /usr/local/bin/serrebios-dictate
 /usr/local/bin/serrebios-disable-arch
+/usr/local/bin/serrebios-disks
 /usr/local/bin/serrebios-distrobox-update
 /usr/local/bin/serrebios-dns
 /usr/local/bin/serrebios-drivers
@@ -158,6 +160,7 @@
 /usr/local/bin/serrebios-torbrowser-setup
 /usr/local/bin/serrebios-update-notified
 /usr/local/bin/serrebios-update-schedule
+/usr/local/bin/serrebios-usb-sleep
 /usr/local/bin/serrebios-wifi
 /usr/local/bin/serrebios-wine-clipboard
 /usr/local/bin/serrebios-wine-init
@@ -178,6 +181,7 @@
 /usr/local/share/applications/fastroute.desktop
 /usr/local/share/applications/fenrir.desktop
 /usr/local/share/applications/google-chrome.desktop
+/usr/local/share/applications/googledrive-add.desktop
 /usr/local/share/applications/googledrive.desktop
 /usr/local/share/applications/icloud.desktop
 /usr/local/share/applications/linux-game-manager.desktop
@@ -193,6 +197,7 @@
 /usr/local/share/applications/serrebios-cheat-sheet.desktop
 /usr/local/share/applications/serrebios-claude.desktop
 /usr/local/share/applications/serrebios-codex.desktop
+/usr/local/share/applications/serrebios-disks.desktop
 /usr/local/share/applications/serrebios-dns.desktop
 /usr/local/share/applications/serrebios-drivers.desktop
 /usr/local/share/applications/serrebios-equalizer.desktop
