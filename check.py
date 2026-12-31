@@ -136,7 +136,7 @@ def main(output):
             print("held back with the other Steam packages:", *held)
             broken += held
     # Only now: the checks above install packages that need each other. These only work as one set.
-    sets = (("evolution",), ("mate-panel", "libwnck3", "mate-media"), ("gnome-online-accounts", "serrebios-gvfs-google"))
+    sets = (("evolution",), ("mate-panel", "libwnck3", "mate-media"), ("speech-dispatcher", "python3-speechd"), ("gnome-online-accounts", "serrebios-gvfs-google"))
     held = tuple(one for names in sets if any(name.startswith(names) for name in broken) for one in names)
     for rpm in rpms:
         name = rpm.name.rsplit("-", 2)[0]

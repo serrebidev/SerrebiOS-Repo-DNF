@@ -21,7 +21,8 @@ def older(new, old):
     return subprocess.check_output(["rpm", "--eval", f"%{{lua:print(rpm.vercmp('{new}', '{old}'))}}"], text=True).strip() == "-1"
 
 
-PANEL = ("mate-panel", "mate-panel-libs", "libwnck3", "mate-media")
+PANEL = ("mate-panel", "mate-panel-libs", "libwnck3", "mate-media", "python3-speechd",
+         *("speech-dispatcher" + part for part in ("", "-devel", "-doc", "-espeak-ng", "-festival", "-flite", "-libs", "-utils")))
 DRIVE = ("gnome-online-accounts", "gnome-online-accounts-gtk", "gnome-online-accounts-libs", "serrebios-gvfs-google")
 published_path = Path(__file__).with_name("published.json")
 published = json.loads(published_path.read_text()) if published_path.exists() else {}
