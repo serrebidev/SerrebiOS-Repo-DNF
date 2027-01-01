@@ -1,5 +1,8 @@
 name: Diagnose the speech-dispatcher-doc check
-on: workflow_dispatch
+on:
+  push:
+    branches: [fix-check-system-bus]
+    paths: [diag-trigger]
 jobs:
   diag:
     runs-on: ubuntu-latest
