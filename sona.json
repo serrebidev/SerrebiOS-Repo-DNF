@@ -6,17 +6,17 @@
   ],
   "sona-media-center": [
     "sona-linux/sona-media-center",
-    "70f5e0a94c15a5fc982b62fc396979860c008650",
-    "20261231"
+    "d97769badeaaba155e03ea043afd04b19e9daefc",
+    "20270101"
   ],
   "sona-mud": [
     "sona-linux/sona-mud",
-    "0af2cb1f483a78243f91bd952a0eaccdddba7fe0",
-    "20261226"
+    "0b81d3fd9803d8496b70a50193b0ac65f71537a3",
+    "20270101"
   ],
   "postroom": [
     "sona-linux/postroom",
-    "e0cbd0b99519ac27ec6ce24413328e805d85bc48",
+    "59510a5b042e696fce02ff50413345458eb3bbb6",
     "20270101"
   ],
   "alt-f4-closer": [
@@ -41,8 +41,8 @@
   ],
   "sona-chat": [
     "sona-linux/barnard-window",
-    "f872c587b676bd02ad14e0f0c33f93e5a571b38d",
-    "20261224"
+    "c78187cd34352d30a77fed80e24de8fa36cdf5c4",
+    "20270101"
   ],
   "sona-chat-engine": [
     "sona-linux/sona-chat",
@@ -51,8 +51,8 @@
   ],
   "sona-jukebox": [
     "sona-linux/sona-jukebox",
-    "3846b1e895b2057fb40f9bc3c76f05721a10682d",
-    "20261206"
+    "cf1ccbee94e4302bb0bdfcc24b0816ed89935578",
+    "20270101"
   ],
   "sona-magnifier": [
     "sona-linux/sona-magnifier",
@@ -61,18 +61,18 @@
   ],
   "sona-sonobus": [
     "sona-linux/sonobus-window",
-    "3f243eac7dca7494f70fc46109b44115cd090171",
-    "20261224"
+    "eb8a67442e49ee6cb24d5b900ca83201b517e1d2",
+    "20270101"
   ],
   "sona-studio": [
     "sona-linux/sona-studio",
-    "8dc08432b5c51f84bd34b9a3f3c1f309dd07ae0f",
-    "20261230"
+    "4d6746042ebebdd4fd4635dfd5d315f4172100cb",
+    "20270101"
   ],
   "sona-virtual-machines": [
     "sona-linux/sona-virtual-machines",
-    "d925bb1146f40bc41115b833c44f01485f9b2d28",
-    "20261228"
+    "fee30b4a150fd6921115aaf1adee839ff4b7b9fe",
+    "20270101"
   ],
   "sonobus": [
     "sona-linux/sonobus",
@@ -96,8 +96,8 @@
   ],
   "virtual-cables": [
     "sona-linux/virtual-cables",
-    "afc5a40af2af7a15d0a2cc523975e9d8f8ec9423",
-    "20261218"
+    "9550ce8260f2b4cc2a7c4f003cd8fb7bd85782ce",
+    "20270101"
   ],
   "sona-telegram": [
     "sona-linux/sona-telegram",

@@ -97,7 +97,7 @@
   "trypsynth/paperback": [
     "latest",
     "paperback-x64.tar.gz",
-    "sha256:19c9081c670cf0a86885c6d26b2b8ed6ec366cfe9b5533cd2477ba9d065f84b6"
+    "sha256:4c4d0abfb5c943e666e6b07b9ea030097b08fff0e829ebe0a606da71f2bf027f"
   ],
   "trypsynth/podfeed": [
     "v0.3.0",
@@ -215,9 +215,9 @@
     "sha256:70997b717873236879c997141d52d30f767aad8f5c0bdb230559262a7c675593"
   ],
   "Jackett/Jackett": [
-    "v0.25.388",
+    "v0.25.407",
     "Jackett.Binaries.LinuxAMDx64.tar.gz",
-    "sha256:0bb3e3fb75e5e840e3193246edd27855ab71c69a20cce39cd7206de1b1bb062c"
+    "sha256:39a38e35871dcbee397df045be0ff49db6e3cb98b2b7586f699c513f8a78fe35"
   ],
   "aryanchoudharypro/whatSnap": [
     "latest",
