@@ -30,9 +30,9 @@
     "sha256:7c1e7b578dbc029b1fb11fd46ebdb9abb33183854f638d0381b2870347680d0b"
   ],
   "BlindRSS": [
-    "v2.12.4",
-    "BlindRSS-linux-v2.12.4.tar.gz",
-    "sha256:d7c14ba84bcdbdecc6946f0b86698197295af3a505a667b86f5b0fd1ba86bf05"
+    "v2.12.5",
+    "BlindRSS-linux-v2.12.5.tar.gz",
+    "sha256:a927fee6af62919f58febf88c1cbe2bcd76ded3a872a95c1d34bcd7d4c917563"
   ],
   "orca-remote": [
     "v0.10.2",
@@ -97,7 +97,7 @@
   "trypsynth/paperback": [
     "latest",
     "paperback-x64.tar.gz",
-    "sha256:4c4d0abfb5c943e666e6b07b9ea030097b08fff0e829ebe0a606da71f2bf027f"
+    "sha256:021c6681519d9a3a938a3ea4c82fef16c11d55868490cd72d931efbb7e13c073"
   ],
   "trypsynth/podfeed": [
     "v0.3.0",

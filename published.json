@@ -83,9 +83,9 @@
   "serrebi-blinddl": "0.34.4 deb82736cae9f329397e435f583b35feeb309d117ecd390e31960c54781d1bb2",
   "serrebi-blindfb": "0.7.194 31cdb0558a1eee67b0f2e0b464d1a7b823c47dc584916563b569abbf77330945",
   "serrebi-blindpilot": "0.85.3 54260caf3caea23c9fb0393df57ecf685f01dea5cee64075561793d347890fad",
-  "serrebi-blindradio": "0.3.49 b5c1a8133b58c2cdf4c8d8dcba49a6b3e969d747c64892486960d6c7f5e5f35e",
+  "serrebi-blindradio": "0.3.50 e5b35fbaaec0ec2dd41906cbc5c081b5fcd888ddebf065c114676665176c5b9f",
   "serrebi-blindrss": "0.1.159 b3f951dff222045fb1eeb3b33c57fb0e004d18f40b838d3a80cc10ebca397836",
-  "serrebi-blindrss-classic": "2.12.4 081a641c98629f094179c85c417284ed8ae14c63130a16370236f408a77dea5d",
+  "serrebi-blindrss-classic": "2.12.5 106723e83c6bb37bfcf98911b83062e57ca4e1e203ca4a675081f371d162320f",
   "serrebi-caster": "0.6.4 733654c939d7c09819f43c423e837fcfaffc29c0168497c386827a5a28014e2e",
   "serrebi-facebook-cli": "0.1.5.138 b4c001587e95927a6a28d3af13dbcbceb650c01adc0087def970431e65e57cf3",
   "serrebi-fastsm": "0.5.0 7891fec05b012d04daefb07f751bf7c2bf1f73414d58505f0b415500d5f18dbc",
@@ -146,7 +146,7 @@
   "trypsynth-codestats": "1.1.2 16ddf5c5417e50e215f9cd79fa04b4719bec54e7546037c0078a75fa0f9b3915",
   "trypsynth-easymark": "20251127 a22247057160baddd667ada249f316ae7a56377ff67868280634cbb8d5ec75ae",
   "trypsynth-gitkeep": "0.5.2 bf4df4341fdce93698cc3388589316341752ec3d30326371933fca067591bb63",
-  "trypsynth-paperback": "1.3.0 fbce78d3f33487bb01aef0fbf46ed011fa87d273c43e3a8e9aba5ff40c44e7ad",
+  "trypsynth-paperback": "1.3.0 0c38336118cd9a2f720fd7dbef4ea6159be6abe977be61a6869ec40ccee95d24",
   "trypsynth-podfeed": "0.3.0 9e7823feadd0c487b7fb214a760e348838384b4c28d823ad44b722134270713a",
   "trypsynth-scriptview": "0.7.0 12aeb9b7e3d997357a2c559652228ad9b6f9b67f53366833754b100586f2e3b4"
 }
