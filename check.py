@@ -12,6 +12,8 @@ from pathlib import Path
 INSIDE = r"""
 name=$1 new=$2
 dbus-uuidgen >/etc/machine-id  # Qt programs and games stop without one
+mkdir -p /run/dbus
+dbus-daemon --system --fork  # Every real system has a system bus. Without one, mate-power-preferences stops and mate-power-statistics crashes.
 install -m644 /repo/serrebios.repo /etc/yum.repos.d/
 install -Dm644 /repo/RPM-GPG-KEY-SerrebiOS /etc/pki/rpm-gpg/RPM-GPG-KEY-SerrebiOS
 printf '[new]\nname=new\nbaseurl=file:///new\ngpgcheck=0\n' >/etc/yum.repos.d/new.repo
@@ -53,7 +55,12 @@ start() {
 # The same crash has other process numbers and times in every run. The exit code still counts.
 same() { sed -E '/ stopped with code /{s/ code ([0-9]+)/ code\1/; s/([^a-z0-9])[0-9]+/\1#/g}' <<<"$1"; }
 
-dnf5 -qy --disable-repo=new install "$name" >/tmp/old.log 2>&1 && old=$(start) || old="not installed"
+# A mirror can fail once, and a failed old install would make every file of the new package look new.
+if dnf5 -qy --disable-repo=new install "$name" >/tmp/old.log 2>&1 || { sleep 20; dnf5 -qy --disable-repo=new --refresh install "$name" >>/tmp/old.log 2>&1; }; then
+    old=$(start)
+else
+    old="not installed"
+fi
 rpm -ql "$name" 2>/dev/null | sort >/tmp/old.files
 if ! dnf5 -y install "$new" >/tmp/new.log 2>&1; then
     # A mirror can fail once.

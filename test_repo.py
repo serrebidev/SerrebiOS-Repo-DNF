@@ -283,6 +283,10 @@ class Check(unittest.TestCase):
                 self.assertEqual(conf.read_text(), value + "\n")
 
 
+    def test_the_check_container_has_a_system_bus_and_retries_the_old_install(self):
+        self.assertIn("dbus-daemon --system --fork", check.INSIDE)
+        self.assertIn('sleep 20; dnf5 -qy --disable-repo=new --refresh install "$name"', check.INSIDE)
+
     def test_incomplete_check_cannot_report_success(self):
         for code, text in [(1, "OK"), (0, "starting"), (125, "ALREADY failed")]:
             with self.subTest(code=code, text=text), mock.patch.object(subprocess, "run",

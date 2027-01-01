@@ -1,7 +1,7 @@
 #!/bin/bash
 # Build the MATE panel, its window list, its volume control, its power manager and Speech Dispatcher from Fedora's newest
 # source, with the labels and fixes in panel-patches. Does nothing while the published packages have the same
-# source and patches.
+# source and patches. The power manager's programs are checked with a system bus, as on a real system.
 # Usage: panel.sh OUTPUT_DIRECTORY
 set -euo pipefail
 shopt -s inherit_errexit  # or a mirror that is down would look like a change
