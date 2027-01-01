@@ -15,9 +15,9 @@
     "sha256:b5a13b73dd82d39dd2816b68e28c2f1ef8944d116b29b21b7f0ffd4cda174a9d"
   ],
   "Accessible-IPTV-Client": [
-    "v1.154.1",
-    "accessible-iptv-client_1.154.1-1_all.deb",
-    "sha256:9041dea942684749272fa169cdd1d50e9cb327bf356d89fe729a343f661b47e1"
+    "v1.155.0",
+    "accessible-iptv-client_1.155.0-1_all.deb",
+    "sha256:d49a37e75e5a9179f9fa4a1d64ff5341ed9caae6244233a4b679ee07d7d20282"
   ],
   "InstallTheCli-s": [
     "v1.5.34",
@@ -97,7 +97,7 @@
   "trypsynth/paperback": [
     "latest",
     "paperback-x64.tar.gz",
-    "sha256:d4aaa1c134b91a965a6338a44aafc079353bcf27fde6196e283a390487e9392a"
+    "sha256:19c9081c670cf0a86885c6d26b2b8ed6ec366cfe9b5533cd2477ba9d065f84b6"
   ],
   "trypsynth/podfeed": [
     "v0.3.0",
@@ -145,9 +145,9 @@
     "sha256:255627d15efcd0e37e7942ff89c17219c86ba3708fc34978e1e61d059f2378ea"
   ],
   "orinks-games/Freight-Fate@testing": [
-    "2.0-tester-20261231",
-    "FreightFate-2.0-tester-20261231-linux-x64.tar.gz",
-    "sha256:cb84a6ec4b83107a09a6df190bf406bfb36ea4b54d7c4060098484eab2f574b0"
+    "2.0-tester-20270101",
+    "FreightFate-2.0-tester-20270101-linux-x64.tar.gz",
+    "sha256:6b37542eb78e5c3c38e777efb5f18b6decaca767386d153ab1e612d2a712bad2"
   ],
   "orinks-games/wickets@testing": [
     "v1.10.3",
