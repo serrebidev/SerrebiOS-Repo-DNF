@@ -50,6 +50,9 @@ start() {
     done
 }
 
+# The same crash has other process numbers and times in every run. The exit code still counts.
+same() { sed -E '/ stopped with code /{s/ code ([0-9]+)/ code\1/; s/([^a-z0-9])[0-9]+/\1#/g}' <<<"$1"; }
+
 dnf5 -qy --disable-repo=new install "$name" >/tmp/old.log 2>&1 && old=$(start) || old="not installed"
 rpm -ql "$name" 2>/dev/null | sort >/tmp/old.files
 if ! dnf5 -y install "$new" >/tmp/new.log 2>&1; then
@@ -67,7 +70,7 @@ files=$(rpm -ql "$name" | grep -v '^/opt/' | sort | comm -23 - /tmp/old.files | 
 [ -z "${owners:-}" ] || { echo "BROKEN contains files that belong to Fedora packages: $owners"; exit; }
 now=$(start)
 if [ -z "$now" ]; then echo OK
-elif [ "$old" = "$now" ]; then echo "ALREADY $now"
+elif [ "$(same "$old")" = "$(same "$now")" ]; then echo "ALREADY $now"
 else echo "BROKEN $now"
 fi
 """

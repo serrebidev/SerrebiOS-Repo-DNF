@@ -16,7 +16,8 @@ docker run --rm -v "$work:/work:z" fedora:45 bash -ec '
     ls'
 [ "$(find "$work" -name '*.src.rpm' | wc -l)" = 5 ]
 key=$( (ls "$work"; cat panel-patches/*.patch panel.sh) | sha256sum | cut -d' ' -f1)
-if grep -q "^  \"mate-panel\": \".* $key\"" published.json; then
+# The power manager too: check.py can hold it back while the panel is published.
+if [ "$(grep -cE "^  \"mate-(panel|power-manager)\": \".* $key\"" published.json)" = 2 ]; then
     echo "The panel has not changed"
     exit 0
 fi
