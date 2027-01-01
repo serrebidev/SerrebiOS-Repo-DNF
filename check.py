@@ -33,6 +33,13 @@ start() {
     fi
     # The entries of the desktop open programs people may not have installed, and the installer's need its own session.
     case $name in serrebios-desktop|anaconda-webui) return 0 ;; esac
+    if [ "$name" = mate-power-manager ]; then
+        # Its programs talk to logind and UPower, which every real system runs and this container does not.
+        mkdir -p /run/systemd/system
+        [ -x /usr/lib/systemd/systemd-logind ] && ! pgrep -f systemd-logind >/dev/null 2>&1 && { /usr/lib/systemd/systemd-logind >/dev/null 2>&1 & }
+        [ -x /usr/libexec/upowerd ] && ! pgrep -x upowerd >/dev/null 2>&1 && { /usr/libexec/upowerd >/dev/null 2>&1 & }
+        sleep 2
+    fi
     for file in $(rpm -ql "$name" | grep '/applications/.*[.]desktop$'); do
         command=$(sed -n 's/^Exec=//p' "$file" | head -n 1 | sed 's/ %[a-zA-Z]//g')
         code=0

@@ -286,6 +286,8 @@ class Check(unittest.TestCase):
     def test_the_check_container_has_a_system_bus_and_retries_the_old_install(self):
         self.assertIn("dbus-daemon --system --fork", check.INSIDE)
         self.assertIn('sleep 20; dnf5 -qy --disable-repo=new --refresh install "$name"', check.INSIDE)
+        self.assertIn("/usr/lib/systemd/systemd-logind", check.INSIDE)
+        self.assertIn("/usr/libexec/upowerd", check.INSIDE)
 
     def test_incomplete_check_cannot_report_success(self):
         for code, text in [(1, "OK"), (0, "starting"), (125, "ALREADY failed")]:
