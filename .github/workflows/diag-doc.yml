@@ -1,0 +1,34 @@
+name: Diagnose the speech-dispatcher-doc check
+on: workflow_dispatch
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build speech-dispatcher from Fedora's source and list the doc files, old and new
+        run: |
+          mkdir -p "$PWD/diag"
+          gh release download 20261231.13 --repo serrebidev/SerrebiOS-Repo-DNF --pattern "speech-dispatcher-doc*" --dir diag
+          docker run --rm -e RELEASE=20261231.99 -v "$PWD:/repo:ro" -v "$PWD/diag:/diag" fedora:45 bash -ec '
+            printf "minrate=300k\ntimeout=15\n" >>/etc/dnf/dnf.conf
+            dnf5 -qy install dnf5-plugins rpm-build
+            cd /tmp
+            dnf5 -q download --source speech-dispatcher
+            ls -l *.src.rpm
+            rpm -i *.src.rpm
+            cp /repo/panel-patches/speech-dispatcher.patch /root/rpmbuild/SOURCES/
+            cd /root/rpmbuild/SPECS
+            sed -i -E "0,/^Source0:/s//Patch9999: speech-dispatcher.patch\nSource0:/; s/^Release:.*/Release: $RELEASE%{?dist}/" speech-dispatcher.spec
+            dnf5 -qy builddep speech-dispatcher.spec
+            rpmbuild -bb --define "debug_package %{nil}" speech-dispatcher.spec
+            echo "=== NEW doc files"
+            rpm -qlp /root/rpmbuild/RPMS/noarch/speech-dispatcher-doc-*.rpm
+            echo "=== NEW doc requires"
+            rpm -qp --requires /root/rpmbuild/RPMS/noarch/speech-dispatcher-doc-*.rpm
+            echo "=== OLD doc files"
+            rpm -qlp /diag/speech-dispatcher-doc-*.rpm
+            echo "=== OLD doc requires"
+            rpm -qp --requires /diag/speech-dispatcher-doc-*.rpm
+          '
+        env:
+          GH_TOKEN: ${{ github.token }}
