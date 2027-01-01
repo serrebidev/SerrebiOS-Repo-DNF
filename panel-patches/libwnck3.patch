@@ -1,31 +1,65 @@
-diff -ruN a/libwnck/tasklist.c b/libwnck/tasklist.c
---- a/libwnck/tasklist.c	2026-12-24 19:48:21.960122400 -0700
-+++ b/libwnck/tasklist.c	2026-12-24 19:48:21.993233900 -0700
-@@ -4085,6 +4085,31 @@
+From d862c41b1df6c8c3a88bf1b7fae98d0519cfe42c Mon Sep 17 00:00:00 2001
+From: serrebidev <41898282+github-actions[bot]@users.noreply.github.com>
+Date: Thu, 31 Dec 2026 17:17:19 -0700
+Subject: [PATCH] tasklist: improve accessibility of window buttons
+
+The label shows a minimized window as "[title]" and one that needs
+attention in bold. Screen readers read the brackets as part of the
+title and do not get the bold text at all. Say both states in words
+in the accessible name.
+
+The accessible description defaults to the tooltip, which repeats the
+title, so clear it. Use the push button role: clicking activates or
+minimizes a window instead of toggling a setting.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ libwnck/tasklist.c | 48 ++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 48 insertions(+)
+
+diff --git a/libwnck/tasklist.c b/libwnck/tasklist.c
+index 248e16e..ce46292 100644
+--- a/libwnck/tasklist.c
++++ b/libwnck/tasklist.c
+@@ -3787,6 +3787,45 @@ wnck_task_get_needs_attention (WnckTask *task)
    return needs_attention != FALSE;
  }
  
-+/* The label shows a minimized window as [title] and one that needs attention in bold. Say both in words,
-+ * and leave out the tooltip, which repeats the title. */
++/* The label marks these states only with brackets and bold text */
 +static void
-+wnck_task_update_accessible (WnckTask *task)
++wnck_task_update_accessible_name (WnckTask *task)
 +{
-+  AtkObject *accessible = gtk_widget_get_accessible (task->button);
-+  char *text = wnck_task_get_text (task, FALSE, FALSE);
++  AtkObject *accessible;
++  gboolean minimized;
++  gboolean needs_attention;
++  char *text;
 +  char *name;
 +
++  text = wnck_task_get_text (task, FALSE, FALSE);
 +  if (text == NULL)
 +    return;
 +
-+  name = g_strconcat (text,
-+                      task->type == WNCK_TASK_WINDOW && wnck_window_is_minimized (task->window) ? ", " : "",
-+                      task->type == WNCK_TASK_WINDOW && wnck_window_is_minimized (task->window) ? _("minimized") : "",
-+                      wnck_task_get_needs_attention (task) ? ", " : "",
-+                      wnck_task_get_needs_attention (task) ? _("needs attention") : "",
-+                      NULL);
-+  atk_object_set_name (accessible, name);
-+  atk_object_set_description (accessible, "");
-+  atk_object_set_role (accessible, ATK_ROLE_PUSH_BUTTON);
++  minimized = task->type == WNCK_TASK_WINDOW &&
++              wnck_window_is_minimized (task->window);
++  needs_attention = wnck_task_get_needs_attention (task);
++
++  if (minimized && needs_attention)
++    /* Translators: accessible name of a window list button, %s is a window title */
++    name = g_strdup_printf (_("%s, minimized, needs attention"), text);
++  else if (minimized)
++    /* Translators: accessible name of a window list button, %s is a window title */
++    name = g_strdup_printf (_("%s, minimized"), text);
++  else if (needs_attention)
++    /* Translators: accessible name of a window list button, %s is a window title */
++    name = g_strdup_printf (_("%s, needs attention"), text);
++  else
++    name = g_strdup (text);
++
++  /* Setting the same name again would still notify screen readers */
++  accessible = gtk_widget_get_accessible (task->button);
++  if (g_strcmp0 (atk_object_get_name (accessible), name) != 0)
++    atk_object_set_name (accessible, name);
++
 +  g_free (name);
 +  g_free (text);
 +}
@@ -33,19 +67,36 @@ diff -ruN a/libwnck/tasklist.c b/libwnck/tasklist.c
  static void
  wnck_task_update_visible_state (WnckTask *task)
  {
-@@ -4118,6 +4143,7 @@
-    * to do */
+@@ -3821,6 +3860,8 @@ wnck_task_update_visible_state (WnckTask *task)
    gtk_widget_set_tooltip_text (task->button, text);
    g_free (text);
-+  wnck_task_update_accessible (task);
  
++  wnck_task_update_accessible_name (task);
++
    gtk_widget_queue_resize (GTK_WIDGET (task->tasklist));
  }
-@@ -4608,6 +4634,7 @@
-   text = wnck_task_get_text (task, FALSE, FALSE);
+ 
+@@ -4267,6 +4308,7 @@ static void
+ wnck_task_create_widgets (WnckTask *task, GtkReliefStyle relief)
+ {
+   GdkPixbuf *pixbuf;
++  AtkObject *accessible;
+   char *text;
+   static const GtkTargetEntry targets[] = {
+     { (gchar *) "application/x-wnck-window-id", 0, 0 }
+@@ -4311,6 +4353,12 @@ wnck_task_create_widgets (WnckTask *task, GtkReliefStyle relief)
    gtk_widget_set_tooltip_text (task->button, text);
    g_free (text);
-+  wnck_task_update_accessible (task);
  
++  /* The description defaults to the tooltip, which repeats the name */
++  accessible = gtk_widget_get_accessible (task->button);
++  atk_object_set_description (accessible, "");
++  atk_object_set_role (accessible, ATK_ROLE_PUSH_BUTTON);
++  wnck_task_update_accessible_name (task);
++
    /* Set up signals */
    if (task->type != WNCK_TASK_STARTUP_SEQUENCE)
+     g_signal_connect_object (G_OBJECT (task->button), "toggled",
+-- 
+2.98.0
+

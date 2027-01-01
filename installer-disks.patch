@@ -203,7 +203,7 @@ new file mode 100644
 index 0000000..e61fb95
 --- /dev/null
 +++ b/src/helpers/disk-identity.js
-@@ -0,0 +1,78 @@
+@@ -0,0 +1,81 @@
 +/*
 + * Copyright (C) 2026 SerrebiOS contributors
 + * SPDX-License-Identifier: LGPL-2.1-or-later
@@ -224,19 +224,22 @@ index 0000000..e61fb95
 +/* The number printed on the disk. udev puts the vendor and model in front of it, the namespace of an NVMe disk or the
 + * address of a USB disk behind it, and gives the model alone for a disk without a number. */
 +export const getDiskSerial = (devices, disk) => {
++    const normalize = value => (value || "").trim().replace(/[\s_]+/g, "_");
 +    const attrs = devices[disk]?.attrs?.v || {};
-+    const serial = (attrs.serial || "").trim().replace(/-\d+:\d+$/, "");
-+    const model = (attrs.model || "").trim().replace(/\s+/g, "_");
++    const serial = normalize(attrs.serial).replace(/-\d+:\d+$/, "");
++    const model = normalize(attrs.model);
 +
-+    if (model && serial.endsWith(model)) {
-+        return "";
-+    }
-+    const at = serial.indexOf(model + "_");
-+    if (!model || at < 0) {
++    if (!model) {
 +        return serial;
 +    }
-+    const number = serial.slice(at + model.length + 1);
-+    return devices[disk].name.v.startsWith("nvme") ? number.replace(/_\d+$/, "") : number;
++    if (serial.endsWith(model)) {
++        return "";
++    }
++    if (devices[disk].name.v.startsWith("nvme") && serial.startsWith(model + "_")) {
++        return serial.slice(model.length + 1).replace(/_\d+$/, "");
++    }
++    // The kernel cuts the model of SATA and USB disks to 16 characters, so it does not show where the number starts.
++    return serial.split("_").pop();
 +};
 +
 +export const getDiskSerialText = (devices, disk) => {
