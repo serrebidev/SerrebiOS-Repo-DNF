@@ -79,7 +79,7 @@ cd $state/new
 shopt -s nullglob
 files=(*.rpm *.tar.gz *.tgz) rpms=(*.rpm) names=()
 for rpm in "${rpms[@]}"; do
-    [[ $rpm == *-"$release".fc45.x86_64.rpm ]]
+    [[ $rpm == *-"$release".fc45.x86_64.rpm || $rpm == *-"$release".fc45.noarch.rpm ]]
     names+=("${rpm%-*}")
 done
 cd - >/dev/null
@@ -97,7 +97,7 @@ if [ ${#rpms[@]} -gt 0 ]; then
     fi
     WORK=$state/next bash sign.sh >$state/sign.log
     [ "$(ls $state/next/out/x86_64/*.rpm | wc -l)" = "$(grep -c '":' $state/new/published.json)" ]
-    cp $state/next/out/x86_64/*-"$release".fc45.x86_64.rpm $state/new/
+    for signed in $state/next/out/x86_64/*-"$release".fc45.*.rpm; do cp "$signed" $state/new/; done
 
     title="SerrebiOS Fedora 45 packages $release"
     notes=$(printf 'Updated packages:\n\n'; printf -- '- %s\n' "${names[@]}")

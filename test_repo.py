@@ -1238,6 +1238,21 @@ esac""",
         self.assertEqual(build("other-2", ""), line)
         self.assertEqual(build("app-x-1.1", ""), "")
 
+    def test_publishing_names_a_noarch_package_of_this_release(self):
+        script = Path("publish-update.sh").read_text()
+        start = script.index("files=(*.rpm")
+        end = "done\n"
+        script = script[start:script.index(end, start) + len(end)]
+        folder = self.home / "new"
+        folder.mkdir()
+        for name in ("app-1-20270101.1.fc45.x86_64.rpm", "app-doc-1-20270101.1.fc45.noarch.rpm"):
+            (folder / name).touch()
+        result = subprocess.run(["bash", "-euo", "pipefail", "-c",
+                                 f"release=20270101.1\n{script}" + "printf '%s\n' \"${names[@]}\""],
+                                cwd=folder, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "app-1\napp-doc-1\n")
+
     def test_a_failed_check_is_sent_only_when_it_lasts(self):
         self.write("checks", "MewPark: CHECK FAILED\n")
         self.assertNotIn("send", self.report())
