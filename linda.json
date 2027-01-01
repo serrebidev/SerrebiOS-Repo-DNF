@@ -1,14 +1,10 @@
 {
   "linda": [
     "https://github.com/getlinda/linda",
-    "5480c64411af5d660154844dd1dc7d2c5d6b75f2",
+    "8a02678fa3d2b8b5be0343ad3ef7cbe230894aeb",
     "20270101",
     {
-      "259": "7f23632eefcef011fa59303fc82414db4d7e6a4a",
-      "269": "46d0c2b12e04bf0b7868c7541f4ebf4d5f8a5892",
-      "270": "467df1a23b1ca23df601a56661964494a72ec908",
-      "282": "f1116c0d2a2a745a2dd838559ed7575e48bb6c29",
-      "283": "c2886e0233a81f91dc12a8916c664b5e5950684d"
+      "282": "aff7727b1d56b6b853e0ce4b083e91a85b07352e"
     }
   ]
 }
