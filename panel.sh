@@ -1,6 +1,6 @@
 #!/bin/bash
-# Build the MATE panel, its window list, its volume control and Speech Dispatcher from Fedora's newest source, with the
-# labels and fixes in panel-patches that screen readers need. Does nothing while the published packages have the same
+# Build the MATE panel, its window list, its volume control, its power manager and Speech Dispatcher from Fedora's newest
+# source, with the labels and fixes in panel-patches. Does nothing while the published packages have the same
 # source and patches.
 # Usage: panel.sh OUTPUT_DIRECTORY
 set -euo pipefail
@@ -12,9 +12,9 @@ docker run --rm -v "$work:/work:z" fedora:45 bash -ec '
     printf "minrate=300k\ntimeout=15\n" >>/etc/dnf/dnf.conf
     dnf5 -qy install dnf5-plugins
     cd /work
-    dnf5 -q download --source mate-panel libwnck3 mate-media speech-dispatcher
+    dnf5 -q download --source mate-panel libwnck3 mate-media mate-power-manager speech-dispatcher
     ls'
-[ "$(find "$work" -name '*.src.rpm' | wc -l)" = 4 ]
+[ "$(find "$work" -name '*.src.rpm' | wc -l)" = 5 ]
 key=$( (ls "$work"; cat panel-patches/*.patch panel.sh) | sha256sum | cut -d' ' -f1)
 if grep -q "^  \"mate-panel\": \".* $key\"" published.json; then
     echo "The panel has not changed"
@@ -29,13 +29,13 @@ docker run --rm -e RELEASE -v "$work:/work:z" -v "$PWD/panel-patches:/patches:ro
     sed -i "s/mozilla-thunderbird.desktop/org.gnome.Evolution.desktop/" /root/rpmbuild/SOURCES/mate-panel_fedora*.layout
     grep -q org.gnome.Evolution.desktop /root/rpmbuild/SOURCES/mate-panel_fedora-40.layout
     cd /root/rpmbuild/SPECS
-    for package in mate-panel libwnck3 mate-media speech-dispatcher; do
+    for package in mate-panel libwnck3 mate-media mate-power-manager speech-dispatcher; do
         cp "/patches/$package.patch" /root/rpmbuild/SOURCES/
         # %autosetup in these specs applies every patch. This release number is higher than any of Fedora.
         sed -i -E "0,/^Source0:/s//Patch9999: $package.patch\nSource0:/; s/^Release:.*/Release: $RELEASE%{?dist}/" "$package.spec"
         dnf5 -qy builddep "$package.spec"
     done
-    for package in mate-panel libwnck3 mate-media speech-dispatcher; do
+    for package in mate-panel libwnck3 mate-media mate-power-manager speech-dispatcher; do
         rpmbuild -bb --define "debug_package %{nil}" "$package.spec" &
         builds+=($!)
     done

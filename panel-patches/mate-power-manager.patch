@@ -1,0 +1,175 @@
+diff -ruN a/src/gpm-backlight.c b/src/gpm-backlight.c
+--- a/src/gpm-backlight.c	2024-02-25 13:17:59.000000000 -0800
++++ b/src/gpm-backlight.c	2026-12-31 21:22:20.519412211 -0700
+@@ -69,7 +69,6 @@
+ 	gboolean		 system_is_idle;
+ 	GTimer			*idle_timer;
+ 	guint			 idle_dim_timeout;
+-	guint			 master_percentage;
+ };
+ 
+ enum {
+@@ -126,6 +125,42 @@
+ 	return ret;
+ }
+ 
++static void gpm_settings_key_changed_cb (GSettings *settings, const gchar *key, GpmBacklight *backlight);
++static gboolean gpm_backlight_notify_system_idle_changed (GpmBacklight *backlight, gboolean is_idle);
++
++/**
++ * gpm_backlight_save:
++ * @percentage: The brightness the user chose
++ *
++ * Save it as the level on AC power, or on battery as the amount to dim that level by,
++ * so that it survives dimming, charger changes and logging in again.
++ **/
++static void
++gpm_backlight_save (GpmBacklight *backlight, guint percentage)
++{
++	GSettings *settings = backlight->priv->settings;
++	gdouble brightness_ac;
++	gboolean on_battery;
++
++	g_object_get (backlight->priv->client, "on-battery", &on_battery, NULL);
++	brightness_ac = g_settings_get_double (settings, GPM_SETTINGS_BRIGHTNESS_AC);
++
++	/* the hardware has this level already */
++	g_signal_handlers_block_by_func (settings, gpm_settings_key_changed_cb, backlight);
++	if (on_battery && g_settings_get_boolean (settings, GPM_SETTINGS_BACKLIGHT_BATTERY_REDUCE)) {
++		if (percentage < brightness_ac) {
++			g_settings_set_int (settings, GPM_SETTINGS_BRIGHTNESS_DIM_BATT,
++					    100 - (gint) round (percentage * 100.0 / brightness_ac));
++		} else {
++			g_settings_set_int (settings, GPM_SETTINGS_BRIGHTNESS_DIM_BATT, 0);
++			g_settings_set_double (settings, GPM_SETTINGS_BRIGHTNESS_AC, percentage);
++		}
++	} else {
++		g_settings_set_double (settings, GPM_SETTINGS_BRIGHTNESS_AC, percentage);
++	}
++	g_signal_handlers_unblock_by_func (settings, gpm_settings_key_changed_cb, backlight);
++}
++
+ /**
+  * gpm_backlight_set_brightness:
+  **/
+@@ -146,15 +181,14 @@
+ 		return FALSE;
+ 	}
+ 
+-	/* just set the master percentage for now, don't try to be clever */
+-	backlight->priv->master_percentage = percentage;
+-
+ 	/* sets the current policy brightness */
+ 	ret = gpm_brightness_set (backlight->priv->brightness, percentage, &hw_changed);
+ 	if (!ret) {
+ 		g_set_error_literal (error, gpm_backlight_error_quark (),
+ 				      GPM_BACKLIGHT_ERROR_GENERAL,
+ 				      "Cannot set policy brightness");
++	} else {
++		gpm_backlight_save (backlight, MIN (percentage, 100));
+ 	}
+ 	/* we emit a signal for the brightness applet */
+ 	if (ret && hw_changed) {
+@@ -282,8 +316,8 @@
+ 		return FALSE;
+ 	}
+ 
+-	/* get the last set brightness */
+-	brightness = backlight->priv->master_percentage / 100.0f;
++	/* always start from the saved level: the current one may be dimmed already */
++	brightness = g_settings_get_double (backlight->priv->settings, GPM_SETTINGS_BRIGHTNESS_AC) / 100.0f;
+ 	g_debug ("1. main brightness %f", brightness);
+ 
+ 	/* get battery status */
+@@ -330,6 +364,11 @@
+ 	/* convert to percentage */
+ 	value = (guint) ((brightness * 100.0f) + 0.5);
+ 
++	/* only the user turns the screen fully dark */
++	if (value == 0 && g_settings_get_double (backlight->priv->settings, GPM_SETTINGS_BRIGHTNESS_AC) > 0 &&
++	    g_settings_get_int (backlight->priv->settings, GPM_SETTINGS_BRIGHTNESS_DIM_BATT) < 100)
++		value = 1;
++
+ 	/* only do stuff if the brightness is different */
+ 	gpm_brightness_get (backlight->priv->brightness, &old_value);
+ 	if (old_value == value) {
+@@ -370,7 +409,6 @@
+ 		      NULL);
+ 
+ 	if (g_strcmp0 (key, GPM_SETTINGS_BRIGHTNESS_AC) == 0) {
+-		backlight->priv->master_percentage = g_settings_get_double (settings, key);
+ 		gpm_backlight_brightness_evaluate_and_set (backlight, FALSE, TRUE);
+ 
+ 	} else if (on_battery && g_strcmp0 (key, GPM_SETTINGS_BRIGHTNESS_DIM_BATT) == 0) {
+@@ -418,9 +456,15 @@
+ 	GError *error = NULL;
+ 	guint percentage;
+ 	gboolean hw_changed;
+-	gboolean on_battery;
+ 	g_debug ("Button press event type=%s", type);
+ 
++	/* step from the level before idle dimming, not from the dimmed one */
++	if (backlight->priv->system_is_idle &&
++	    (g_strcmp0 (type, GPM_BUTTON_BRIGHT_UP) == 0 || g_strcmp0 (type, GPM_BUTTON_BRIGHT_DOWN) == 0)) {
++		gpm_backlight_notify_system_idle_changed (backlight, FALSE);
++		gpm_backlight_brightness_evaluate_and_set (backlight, FALSE, TRUE);
++	}
++
+ 	if (g_strcmp0 (type, GPM_BUTTON_BRIGHT_UP) == 0) {
+ 		/* go up one step */
+ 		ret = gpm_brightness_up (backlight->priv->brightness, &hw_changed);
+@@ -432,15 +476,7 @@
+ 			msd_media_keys_window_set_volume_level (MSD_MEDIA_KEYS_WINDOW (backlight->priv->popup),
+ 								percentage);
+ 			gpm_backlight_dialog_show (backlight);
+-			/* save the new percentage */
+-			backlight->priv->master_percentage = percentage;
+-			/* if using AC power supply, save the new brightness settings */
+-			g_object_get (backlight->priv->client, "on-battery", &on_battery, NULL);
+-			if (!on_battery) {
+-				g_debug ("saving brightness for ac supply: %u", percentage);
+-				g_settings_set_double (backlight->priv->settings, GPM_SETTINGS_BRIGHTNESS_AC,
+-						       percentage*1.0);
+-			}
++			gpm_backlight_save (backlight, percentage);
+ 		}
+ 		/* we emit a signal for the brightness applet */
+ 		if (ret && hw_changed) {
+@@ -458,15 +494,7 @@
+ 			msd_media_keys_window_set_volume_level (MSD_MEDIA_KEYS_WINDOW (backlight->priv->popup),
+ 								percentage);
+ 			gpm_backlight_dialog_show (backlight);
+-			/* save the new percentage */
+-			backlight->priv->master_percentage = percentage;
+-			/* if using AC power supply, save the new brightness settings */
+-			g_object_get (backlight->priv->client, "on-battery", &on_battery, NULL);
+-			if (!on_battery) {
+-				g_debug ("saving brightness for ac supply: %u", percentage);
+-				g_settings_set_double (backlight->priv->settings, GPM_SETTINGS_BRIGHTNESS_AC,
+-						       percentage*1.0);
+-			}
++			gpm_backlight_save (backlight, percentage);
+ 		}
+ 		/* we emit a signal for the brightness applet */
+ 		if (ret && hw_changed) {
+@@ -631,9 +659,6 @@
+ static void
+ brightness_changed_cb (GpmBrightness *brightness, guint percentage, GpmBacklight *backlight)
+ {
+-	/* save the new percentage */
+-	backlight->priv->master_percentage = percentage;
+-
+ 	/* we emit a signal for the brightness applet */
+ 	g_debug ("emitting brightness-changed : %u", percentage);
+ 	g_signal_emit (backlight, signals [BRIGHTNESS_CHANGED], 0, percentage);
+@@ -739,10 +764,6 @@
+ 	backlight->priv->settings = g_settings_new (GPM_SETTINGS_SCHEMA);
+ 	g_signal_connect (backlight->priv->settings, "changed", G_CALLBACK (gpm_settings_key_changed_cb), backlight);
+ 
+-	/* set the main brightness, this is designed to be updated if the user changes the
+-	 * brightness so we can undim to the 'correct' value */
+-	backlight->priv->master_percentage = g_settings_get_double (backlight->priv->settings, GPM_SETTINGS_BRIGHTNESS_AC);
+-
+ 	/* watch for brightness up and down buttons and also check lid state */
+ 	backlight->priv->button = gpm_button_new ();
+ 	g_signal_connect (backlight->priv->button, "button-pressed",
