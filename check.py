@@ -52,8 +52,8 @@ start() {
     done
 }
 
-# The same crash has other process numbers and times in every run. The exit code still counts.
-same() { sed -E '/ stopped with code /{s/ code ([0-9]+)/ code\1/; s/([^a-z0-9])[0-9]+/\1#/g}' <<<"$1"; }
+# Of a crash, only the program and the exit code count: its text has other process numbers, spaces and times in every run.
+same() { sed -E '/ stopped with code /{s/( code 13[0-9]):.*/\1/; s/ code ([0-9]+)/ code\1/; s/([^a-z0-9])[0-9]+/\1#/g}' <<<"$1"; }
 
 # A mirror can fail once, and a failed old install would make every file of the new package look new.
 if dnf5 -qy --disable-repo=new install "$name" >/tmp/old.log 2>&1 || { sleep 20; dnf5 -qy --disable-repo=new --refresh install "$name" >>/tmp/old.log 2>&1; }; then
