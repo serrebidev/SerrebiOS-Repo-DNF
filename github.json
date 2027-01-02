@@ -87,7 +87,7 @@
   "trypsynth/codestats": [
     "nightly",
     "cs-x86_64-unknown-linux-gnu",
-    "sha256:69050013d8974c3b6c15eb9169fafb4f640737b2509de5f66dd14413f155d36e"
+    "sha256:b9299a6bd2b8972e8cb1567e159a898f40fe5271daf210b13e94e9d2fe8537fe"
   ],
   "trypsynth/gitkeep": [
     "v0.5.2",
@@ -145,9 +145,9 @@
     "sha256:255627d15efcd0e37e7942ff89c17219c86ba3708fc34978e1e61d059f2378ea"
   ],
   "orinks-games/Freight-Fate@testing": [
-    "2.0-tester-20270101",
-    "FreightFate-2.0-tester-20270101-linux-x64.tar.gz",
-    "sha256:2c70e0e3e26b6f42367f1ada409eebf22e639d77675246b3a1858b9a78fc471e"
+    "2.0-tester-20270102",
+    "FreightFate-2.0-tester-20270102-linux-x64.tar.gz",
+    "sha256:d4a8cc65cb1653bfc8e8bd762c4d1aac7f0279df379eb689c0c1f930bad73613"
   ],
   "orinks-games/wickets@testing": [
     "v1.10.3",
@@ -222,6 +222,6 @@
   "aryanchoudharypro/whatSnap": [
     "latest",
     "whatSnap.tar.gz",
-    "sha256:b97b58fc4b9d4100aba9ae70c6c1f0bc0dde43df2c476cbf195544334bfd3ce1"
+    "sha256:5e1e7841dd99cc62888a2436da2d2e86435195b808991d3c96eafc525ef7e1af"
   ]
 }
