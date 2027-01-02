@@ -87,7 +87,7 @@
   "trypsynth/codestats": [
     "nightly",
     "cs-x86_64-unknown-linux-gnu",
-    "sha256:b9299a6bd2b8972e8cb1567e159a898f40fe5271daf210b13e94e9d2fe8537fe"
+    "sha256:31d2ef5f15a91efca8c9021cac0ea113fec9220b10f80ab46030e106e490fb98"
   ],
   "trypsynth/gitkeep": [
     "v0.5.2",
@@ -97,7 +97,7 @@
   "trypsynth/paperback": [
     "latest",
     "paperback-x64.tar.gz",
-    "sha256:e22370910664cc3cc358dae4e960959b67c0d53cd4971d79d5c1356839f28f81"
+    "sha256:4eca9754ee19a3b6376184af3253cac9945c7511f6abf1dbda29c483170f416b"
   ],
   "trypsynth/podfeed": [
     "v0.3.0",

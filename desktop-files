@@ -5,6 +5,7 @@
 /etc/anaconda/conf.d/90-firefox-installer.conf
 /etc/dconf/db/distro.d/50-serrebios-keys
 /etc/dnf/automatic.conf
+/etc/dnf/protected.d/serrebios.conf
 /etc/dnf/repos.override.d/50-serrebios-sources.repo
 /etc/environment.d/90-accessibility.conf
 /etc/fenrirscreenreader/settings/settings.toml
@@ -70,9 +71,12 @@
 /etc/udev/rules.d/91-serrebios-cpu-power.rules
 /etc/wireplumber/wireplumber.conf.d/50-serrebios-hdmi-last.conf
 /etc/wireplumber/wireplumber.conf.d/51-serrebios-volume.conf
+/etc/xdg/autostart/geoclue-demo-agent.desktop
 /etc/xdg/autostart/linda-wine-setup.desktop
 /etc/xdg/autostart/linda.desktop
+/etc/xdg/autostart/liveinst-setup.desktop
 /etc/xdg/autostart/orca-autostart.desktop
+/etc/xdg/autostart/org.gnome.Evolution-alarm-notify.desktop
 /etc/xdg/autostart/serrebios-cheat-sheet.desktop
 /etc/xdg/autostart/serrebios-key-announce.desktop
 /etc/xdg/autostart/serrebios-launcher.desktop
@@ -110,6 +114,7 @@
 /usr/lib/systemd/user.conf.d/50-serrebios-oom.conf
 /usr/lib/systemd/user/at-spi-dbus-bus.service.d/50-serrebios-oom.conf
 /usr/lib/systemd/user/dbus-broker.service.d/50-serrebios-oom.conf
+/usr/lib/systemd/user/localsearch-3.service.d/50-serrebios-priority.conf
 /usr/lib/systemd/user/pipewire-pulse.service.d/50-serrebios-oom.conf
 /usr/lib/systemd/user/pipewire.service.d/50-serrebios-oom.conf
 /usr/lib/systemd/user/serrebios-distrobox-update.service
