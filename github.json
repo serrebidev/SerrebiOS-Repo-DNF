@@ -215,9 +215,9 @@
     "sha256:70997b717873236879c997141d52d30f767aad8f5c0bdb230559262a7c675593"
   ],
   "Jackett/Jackett": [
-    "v0.25.407",
+    "v0.25.436",
     "Jackett.Binaries.LinuxAMDx64.tar.gz",
-    "sha256:39a38e35871dcbee397df045be0ff49db6e3cb98b2b7586f699c513f8a78fe35"
+    "sha256:72b1591983ec2fa241a6f22f0582af9d02b026141d8500289a49e24ba28ee2b1"
   ],
   "aryanchoudharypro/whatSnap": [
     "latest",
