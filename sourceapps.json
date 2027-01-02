@@ -1,8 +1,8 @@
 {
   "fenrir": [
     "https://git.stormux.org/storm/fenrir.git",
-    "b78af0543b0e17f9c0b6a024e8515590ba8fe8f2",
-    "20270101"
+    "77a2c9bf20080c5bb3299f715975fccc971ac2e1",
+    "20270102"
   ],
   "fastroute": [
     "https://github.com/masonasons/FastRouteLinux.git",
@@ -56,8 +56,8 @@
   ],
   "antimicrox": [
     "https://github.com/AntiMicroX/antimicrox.git",
-    "f2793a3b25224007d21d3add54799277ce729f39",
-    "20261227"
+    "f6f49fa9f999f6226d9c4062bae58f06d307d08d",
+    "20270102"
   ],
   "osara": [
     "https://github.com/churst90/osara-linux.git",
@@ -121,8 +121,8 @@
   ],
   "nextup": [
     "https://github.com/matalvernaz/nextup.git",
-    "4fd013eaaf46a2f67f9eeaac9c65e4e6a44c1017",
-    "20270101"
+    "66b8b9c57b3b918b3a3ad16baaa960f3dff71119",
+    "20270102"
   ],
   "buskarr": [
     "https://github.com/matalvernaz/buskarr.git",
