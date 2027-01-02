@@ -15,9 +15,9 @@
     "sha256:b5a13b73dd82d39dd2816b68e28c2f1ef8944d116b29b21b7f0ffd4cda174a9d"
   ],
   "Accessible-IPTV-Client": [
-    "v1.155.1",
-    "accessible-iptv-client_1.155.1-1_all.deb",
-    "sha256:9092018bd6a0136258d2703a0dcd54b89fe5b548f42d0fac1b3b9e8110b0bdbf"
+    "v1.155.3",
+    "accessible-iptv-client_1.155.3-1_all.deb",
+    "sha256:a6c0a5e86408102b75d9073f8cb7f235fe3de6f5efb367454f5516f7324c4441"
   ],
   "InstallTheCli-s": [
     "v1.5.34",
@@ -87,7 +87,7 @@
   "trypsynth/codestats": [
     "nightly",
     "cs-x86_64-unknown-linux-gnu",
-    "sha256:31d2ef5f15a91efca8c9021cac0ea113fec9220b10f80ab46030e106e490fb98"
+    "sha256:5e658da7b5c7143e76b3b1163a764f7d6621f6660f977a3bcb025d572b62b29b"
   ],
   "trypsynth/gitkeep": [
     "v0.5.2",
