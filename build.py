@@ -183,11 +183,13 @@ fi
 """}
 
 
-def package(name, version, summary, requires, files, scriptlets="", epoch=0):
+def package(name, version, summary, requires, files, scriptlets="", epoch=0, extra=""):
     if not re.fullmatch(r"[0-9]+(?:[.][0-9]+)*", version):
         raise ValueError(version)
     # People ask for "paperback", not "trypsynth-paperback".
     provides = "" if name == "serrebios-desktop" else f"Provides: {name.split('-', 1)[1]} = {version}-{release}.fc45\n"
+    # rpmbuild rejects an empty Requires tag, and a blank line would end the preamble.
+    requires_line = f"Requires: {requires}\n" if requires.strip() else ""
     spec = Path("/tmp/package.spec")
     spec.write_text(f"""%global source_date_epoch_from_changelog 0
 %global __os_install_post %{{nil}}
@@ -202,8 +204,7 @@ Summary: {summary}
 License: LicenseRef-SerrebiOS-distribution
 URL: https://github.com/serrebidev/SerrebiOS-Repo-DNF
 AutoReqProv: no
-Requires: {requires}
-{provides}
+{requires_line}{provides}{extra}
 %description
 {summary} for the SerrebiOS Fedora 45 desktop.
 
@@ -224,7 +225,12 @@ cp -a {root}/. %{{buildroot}}/
 def desktop():
     # Fedora owns these files. The hidden entry in /etc/skel overrides Orca for new accounts.
     fedora = {"/etc/dnf/automatic.conf", "/usr/share/anaconda/interactive-defaults.ks",
-              "/etc/xdg/autostart/orca-autostart.desktop"}
+              "/etc/xdg/autostart/orca-autostart.desktop",
+              # Fedora owns these too: geoclue2, anaconda and evolution-data-server ship
+              # the originals, so the package cannot own the overlay's overrides.
+              "/etc/xdg/autostart/geoclue-demo-agent.desktop",
+              "/etc/xdg/autostart/liveinst-setup.desktop",
+              "/etc/xdg/autostart/org.gnome.Evolution-alarm-notify.desktop"}
     files = [name for name in Path("desktop-files").read_text().splitlines() if name not in fedora]
     for name in files:
         target = root / name.lstrip("/")
@@ -2425,7 +2431,33 @@ exit 0
 """)
 
 
-for step in (desktop, webapps, mewpark, teamtalk, helpers, linda):
+def backgrounds():
+    # mate-desktop requires f40-backgrounds-mate and lightdm-gtk requires
+    # desktop-backgrounds-compat, and removing those packages removes the desktop
+    # and the greeter with them. Nothing in them is used but one file: the
+    # greeter's conf names /usr/share/backgrounds/default.jxl. This package
+    # stands in for all four, with that one small image and no wallpapers.
+    dest = root / "usr/share/backgrounds"
+    dest.mkdir(parents=True)
+    shutil.copy2(Path(__file__).parent / "default.jxl", dest / "default.jxl")
+    package("serrebios-backgrounds", "1", "SerrebiOS background, standing in for Fedora's wallpaper packages",
+            "", "/usr/share/backgrounds/default.jxl", extra="""Provides: f40-backgrounds-mate = 40.2.0-6.fc45
+Provides: f40-backgrounds-base = 40.2.0-6.fc45
+Provides: f45-backgrounds-base = 45.0.4-1.fc45
+Provides: desktop-backgrounds-compat = 45.0.0-3.fc45
+Provides: system-backgrounds-compat = 45.0.0-3.fc45
+Conflicts: f40-backgrounds-mate
+Conflicts: f40-backgrounds-base
+Conflicts: f45-backgrounds-base
+Conflicts: desktop-backgrounds-compat
+Obsoletes: f40-backgrounds-mate
+Obsoletes: f40-backgrounds-base
+Obsoletes: f45-backgrounds-base
+Obsoletes: desktop-backgrounds-compat
+""")
+
+
+for step in (desktop, webapps, mewpark, teamtalk, helpers, backgrounds, linda):
     if step.__name__ in sys.argv:
         attempt(step.__name__, step)
 if failed:

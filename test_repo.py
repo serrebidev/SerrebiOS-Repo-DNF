@@ -283,6 +283,22 @@ class Check(unittest.TestCase):
                 self.assertEqual(conf.read_text(), value + "\n")
 
 
+    def test_backgrounds_stands_in_for_the_wallpaper_packages(self):
+        build = Path("build.py").read_text()
+        for name in ("f40-backgrounds-mate", "f40-backgrounds-base", "f45-backgrounds-base",
+                     "desktop-backgrounds-compat"):
+            self.assertIn(f"Provides: {name} =", build)
+            self.assertIn(f"Conflicts: {name}\n", build)
+            self.assertIn(f"Obsoletes: {name}\n", build)
+        self.assertIn('package("serrebios-backgrounds", "1"', build)
+        self.assertIn("/usr/share/backgrounds/default.jxl", build)
+        self.assertIn("backgrounds", Path(".github/workflows/build.yml").read_text())
+
+    def test_desktop_leaves_fedora_owned_autostart_files_to_the_image(self):
+        build = Path("build.py").read_text()
+        for name in ("geoclue-demo-agent", "liveinst-setup", "org.gnome.Evolution-alarm-notify"):
+            self.assertIn(f'"/etc/xdg/autostart/{name}.desktop"', build)
+
     def test_the_check_container_has_a_system_bus_and_retries_the_old_install(self):
         self.assertIn("dbus-daemon --system --fork", check.INSIDE)
         self.assertIn('sleep 20; dnf5 -qy --disable-repo=new --refresh install "$name"', check.INSIDE)
