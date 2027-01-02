@@ -129,6 +129,7 @@
 /usr/lib/systemd/user/wireplumber.service.d/50-serrebios-mic.conf
 /usr/lib/systemd/user/wireplumber.service.d/50-serrebios-oom.conf
 /usr/lib/udev/rules.d/91-serrebios-usb-sleep.rules
+/usr/local/bin/__pycache__/serrebios-storecpython-315.pyc
 /usr/local/bin/archlinux
 /usr/local/bin/audiogame-manager
 /usr/local/bin/debian
