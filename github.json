@@ -30,9 +30,9 @@
     "sha256:7c1e7b578dbc029b1fb11fd46ebdb9abb33183854f638d0381b2870347680d0b"
   ],
   "BlindRSS": [
-    "v2.12.5",
-    "BlindRSS-linux-v2.12.5.tar.gz",
-    "sha256:a927fee6af62919f58febf88c1cbe2bcd76ded3a872a95c1d34bcd7d4c917563"
+    "v2.12.6",
+    "BlindRSS-linux-v2.12.6.tar.gz",
+    "sha256:45de023c0dab1be51e4c5553decfd682e8fc728dea5df5a7c94e2e103dedb1d3"
   ],
   "orca-remote": [
     "v0.10.2",
@@ -97,7 +97,7 @@
   "trypsynth/paperback": [
     "latest",
     "paperback-x64.tar.gz",
-    "sha256:72edc3108d80840634d4ff6d7ef9ea227208d851eb9e0382d9ee811ab6b2adf3"
+    "sha256:591ebcc8aab1c8f5616f32d76d441bef2ba59c03a5a114e631025d39c92c1823"
   ],
   "trypsynth/podfeed": [
     "v0.3.0",
@@ -147,7 +147,7 @@
   "orinks-games/Freight-Fate@testing": [
     "2.0-tester-20270102",
     "FreightFate-2.0-tester-20270102-linux-x64.tar.gz",
-    "sha256:d4a8cc65cb1653bfc8e8bd762c4d1aac7f0279df379eb689c0c1f930bad73613"
+    "sha256:2b909f46f3714f8f96f3abeee6db9a84eca83dd89f21ef16ac624ee3d2cee223"
   ],
   "orinks-games/wickets@testing": [
     "v1.10.3",
