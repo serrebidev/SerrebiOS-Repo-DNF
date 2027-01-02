@@ -183,7 +183,7 @@ fi
 """}
 
 
-def package(name, version, summary, requires, files, scriptlets="", epoch=0):
+def package(name, version, summary, requires, files, scriptlets="", epoch=0, extra=""):
     if not re.fullmatch(r"[0-9]+(?:[.][0-9]+)*", version):
         raise ValueError(version)
     # People ask for "paperback", not "trypsynth-paperback".
@@ -203,7 +203,7 @@ License: LicenseRef-SerrebiOS-distribution
 URL: https://github.com/serrebidev/SerrebiOS-Repo-DNF
 AutoReqProv: no
 Requires: {requires}
-{provides}
+{provides}{extra}
 %description
 {summary} for the SerrebiOS Fedora 45 desktop.
 
@@ -2425,7 +2425,33 @@ exit 0
 """)
 
 
-for step in (desktop, webapps, mewpark, teamtalk, helpers, linda):
+def backgrounds():
+    # mate-desktop requires f40-backgrounds-mate and lightdm-gtk requires
+    # desktop-backgrounds-compat, and removing those packages removes the desktop
+    # and the greeter with them. Nothing in them is used but one file: the
+    # greeter's conf names /usr/share/backgrounds/default.jxl. This package
+    # stands in for all four, with that one small image and no wallpapers.
+    dest = root / "usr/share/backgrounds"
+    dest.mkdir(parents=True)
+    shutil.copy2(Path(__file__).parent / "default.jxl", dest / "default.jxl")
+    package("serrebios-backgrounds", "1", "SerrebiOS background, standing in for Fedora's wallpaper packages",
+            "", "/usr/share/backgrounds/default.jxl", extra="""Provides: f40-backgrounds-mate = 40.2.0-6.fc45
+Provides: f40-backgrounds-base = 40.2.0-6.fc45
+Provides: f45-backgrounds-base = 45.0.4-1.fc45
+Provides: desktop-backgrounds-compat = 45.0.0-3.fc45
+Provides: system-backgrounds-compat = 45.0.0-3.fc45
+Conflicts: f40-backgrounds-mate
+Conflicts: f40-backgrounds-base
+Conflicts: f45-backgrounds-base
+Conflicts: desktop-backgrounds-compat
+Obsoletes: f40-backgrounds-mate
+Obsoletes: f40-backgrounds-base
+Obsoletes: f45-backgrounds-base
+Obsoletes: desktop-backgrounds-compat
+""")
+
+
+for step in (desktop, webapps, mewpark, teamtalk, helpers, backgrounds, linda):
     if step.__name__ in sys.argv:
         attempt(step.__name__, step)
 if failed:

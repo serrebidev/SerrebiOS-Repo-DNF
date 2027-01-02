@@ -112,7 +112,7 @@ jobs:
         run: |
           timeout 600 docker build --progress=plain -t serrebi-dnf:45 . || docker build --progress=plain -t serrebi-dnf:45 .
           # Each group has its own container, so they can run at the same time.
-          for group in "apps" "github" "desktop webapps mewpark teamtalk helpers" "sona" "sourceapps" $([ ! -e "$WORK/github/linda/key" ] || echo linda); do
+          for group in "apps" "github" "desktop webapps mewpark teamtalk helpers backgrounds" "sona" "sourceapps" $([ ! -e "$WORK/github/linda/key" ] || echo linda); do
             {
               log="$WORK/build-${group%% *}.log"
               if ! bash build.sh $group >"$log" 2>&1; then
