@@ -13,6 +13,7 @@ import urllib.error
 import time
 import json
 import traceback
+import tarfile
 from pathlib import Path
 
 overlay = Path("/src/overlay")
@@ -222,6 +223,26 @@ cp -a {root}/. %{{buildroot}}/
     shutil.rmtree(root)
 
 
+def build_tinyasr(work, source, dest):
+    archive = work / "tinyasr-0.2.0.crate"
+    download(f"https://static.crates.io/crates/tinyasr/{archive.name}", archive,
+             "7a0cfc01e26b2181615c656d724995c92ce12b193ab7099814110a23196ff119")
+    with tarfile.open(archive) as crate:
+        crate.extractall(work, filter="data")
+    project = work / "tinyasr-0.2.0"
+    # The published manifest turns off automatic discovery of src/main.rs.
+    shutil.copyfile(project / "Cargo.toml.orig", project / "Cargo.toml")
+    shutil.copyfile(source, project / "src/main.rs")
+    subprocess.run(["cargo", "build", "--release", "--locked", "--offline", "--bin", "tinyasr"], cwd=project, check=True)
+    program = "/usr/libexec/serrebios-tinyasr"
+    license_file = "/usr/share/licenses/serrebios-tinyasr/LICENSE"
+    for path, built in [(program, "target/release/tinyasr"), (license_file, "LICENSE")]:
+        target = dest / path[1:]
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(project / built, target)
+    return [program, license_file]
+
+
 def desktop():
     # Fedora owns these files. The hidden entry in /etc/skel overrides Orca for new accounts.
     fedora = {"/etc/dnf/automatic.conf", "/usr/share/anaconda/interactive-defaults.ks",
@@ -237,6 +258,7 @@ def desktop():
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(overlay / name.lstrip("/"), target)
         target.chmod(0o755 if any(p in name for p in ("/bin/", "/xinitrc.d/", "/dispatcher.d/")) else 0o644)
+    files.extend(build_tinyasr(Path("/tmp"), overlay.parent / "tinyasr.rs", root))
     # The same filename lets an administrator override the rule in /etc.
     rule = "/usr/lib/udev/rules.d/92-battery-pcie.rules"
     helper = "/usr/libexec/serrebios-battery-pcie"
