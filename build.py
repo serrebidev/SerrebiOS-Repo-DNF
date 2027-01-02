@@ -188,6 +188,8 @@ def package(name, version, summary, requires, files, scriptlets="", epoch=0, ext
         raise ValueError(version)
     # People ask for "paperback", not "trypsynth-paperback".
     provides = "" if name == "serrebios-desktop" else f"Provides: {name.split('-', 1)[1]} = {version}-{release}.fc45\n"
+    # rpmbuild rejects an empty Requires tag, and a blank line would end the preamble.
+    requires_line = f"Requires: {requires}\n" if requires.strip() else ""
     spec = Path("/tmp/package.spec")
     spec.write_text(f"""%global source_date_epoch_from_changelog 0
 %global __os_install_post %{{nil}}
@@ -202,8 +204,7 @@ Summary: {summary}
 License: LicenseRef-SerrebiOS-distribution
 URL: https://github.com/serrebidev/SerrebiOS-Repo-DNF
 AutoReqProv: no
-Requires: {requires}
-{provides}{extra}
+{requires_line}{provides}{extra}
 %description
 {summary} for the SerrebiOS Fedora 45 desktop.
 
@@ -224,7 +225,12 @@ cp -a {root}/. %{{buildroot}}/
 def desktop():
     # Fedora owns these files. The hidden entry in /etc/skel overrides Orca for new accounts.
     fedora = {"/etc/dnf/automatic.conf", "/usr/share/anaconda/interactive-defaults.ks",
-              "/etc/xdg/autostart/orca-autostart.desktop"}
+              "/etc/xdg/autostart/orca-autostart.desktop",
+              # Fedora owns these too: geoclue2, anaconda and evolution-data-server ship
+              # the originals, so the package cannot own the overlay's overrides.
+              "/etc/xdg/autostart/geoclue-demo-agent.desktop",
+              "/etc/xdg/autostart/liveinst-setup.desktop",
+              "/etc/xdg/autostart/org.gnome.Evolution-alarm-notify.desktop"}
     files = [name for name in Path("desktop-files").read_text().splitlines() if name not in fedora]
     for name in files:
         target = root / name.lstrip("/")

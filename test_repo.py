@@ -294,6 +294,11 @@ class Check(unittest.TestCase):
         self.assertIn("/usr/share/backgrounds/default.jxl", build)
         self.assertIn("backgrounds", Path(".github/workflows/build.yml").read_text())
 
+    def test_desktop_leaves_fedora_owned_autostart_files_to_the_image(self):
+        build = Path("build.py").read_text()
+        for name in ("geoclue-demo-agent", "liveinst-setup", "org.gnome.Evolution-alarm-notify"):
+            self.assertIn(f'"/etc/xdg/autostart/{name}.desktop"', build)
+
     def test_the_check_container_has_a_system_bus_and_retries_the_old_install(self):
         self.assertIn("dbus-daemon --system --fork", check.INSIDE)
         self.assertIn('sleep 20; dnf5 -qy --disable-repo=new --refresh install "$name"', check.INSIDE)
