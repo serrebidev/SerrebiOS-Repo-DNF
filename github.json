@@ -87,7 +87,7 @@
   "trypsynth/codestats": [
     "nightly",
     "cs-x86_64-unknown-linux-gnu",
-    "sha256:5e658da7b5c7143e76b3b1163a764f7d6621f6660f977a3bcb025d572b62b29b"
+    "sha256:43e166095a04692564d37790cc8bec2d3147b035c21130aadf27e4e2ee3b4693"
   ],
   "trypsynth/gitkeep": [
     "v0.5.2",
@@ -97,7 +97,7 @@
   "trypsynth/paperback": [
     "latest",
     "paperback-x64.tar.gz",
-    "sha256:591ebcc8aab1c8f5616f32d76d441bef2ba59c03a5a114e631025d39c92c1823"
+    "sha256:1dec7f5c84ceaa18577e4fd659914902a2c2c8801e47d783a15658b1e2571e94"
   ],
   "trypsynth/podfeed": [
     "v0.3.0",
@@ -147,7 +147,7 @@
   "orinks-games/Freight-Fate@testing": [
     "2.0-tester-20270102",
     "FreightFate-2.0-tester-20270102-linux-x64.tar.gz",
-    "sha256:2b909f46f3714f8f96f3abeee6db9a84eca83dd89f21ef16ac624ee3d2cee223"
+    "sha256:5bff6c2e7802e14f749962b643df18780db1d346fb80f9c46310ba0387ad69c3"
   ],
   "orinks-games/wickets@testing": [
     "v1.10.3",
