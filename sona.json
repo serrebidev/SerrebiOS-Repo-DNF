@@ -6,18 +6,18 @@
   ],
   "sona-media-center": [
     "sona-linux/sona-media-center",
-    "d3f1da49f440658f156668cbae975804d0941dd5",
-    "20270101"
+    "b8ffbfbfe0912b0c091ecda50e42e303d4ba418f",
+    "20270102"
   ],
   "sona-mud": [
     "sona-linux/sona-mud",
-    "0b81d3fd9803d8496b70a50193b0ac65f71537a3",
-    "20270101"
+    "75f0deaa3a4e9385e7aca48cace2ca4a5f9cd0f6",
+    "20270102"
   ],
   "postroom": [
     "sona-linux/postroom",
-    "59510a5b042e696fce02ff50413345458eb3bbb6",
-    "20270101"
+    "abfe8544dc266abb560bbcd6d91a9d1485e95336",
+    "20270102"
   ],
   "alt-f4-closer": [
     "sona-linux/alt-f4-closer",
@@ -26,13 +26,13 @@
   ],
   "audiovault-desktop": [
     "sona-linux/audiovault-desktop",
-    "17a050251a8ae5463c5817bbea57d0c8bdf70677",
-    "20261216"
+    "daefa2b50edd0a1a4c01d93984155d62a86bb686",
+    "20270102"
   ],
   "codex-access": [
     "sona-linux/codex-access",
-    "1b18ac53b20d08b9a732ab93a84ef1c3a9e3ba69",
-    "20261226"
+    "b97cb57ec7e91c1f1ec2f59c9825181aa5b67b83",
+    "20270102"
   ],
   "fun-with-language": [
     "sona-linux/fun-with-language",
@@ -41,38 +41,38 @@
   ],
   "sona-chat": [
     "sona-linux/barnard-window",
-    "c78187cd34352d30a77fed80e24de8fa36cdf5c4",
-    "20270101"
+    "c3b41daa73f4cfde8c68e9382f9e51a143e72d5d",
+    "20270102"
   ],
   "sona-chat-engine": [
     "sona-linux/sona-chat",
-    "a3244a5dc30f9cb4259e0351929646cd45bad47b",
-    "20261224"
+    "9c7df8556701e69b6185ec20f519c14138e975b5",
+    "20270102"
   ],
   "sona-jukebox": [
     "sona-linux/sona-jukebox",
-    "cf1ccbee94e4302bb0bdfcc24b0816ed89935578",
-    "20270101"
+    "353b998f9b475f49d93627dca10b76f3a2edb471",
+    "20270102"
   ],
   "sona-magnifier": [
     "sona-linux/sona-magnifier",
-    "73990d764dee04a094a47c92f1d4256d2b85a4f9",
-    "20261228"
+    "3fc8818aa2073b2cb9deb3eb95fb27c6dd9b1e2d",
+    "20270102"
   ],
   "sona-sonobus": [
     "sona-linux/sonobus-window",
-    "eb8a67442e49ee6cb24d5b900ca83201b517e1d2",
-    "20270101"
+    "f7af18918b401ea8f0004102459ccbb653afa9cd",
+    "20270102"
   ],
   "sona-studio": [
     "sona-linux/sona-studio",
-    "4d6746042ebebdd4fd4635dfd5d315f4172100cb",
-    "20270101"
+    "06518ed051745f1e015d84875b7405dac8c37dce",
+    "20270102"
   ],
   "sona-virtual-machines": [
     "sona-linux/sona-virtual-machines",
-    "fee30b4a150fd6921115aaf1adee839ff4b7b9fe",
-    "20270101"
+    "9135f0487b5b5335336aec5e710df2201da68629",
+    "20270102"
   ],
   "sonobus": [
     "sona-linux/sonobus",
@@ -81,8 +81,8 @@
   ],
   "space-battles": [
     "sona-linux/space-battles",
-    "3af5809da8e18433055ba2139c0bbc469c69ec14",
-    "20261211"
+    "f8401f8ceb06e476b6de296f347f5505d7c25219",
+    "20270102"
   ],
   "station": [
     "sona-linux/station",
@@ -91,27 +91,27 @@
   ],
   "talking-maps": [
     "sona-linux/talking-maps",
-    "43cd39e6ad1f27dcbaec16e6f34f045ea2ea12d8",
-    "20261206"
+    "32798505c2b5ea852254e42e1e4477dad0184791",
+    "20270102"
   ],
   "virtual-cables": [
     "sona-linux/virtual-cables",
-    "9550ce8260f2b4cc2a7c4f003cd8fb7bd85782ce",
-    "20270101"
+    "8bd6f7c3980679a15a9f6a0de016d2fd9d785307",
+    "20270102"
   ],
   "sona-telegram": [
     "sona-linux/sona-telegram",
-    "44d12a658ee30e018d2c41e03670c4cc24b96081",
-    "20261231"
+    "8762a08c369c70ff11ce479a69326dc5dd6340c8",
+    "20270102"
   ],
   "sound-packs": [
     "sona-linux/sound-packs",
-    "eb51210bc2ada7e7e486e51bf9aba25df6dd0f97",
-    "20261216"
+    "cda51a0c07a6a32dd2a4dd75fe1764d22f9f5777",
+    "20270102"
   ],
   "teamtalk-bot": [
     "sona-linux/teamtalk-bot",
-    "93177dfb13bea3359bffc8d9d0593fb1f06c4858",
-    "20261226"
+    "8ca4d437bd0888bf6c50abac65862d76ab1486f1",
+    "20270102"
   ]
 }
